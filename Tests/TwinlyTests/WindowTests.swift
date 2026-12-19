@@ -406,12 +406,12 @@ final class WindowTests: XCTestCase {
     }
 
     @MainActor
-    private func waitFor(_ condition: @MainActor () -> Bool) async throws {
+    private func waitFor(line: UInt = #line, _ condition: @MainActor () -> Bool) async throws {
         for _ in 0..<160 {
             if condition() { return }
             try await Task.sleep(nanoseconds: 30_000_000)
         }
-        throw FileIssue("等待原生视图更新超时")
+        throw FileIssue("等待原生视图更新超时，检查测试第 \(line) 行的条件")
     }
 
     @MainActor

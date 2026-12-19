@@ -56,7 +56,6 @@ final class InlineRename: NSObject, NSTextFieldDelegate {
         field.isSelectable = true
         field.cell?.usesSingleLineMode = true
         field.cell?.isScrollable = true
-        field.delegate = self
         field.setAccessibilityLabel("重命名")
         field.toolTip = "回车确认，Esc 取消"
     }
@@ -96,7 +95,7 @@ final class InlineRename: NSObject, NSTextFieldDelegate {
     func begin(_ file: URL, on target: FileBoard) {
         cancelPending()
         guard let pane = target.pane, let host = pane.windowHost, host.active === pane,
-              let window = target.window, window.attachedSheet == nil, !target.isHiddenOrHasHiddenAncestor,
+              let window = target.window, window.attachedSheet == nil, !target.isHidden, !pane.isHidden,
               !pane.inTrash, !pane.reading, pane.spring == nil, !host.running,
               target.selected.count == 1, let index = target.selected.first, target.items.indices.contains(index),
               target.items[index].url.path == file.path else { return }
@@ -113,11 +112,15 @@ final class InlineRename: NSObject, NSTextFieldDelegate {
         field.alignment = target.mode == .grid ? .center : .left
         target.canvas.addSubview(field)
         layout(in: target)
-        guard window.makeFirstResponder(field) else { close(refocus: false); return }
-        field.selectText(nil)
+        // NSTextField 通过窗口共享的 NSTextView 编辑。切换焦点后再次调用 selectText
+        // 可能先结束前一次文本会话。只在没有编辑器时补选一次，完成初始化后才接收结束通知。
+        window.makeFirstResponder(field)
+        if field.currentEditor() == nil { field.selectText(nil) }
         if let editor = field.currentEditor() as? NSTextView {
             editor.setSelectedRange(Self.initialSelection(file.lastPathComponent, folder: target.items[index].folder))
         }
+        field.delegate = self
+        target.canvas.needsDisplay = true
     }
 
     func layout(in target: FileBoard) {
@@ -155,7 +158,7 @@ final class InlineRename: NSObject, NSTextFieldDelegate {
     }
 
     func controlTextDidEndEditing(_ obj: Notification) {
-        guard board != nil else { return }
+        guard board != nil, let sender = obj.object as? NSTextField, sender === field else { return }
         commit(field.stringValue, refocus: false)
     }
 
@@ -193,6 +196,7 @@ final class InlineRename: NSObject, NSTextFieldDelegate {
         original = nil
         identity = nil
         invalid = false
+        field.delegate = nil
         if field.currentEditor() != nil { _ = field.abortEditing() }
         field.removeFromSuperview()
         if refocus { target.window?.makeFirstResponder(target.canvas) }
