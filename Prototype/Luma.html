@@ -1539,6 +1539,10 @@ document.addEventListener('pointerdown',e=>{
  }
  grip.onlostpointercapture=()=>grip.onpointermove=null
 })
+// 双击标题留白或品牌切换窗口尺寸，工具按钮和搜索框各自处理点击。
+app.addEventListener('dblclick',e=>{
+ if(e.target.closest('header,.brand')&&!e.target.closest('button,.finder,.lights'))execute('maximize')
+})
 main.addEventListener('dblclick',e=>{
  if(e.target.closest('.grip')){split=51;render();return}
  const item=e.target.closest('[data-file]')

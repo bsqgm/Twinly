@@ -1,6 +1,26 @@
 import AppKit
 import Quartz
 
+/// 只接管标题区空白和品牌上的双击，单击拖动、搜索框和窗口按钮仍由系统处理。
+final class BrowserWindow: NSWindow {
+    func isTitleBackground(_ point: NSPoint) -> Bool {
+        guard let root = contentView as? WindowContent else { return false }
+        let local = root.convert(point, from: nil)
+        guard root.bounds.contains(local), local.y < Palette.header, local.x >= 80 else { return false }
+        if !root.sidebar.isHidden && root.sidebar.frame.contains(local) { return true }
+        return root.bar.hitTest(local) === root.bar
+    }
+
+    override func sendEvent(_ event: NSEvent) {
+        if event.type == .leftMouseDown, event.clickCount == 2, attachedSheet == nil,
+           isTitleBackground(event.locationInWindow) {
+            zoom(nil)
+            return
+        }
+        super.sendEvent(event)
+    }
+}
+
 /// 仅在应用内协调两栏。窗口尺寸、收藏及显示偏好属于当前用户，访问记录不写入磁盘。
 final class TwinlyWindow: NSWindowController, NSWindowDelegate {
     private(set) var left: BrowserPane
@@ -76,7 +96,7 @@ final class TwinlyWindow: NSWindowController, NSWindowDelegate {
         right = BrowserPane(start: rightURL, mode: .grid)
         let display = NSScreen.main?.visibleFrame.size ?? NSSize(width: 1440, height: 900)
         let size = NSSize(width: min(1420, max(920, display.width * 0.94)), height: min(940, max(560, display.height * 0.90)))
-        let window = NSWindow(contentRect: NSRect(origin: .zero, size: size),
+        let window = BrowserWindow(contentRect: NSRect(origin: .zero, size: size),
                               styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
                               backing: .buffered, defer: false)
         super.init(window: window)

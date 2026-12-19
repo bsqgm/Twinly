@@ -83,7 +83,17 @@ final class WindowTests: XCTestCase {
         window.setFrame(original, display: false)
         let saved = window.frame
         XCTAssertEqual(host.windowWillUseStandardFrame(window, defaultFrame: saved), visible)
-        window.zoom(nil)
+        let browser = try XCTUnwrap(window as? BrowserWindow)
+        func doubleClick(_ point: NSPoint) throws {
+            let event = try XCTUnwrap(NSEvent.mouseEvent(with: .leftMouseDown, location: point,
+                modifierFlags: [], timestamp: 0, windowNumber: window.windowNumber,
+                context: nil, eventNumber: 1, clickCount: 2, pressure: 1))
+            window.sendEvent(event)
+        }
+        let search = root.bar.search
+        XCTAssertFalse(browser.isTitleBackground(search.convert(NSPoint(x: 10, y: 10), to: nil)))
+        XCTAssertFalse(browser.isTitleBackground(host.left.address.convert(NSPoint(x: 20, y: 20), to: nil)))
+        try doubleClick(root.sidebar.convert(NSPoint(x: 110, y: 20), to: nil))
         root.layoutSubtreeIfNeeded()
         XCTAssertEqual(window.frame, visible)
         XCTAssertFalse(window.styleMask.contains(.fullScreen))
@@ -92,7 +102,7 @@ final class WindowTests: XCTestCase {
         root.layoutSubtreeIfNeeded()
         XCTAssertTrue(root.bar.reserveTitle)
         XCTAssertEqual(root.bar.frame.maxY, host.left.frame.minY)
-        window.zoom(nil)
+        try doubleClick(root.bar.convert(NSPoint(x: 140, y: 5), to: nil))
         XCTAssertEqual(window.frame, saved)
     }
 
