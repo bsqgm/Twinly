@@ -15,7 +15,9 @@ extension TwinlyWindow {
                 guard let self else { return }
                 self.running = false
                 if case .undo = job {
-                    self.lastMoves.removeAll()
+                    // 只消耗已成功还原的记录。若原路径暂时被占用，腾出后仍可重试。
+                    let restored = Set(result.moved.map { $0.old.path })
+                    self.lastMoves.removeAll { restored.contains($0.new.path) }
                 } else if !result.moved.isEmpty || !result.produced.isEmpty {
                     self.lastMoves = result.moved
                 }
@@ -105,14 +107,18 @@ extension TwinlyWindow {
     func copyPaths(_ urls: [URL]? = nil, namesOnly: Bool = false) {
         var list = urls ?? active.board.selectedURLs
         if list.isEmpty { list = [active.tab.location] }
-        Clipboard.text(list.map { namesOnly ? $0.lastPathComponent : $0.path })
+        guard Clipboard.text(list.map { namesOnly ? $0.lastPathComponent : $0.path }, into: pasteboard) else {
+            announce("无法写入剪贴板")
+            return
+        }
+        cutStamp = nil
         announce(namesOnly ? "已复制名称" : "已复制路径")
     }
 
     func copySelection(_ items: [URL]? = nil, cut: Bool) {
         let urls = items ?? active.board.selectedURLs
         guard !urls.isEmpty else { return }
-        let paste = NSPasteboard.general
+        let paste = pasteboard
         paste.clearContents()
         guard paste.writeObjects(urls.map { $0 as NSURL }) else { announce("无法写入剪贴板"); return }
         // 只有本次剪切创建的剪贴板版本允许普通粘贴执行移动。任何外部复制都会取消剪切状态。
@@ -121,7 +127,7 @@ extension TwinlyWindow {
     }
 
     func paste(into target: URL? = nil, move: Bool = false) {
-        let board = NSPasteboard.general
+        let board = pasteboard
         let urls = Clipboard.urls(board)
         guard !urls.isEmpty else { announce("剪贴板里没有文件"); return }
         let stamp = board.changeCount
@@ -231,7 +237,7 @@ extension TwinlyWindow {
             menu.add("新建文件夹…", icon: "folder.badge.plus") { [weak self] in self?.newFolder(in: parent) }
             menu.add("复制当前目录路径", icon: "link") { [weak self] in self?.copyPaths([parent]) }
         }
-        menu.add("粘贴", icon: "doc.on.clipboard", enabled: NSPasteboard.general.canReadObject(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true])) { [weak self] in
+        menu.add("粘贴", icon: "doc.on.clipboard", enabled: pasteboard.canReadObject(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true])) { [weak self] in
             self?.paste(into: parent)
         }
         if dual && !files.isEmpty {

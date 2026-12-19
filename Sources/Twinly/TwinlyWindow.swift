@@ -9,6 +9,8 @@ final class TwinlyWindow: NSWindowController, NSWindowDelegate {
     var other: BrowserPane { active === left ? right : left }
     let root = WindowContent()
     let defaults: UserDefaults
+    // 窗口测试使用系统分配的独立剪贴板，不读取或替换用户当前的剪贴板内容。
+    let pasteboard: NSPasteboard
     var dual = true
     var sidebarVisible = true
     var infoVisible = false
@@ -30,6 +32,7 @@ final class TwinlyWindow: NSWindowController, NSWindowDelegate {
          preferences: UserDefaults = .standard, isolated: Bool = false) {
         self.isolated = isolated
         self.defaults = preferences
+        pasteboard = isolated ? NSPasteboard.withUniqueName() : .general
         let primary = BrowserPane(start: leftURL, mode: .list)
         left = primary
         active = primary
@@ -98,6 +101,7 @@ final class TwinlyWindow: NSWindowController, NSWindowDelegate {
     }
 
     func windowWillClose(_ notification: Notification) {
+        if isolated { pasteboard.releaseGlobally() }
         if let monitor { NSEvent.removeMonitor(monitor); self.monitor = nil }
         NSWorkspace.shared.notificationCenter.removeObserver(self)
         look?.close()

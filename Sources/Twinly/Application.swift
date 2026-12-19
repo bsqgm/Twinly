@@ -31,7 +31,7 @@ final class TwinlyApp: NSObject, NSApplicationDelegate {
         return .terminateNow
     }
 
-    private func makeMenu(_ host: TwinlyWindow) -> NSMenu {
+    func makeMenu(_ host: TwinlyWindow) -> NSMenu {
         let root = NSMenu()
         func group(_ title: String) -> NSMenu {
             let item = NSMenuItem()
@@ -111,8 +111,9 @@ extension TwinlyWindow {
     /// 仅监视当前应用自身的事件，不注册全局钩子，也不申请辅助功能权限。
     func route(_ e: NSEvent) -> Bool {
         guard let window, window.attachedSheet == nil else { return false }
-        let key = Int(e.keyCode)
+        // 鼠标事件不能读取 keyCode。先按事件类型分流，兼容带前进、后退侧键的鼠标。
         if let look, e.window === look, e.type == .keyDown {
+            let key = Int(e.keyCode)
             if key == 49 || key == 53 { look.close(); return true }
             if (123...126).contains(key) {
                 active.board.moveSelection(key == 123 || key == 126 ? -1 : 1, extend: false)
@@ -134,6 +135,7 @@ extension TwinlyWindow {
             return true
         }
         guard e.type == .keyDown, !(window.firstResponder is NSTextView) else { return false }
+        let key = Int(e.keyCode)
         let flags = e.modifierFlags.intersection([.command, .option, .shift, .control])
         let input = e.charactersIgnoringModifiers?.lowercased() ?? ""
         if flags.contains(.command) {

@@ -17,6 +17,10 @@ final class Thumbnails {
         cache.countLimit = 650
     }
 
+    func isPhoto(_ entry: Entry) -> Bool {
+        !entry.folder && formats.contains(entry.url.pathExtension.lowercased())
+    }
+
     func image(for entry: Entry, large: Bool, ready: @escaping () -> Void) -> NSImage {
         let url = entry.url
         let stamp = "\(entry.modified?.timeIntervalSince1970 ?? 0):\(entry.bytes ?? 0):\(url.path)"
@@ -28,7 +32,7 @@ final class Thumbnails {
             icon = NSWorkspace.shared.icon(forFile: url.path)
             cache.setObject(icon, forKey: iconKey, cost: 65536)
         }
-        guard large, !entry.folder, formats.contains(url.pathExtension.lowercased()) else { return icon }
+        guard large, isPhoto(entry) else { return icon }
         if let preview = cache.object(forKey: key as NSString) { return preview }
         if waiting[key] != nil {
             if (waiting[key]?.count ?? 0) < 6 { waiting[key]?.append(ready) }
@@ -40,7 +44,9 @@ final class Thumbnails {
             let thumbnail = Self.decode(url)
             DispatchQueue.main.async {
                 guard let self else { return }
-                let photo = thumbnail.map { NSImage(cgImage: $0, size: .zero) } ?? icon
+                let photo = thumbnail.map { NSImage(cgImage: $0, size: .zero) }
+                    ?? self.cache.object(forKey: ("icon:" + stamp) as NSString)
+                    ?? NSWorkspace.shared.icon(forFile: url.path)
                 let cost = thumbnail.map { $0.bytesPerRow * $0.height } ?? 65536
                 self.cache.setObject(photo, forKey: key as NSString, cost: cost)
                 self.waiting.removeValue(forKey: key)?.forEach { $0() }
@@ -87,7 +93,7 @@ final class FileBoard: Surface {
         switch mode {
         case .list: return compact ? 29 : 38
         case .columns: return 32
-        case .grid: return floor((width - 10) / CGFloat(countAcross) * 0.71) + 30
+        case .grid: return floor((width - 10) / CGFloat(countAcross) * 0.68) + 30
         }
     }
     var inset: CGFloat { mode == .grid ? 8 : 4 }
@@ -114,8 +120,11 @@ final class FileBoard: Surface {
         location = directory
         items = rows
         self.mode = mode
-        let paths = Set(selection.map(\.path))
-        selected = IndexSet(rows.indices.filter { paths.contains(rows[$0].url.path) })
+        // 每个画布只展示同一父目录的直接子项。先限定父目录，再按子项名恢复，
+        // 避免目录 URL 的末尾分隔符、别名和不同编码影响选中行。
+        let base = directory.standardizedFileURL.path
+        let names = Set(selection.filter { $0.deletingLastPathComponent().standardizedFileURL.path == base }.map(\.lastPathComponent))
+        selected = IndexSet(rows.indices.filter { names.contains(rows[$0].name) })
         anchor = selected.first
         lead = selected.last
         dropIndex = nil

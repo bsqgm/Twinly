@@ -1,5 +1,6 @@
 # SwiftPM、Xcode 与本地编译产物
 .build/
+.build-twinly.*/
 .swiftpm/
 DerivedData/
 xcuserdata/

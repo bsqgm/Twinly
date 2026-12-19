@@ -41,7 +41,9 @@ final class FileCanvas: Surface, NSDraggingSource {
             }
             if grid {
                 let slot = NSRect(x: frame.minX + 4, y: frame.minY + 4, width: frame.width - 8, height: frame.height - 29)
-                drawIcon(image, in: slot)
+                if Thumbnails.shared.isPhoto(entry) {
+                    drawPhotograph(image, in: slot)
+                } else { drawIcon(image, in: slot) }
                 entry.name.paint(NSRect(x: frame.minX + 3, y: frame.maxY - 23, width: frame.width - 6, height: 22),
                                  font: .systemFont(ofSize: 12), align: .center)
                 paintTag(entry, x: frame.maxX - 10, y: frame.minY + 10)
@@ -49,6 +51,18 @@ final class FileCanvas: Surface, NSDraggingSource {
                 drawRow(entry, frame, image, board)
             }
         }
+    }
+
+    /// 缩略图统一中心裁切，简介与快速查看仍保持原始比例。仅在画布上裁切，不改动源图。
+    private func drawPhotograph(_ image: NSImage, in slot: NSRect) {
+        guard image.size.width > 0, image.size.height > 0, slot.width > 0, slot.height > 0 else { return }
+        NSGraphicsContext.saveGraphicsState()
+        NSBezierPath(roundedRect: slot, xRadius: 6, yRadius: 6).addClip()
+        let ratio = max(slot.width / image.size.width, slot.height / image.size.height)
+        let w = image.size.width * ratio, h = image.size.height * ratio
+        let target = NSRect(x: slot.midX - w / 2, y: slot.midY - h / 2, width: w, height: h)
+        image.draw(in: target, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
+        NSGraphicsContext.restoreGraphicsState()
     }
 
     private func paintTag(_ entry: Entry, x: CGFloat, y: CGFloat) {
@@ -196,6 +210,7 @@ final class FileCanvas: Surface, NSDraggingSource {
         let next = index.map { board.items[$0].url }
         if next != hoverURL {
             waiting?.cancel()
+            board.pane?.cancelPendingSpring()
             hoverURL = next
             if let next, !draggedURLs.contains(where: { next.path == $0.path || next.path.hasPrefix($0.path + "/") }) {
                 let point = sender.draggingLocation

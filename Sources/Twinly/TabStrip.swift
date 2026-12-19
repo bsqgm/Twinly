@@ -61,7 +61,7 @@ final class TabStrip: Surface, NSDraggingSource {
                                                font: .systemFont(ofSize: 12.5, weight: active ? .semibold : .regular),
                                                color: active ? .labelColor : .secondaryLabelColor)
             if tab.pinned {
-                drawIcon(symbol("pin.fill", size: 11), in: NSRect(x: rect.maxX - 21, y: rect.midY - 6, width: 12, height: 12))
+                drawIcon(symbol("pin.fill", size: 11)?.withSymbolConfiguration(.init(paletteColors: [.controlAccentColor])), in: NSRect(x: rect.maxX - 21, y: rect.midY - 6, width: 12, height: 12))
             } else {
                 "×".paint(NSRect(x: rect.maxX - 23, y: 0, width: 19, height: rect.height),
                           font: .systemFont(ofSize: 15), color: .secondaryLabelColor, align: .center)
@@ -99,7 +99,7 @@ final class TabStrip: Surface, NSDraggingSource {
             guard let pane else { return }
             pane.windowHost?.moveTab(from: pane, index: index, into: nil, at: Int.max)
         }
-        menu.add("复制路径", icon: "doc.on.doc") { Clipboard.text([tab.location.path]) }
+        menu.add("复制路径", icon: "doc.on.doc") { [weak pane] in pane?.windowHost?.copyPaths([tab.location]) }
         menu.divider()
         menu.add("关闭标签页", enabled: !tab.pinned) { [weak pane] in pane?.closeTab(index) }
         let name = book.lastClosed.map { "恢复「\(Directory.title($0))」" } ?? "恢复关闭的标签页"

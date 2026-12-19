@@ -3,11 +3,20 @@ import AppKit
 /// 统一的系统色与尺寸。颜色在绘制时解析，系统切换深浅色时无需重建窗口。
 enum Palette {
     static let accent = NSColor.controlAccentColor
-    static let line = NSColor.separatorColor.withAlphaComponent(0.25)
+    static let line = NSColor(name: nil) { appearance in
+        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            ? NSColor(white: 0.25, alpha: 1)
+            : NSColor(srgbRed: 0.87, green: 0.89, blue: 0.93, alpha: 1)
+    }
     static let bar = NSColor.controlBackgroundColor.blended(withFraction: 0.08, of: .windowBackgroundColor) ?? .windowBackgroundColor
     static let selected = NSColor.controlAccentColor.withAlphaComponent(0.15)
     static let inactive = NSColor.secondaryLabelColor.withAlphaComponent(0.10)
-    static let folderAge: [NSColor] = [.systemGreen, .systemBlue, .systemPurple, .secondaryLabelColor]
+    static let fresh = NSColor(name: nil) { appearance in
+        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            ? NSColor(srgbRed: 0.27, green: 0.85, blue: 0.62, alpha: 1)
+            : NSColor(srgbRed: 0.04, green: 0.53, blue: 0.36, alpha: 1)
+    }
+    static let folderAge: [NSColor] = [fresh, .systemBlue, .systemPurple, .secondaryLabelColor]
     // Finder 的标签编号与 NSColor 预设顺序不同。
     static let tags: [NSColor] = [.clear, .systemGray, .systemGreen, .systemPurple, .systemBlue, .systemYellow, .systemRed, .systemOrange]
     static let header: CGFloat = 56
@@ -175,11 +184,10 @@ final class Divider: Surface {
 
 enum Clipboard {
     /// 多个路径用换行分隔，便于粘贴到终端、编辑器或聊天窗口。
-    static func text(_ paths: [String]) {
-        guard !paths.isEmpty else { return }
-        let board = NSPasteboard.general
+    static func text(_ paths: [String], into board: NSPasteboard) -> Bool {
+        guard !paths.isEmpty else { return false }
         board.clearContents()
-        board.setString(paths.joined(separator: "\n"), forType: .string)
+        return board.setString(paths.joined(separator: "\n"), forType: .string)
     }
 
     static func urls(_ board: NSPasteboard) -> [URL] {

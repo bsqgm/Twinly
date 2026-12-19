@@ -11,7 +11,7 @@ final class WindowTests: XCTestCase {
         let id = "TwinlyWindow-" + UUID().uuidString
         let temp = fm.temporaryDirectory.appendingPathComponent(id, isDirectory: true)
         let suite = try XCTUnwrap(UserDefaults(suiteName: id))
-        let data = temp.appendingPathComponent("工作区", isDirectory: true)
+        let data = temp.appendingPathComponent("Twinly/工作室/项目空间", isDirectory: true)
         let left = data.appendingPathComponent("设计项目", isDirectory: true)
         let right = data.appendingPathComponent("风景摄影", isDirectory: true)
         try fm.createDirectory(at: left, withIntermediateDirectories: true)
@@ -19,6 +19,9 @@ final class WindowTests: XCTestCase {
         defer {
             suite.removePersistentDomain(forName: id)
             try? fm.removeItem(at: temp)
+        }
+        for name in ["文稿", "参考资料", "素材库"] {
+            try fm.createDirectory(at: data.deletingLastPathComponent().appendingPathComponent(name), withIntermediateDirectories: false)
         }
         for name in ["品牌资产", "界面设计", "图标库", "参考素材", "交付文件"] {
             try fm.createDirectory(at: left.appendingPathComponent(name), withIntermediateDirectories: false)
@@ -52,6 +55,11 @@ final class WindowTests: XCTestCase {
         host.favorites.nameGroup("设计素材")
         host.favorites.place(left, group: host.favorites.groups.first?.id)
         host.saveFavorites()
+        // 使用同一份应用菜单，覆盖窗口真正启动时的命令绑定。
+        let previousMenu = NSApp.windowsMenu
+        let menu = TwinlyApp().makeMenu(host)
+        defer { NSApp.windowsMenu = previousMenu }
+        XCTAssertTrue(menu.items.contains { $0.submenu?.item(withTitle: "编辑路径")?.keyEquivalent == "l" })
         host.start()
         try await waitFor { host.left.board.items.count == 15 && host.right.board.items.count == 12 }
         host.root.layoutSubtreeIfNeeded()
@@ -66,15 +74,41 @@ final class WindowTests: XCTestCase {
         try draw(host.root, name: "Twinly-Light")
         host.left.changeMode(.columns)
         try await waitFor { host.left.parents.last?.items.contains(where: { $0.name == "设计项目" }) == true }
+        XCTAssertEqual(host.left.parents.last?.selectedItem?.name, "设计项目")
         window.appearance = NSAppearance(named: .darkAqua)
         host.root.layoutSubtreeIfNeeded()
         try draw(host.root, name: "Twinly-Dark")
         host.left.changeMode(.list)
+        host.root.layoutSubtreeIfNeeded()
+
+        // 已选中文件时，点地址栏仍复制本目录。复制所选项目路径则保留每一行的完整名称。
+        host.left.address.edit(copy: true)
+        XCTAssertEqual(host.pasteboard.string(forType: .string), left.path)
+        host.left.address.stopEditing()
+        host.left.activate()
+        host.left.board.select(0)
+        host.left.board.select(2, modifiers: [.command])
+        host.copyPaths()
+        let chosen = host.left.board.selectedURLs
+        XCTAssertEqual(chosen.count, 2)
+        XCTAssertEqual(host.pasteboard.string(forType: .string), chosen.map(\.path).joined(separator: "\n"))
+        host.copySelection(cut: true)
+        XCTAssertEqual(host.cutStamp, host.pasteboard.changeCount)
+        XCTAssertEqual(Clipboard.urls(host.pasteboard).map(\.path), chosen.map(\.path))
+        host.copyPaths()
+        XCTAssertNil(host.cutStamp)
+        let saved = try XCTUnwrap(suite.data(forKey: "favorites"))
+        XCTAssertEqual(try JSONDecoder().decode(Favorites.self, from: saved), host.favorites)
+
         let folder = left.appendingPathComponent("交付文件", isDirectory: true)
         host.left.go(folder)
         try await waitFor { host.left.tab.location.path == folder.path }
+        XCTAssertEqual(host.left.tab.back.last?.path, left.path)
+        XCTAssertEqual(host.left.tab.location.deletingLastPathComponent().standardizedFileURL.path, left.path)
         host.left.back()
         try await waitFor { host.left.board.items.count == 15 }
+        XCTAssertEqual(host.left.tab.location.path, left.path)
+        XCTAssertTrue(host.left.board.items.contains { $0.name == "交付文件" })
         XCTAssertEqual(host.left.board.selectedItem?.name, "交付文件")
         host.left.forward()
         try await waitFor { host.left.tab.location.path == folder.path }
@@ -83,6 +117,17 @@ final class WindowTests: XCTestCase {
         host.left.go(right)
         host.left.go(left)
         try await waitFor { host.left.tab.location.path == left.path && host.left.board.items.count == 15 }
+        // 展开后取消拖拽，目录、选中项都应还原。目录枚举完成前移走也不应出现迟到的展开。
+        host.left.board.select(2)
+        let oldSelection = host.left.board.selectedURLs
+        host.left.springOpen(folder, on: host.left.board) {}
+        try await waitFor { host.left.hasSpring(on: host.left.board) }
+        XCTAssertEqual(host.left.board.location.path, folder.path)
+        host.left.cancelSpring(on: host.left.board)
+        XCTAssertEqual(host.left.board.location.path, left.path)
+        XCTAssertEqual(host.left.board.selectedURLs, oldSelection)
+        host.left.springOpen(folder, on: host.left.board) { XCTFail("应丢弃鼠标移走后返回的结果") }
+        host.left.cancelPendingSpring()
         host.left.addTab(right)
         try await waitFor { host.left.board.items.count == 12 }
         host.left.closeTab(1)

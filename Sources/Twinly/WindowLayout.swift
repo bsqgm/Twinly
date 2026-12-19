@@ -124,9 +124,7 @@ final class ItemInfo: Surface {
         close.invoke = { [weak self] in self?.host?.toggleInfo() }
         path.invoke = { [weak self] in
             guard let host = self?.host else { return }
-            let urls = host.active.board.selectedURLs
-            Clipboard.text(urls.isEmpty ? [host.active.tab.location.path] : urls.map(\.path))
-            host.announce("已复制路径")
+            host.copyPaths()
         }
     }
     required init?(coder: NSCoder) { fatalError("仅使用代码创建") }

@@ -68,6 +68,9 @@ enum Directory {
             .isDirectoryKey, .isPackageKey, .isSymbolicLinkKey,
             .contentModificationDateKey, .fileSizeKey, .labelNumberKey
         ]
+        // 枚举器可能返回 /private/var/... 等解析后的别名。保留导航时使用的父路径，
+        // 以免返回上级、切到分栏时，同一个目录在选择集合与枚举结果中变成两个路径。
+        let parent = directory.standardizedFileURL
         let urls = try FileManager.default.contentsOfDirectory(
             at: directory, includingPropertiesForKeys: Array(keys),
             options: hidden ? [] : [.skipsHiddenFiles])
@@ -83,7 +86,7 @@ enum Directory {
                 let target = try? url.resolvingSymlinksInPath().resourceValues(forKeys: [.isDirectoryKey, .isPackageKey])
                 folder = target?.isDirectory == true && target?.isPackage != true
             }
-            let clean = URL(fileURLWithPath: url.path, isDirectory: folder)
+            let clean = parent.appendingPathComponent(url.lastPathComponent, isDirectory: folder)
             result.append(Entry(url: clean, name: clean.lastPathComponent, folder: folder,
                                 symbolic: link, modified: values?.contentModificationDate,
                                 bytes: folder ? nil : values?.fileSize.map { Int64($0) },

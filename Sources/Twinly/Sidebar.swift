@@ -5,6 +5,8 @@ import UniformTypeIdentifiers
 final class Sidebar: Surface {
     weak var host: TwinlyWindow?
     private let effect = NSVisualEffectView()
+    private let brand = Brand()
+    private let wash = Tint()
     private let scroll = NSScrollView()
     private let content = FavoriteList()
     private let settings = ToolButton("gearshape", "显示选项")
@@ -21,14 +23,11 @@ final class Sidebar: Surface {
         scroll.hasVerticalScroller = true
         scroll.autohidesScrollers = true
         scroll.documentView = content
-        install(effect, scroll, settings, help, theme)
+        install(effect, wash, scroll, settings, help, theme)
         settings.menuForClick = { [weak self] in self?.host?.optionsMenu() ?? NSMenu() }
         help.invoke = { [weak self] in self?.host?.help() }
         theme.invoke = { [weak self] in self?.host?.cycleAppearance() }
-        let logo = Brand()
-        logo.frame = NSRect(x: 0, y: 0, width: 210, height: Palette.header)
-        logo.autoresizingMask = [.width]
-        install(logo)
+        install(brand)
     }
 
     required init?(coder: NSCoder) { fatalError("仅使用代码创建") }
@@ -43,11 +42,20 @@ final class Sidebar: Surface {
         super.layout()
         let w = bounds.width, h = bounds.height
         effect.frame = bounds
+        wash.frame = bounds
+        brand.place(0, 0, w, Palette.header)
         scroll.place(0, Palette.header, w, h - Palette.header - Palette.bottom - 3)
         content.place(0, 0, scroll.contentSize.width, max(content.neededHeight, scroll.contentSize.height))
         settings.place(12, h - 33, 29, 28)
         help.place(w / 2 - 15, h - 33, 30, 28)
         theme.place(w - 41, h - 33, 29, 28)
+    }
+
+    private final class Tint: Surface {
+        override func draw(_ dirtyRect: NSRect) {
+            NSColor.controlAccentColor.withAlphaComponent(0.055).setFill()
+            NSBezierPath(rect: dirtyRect).fill()
+        }
     }
 
     private final class Brand: Surface {
@@ -158,7 +166,7 @@ private final class FavoriteList: Surface, NSDraggingSource {
                 row.text.paint(NSRect(x: x + (grouped ? 13 : 0), y: box.minY, width: box.width - 65, height: box.height),
                                font: .systemFont(ofSize: 11.5, weight: .semibold), color: .secondaryLabelColor)
                 if row.kind == .pins {
-                    drawIcon(symbol("folder.badge.plus", size: 14), in: NSRect(x: box.maxX - 49, y: box.midY - 8, width: 18, height: 16))
+                    drawIcon(symbol("folder.badge.plus", size: 14)?.withSymbolConfiguration(.init(paletteColors: [.secondaryLabelColor])), in: NSRect(x: box.maxX - 49, y: box.midY - 8, width: 18, height: 16))
                     "＋".paint(NSRect(x: box.maxX - 23, y: box.minY, width: 20, height: box.height),
                                font: .systemFont(ofSize: 16), color: .secondaryLabelColor, align: .center)
                 } else if grouped {
@@ -170,7 +178,9 @@ private final class FavoriteList: Surface, NSDraggingSource {
             case .location, .favorite:
                 let slot = NSRect(x: x, y: box.midY - 10, width: 20, height: 20)
                 if let glyph = row.glyph {
-                    drawIcon(symbol(glyph, size: 16), in: slot.insetBy(dx: 1, dy: 1))
+                    let config = NSImage.SymbolConfiguration(paletteColors: [Palette.accent])
+                    let glyphImage = symbol(glyph, size: 16)?.withSymbolConfiguration(config)
+                    drawIcon(glyphImage, in: slot.insetBy(dx: 1, dy: 1))
                 } else { drawIcon(NSWorkspace.shared.icon(for: .folder), in: slot) }
                 row.text.paint(NSRect(x: x + 28, y: box.minY, width: box.maxX - x - 33, height: box.height),
                                font: .systemFont(ofSize: 13.5, weight: chosen ? .semibold : .regular),

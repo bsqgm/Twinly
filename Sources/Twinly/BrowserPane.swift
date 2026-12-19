@@ -368,6 +368,9 @@ final class BrowserPane: Surface {
         }
     }
 
+    // 定时任务触发后目录可能还在读取。鼠标移走时让旧结果失效，保留已经展开的层级。
+    func cancelPendingSpring() { springVersion += 1 }
+
     func hasSpring(on target: FileBoard) -> Bool { spring?.view === target }
 
     func cancelSpring(on target: FileBoard?) {

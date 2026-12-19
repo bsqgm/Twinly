@@ -51,7 +51,7 @@ final class BrowserTab {
         }
         if back.count > 100 { back.removeFirst(back.count - 100) }
         // 从子目录回到父目录时自动选中原文件夹，便于接着浏览相邻目录。
-        selection = location.deletingLastPathComponent().path == next.path ? [location] : []
+        selection = location.deletingLastPathComponent().standardizedFileURL.path == next.path ? [location] : []
         location = next
         query = ""
         scrollY = 0

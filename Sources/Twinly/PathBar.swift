@@ -114,8 +114,7 @@ final class PathBar: Surface, NSTextFieldDelegate {
     private func copyCurrent() {
         guard let pane else { return }
         pane.activate()
-        Clipboard.text([pane.tab.location.path])
-        pane.windowHost?.announce("已复制路径")
+        pane.windowHost?.copyPaths([pane.tab.location])
     }
 
     func edit(copy: Bool = false) {
@@ -163,6 +162,7 @@ final class PathBar: Surface, NSTextFieldDelegate {
 
     func controlTextDidEndEditing(_ obj: Notification) { stopEditing() }
     func control(_ control: NSControl, textView: NSTextView, doCommandBy commandSelector: Selector) -> Bool {
+        guard !textView.hasMarkedText() else { return false }
         if commandSelector == #selector(NSResponder.insertNewline(_:)) {
             let value = field.stringValue
             stopEditing()
