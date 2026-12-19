@@ -30,11 +30,15 @@ final class IntegrationSettings: NSWindowController {
         panel.contentView = content
         panel.center()
 
-        func label(_ text: String, _ x: CGFloat, _ y: CGFloat, size: CGFloat = 13, bold: Bool = false) {
+        let inset: CGFloat = 40
+        let right = content.bounds.width - inset
+        let switchWidth = viewer.fittingSize.width
+        let textWidth = right - inset - switchWidth - 16
+        func label(_ text: String, _ x: CGFloat, _ y: CGFloat, width: CGFloat = 490, size: CGFloat = 13, bold: Bool = false) {
             let field = NSTextField(labelWithString: text)
             field.font = .systemFont(ofSize: size, weight: bold ? .semibold : .regular)
             content.addSubview(field)
-            field.place(x, y, 490, 24)
+            field.place(x, y, width, 24)
         }
         func note(_ field: NSTextField, _ x: CGFloat, _ y: CGFloat, _ width: CGFloat, _ height: CGFloat) {
             field.font = .systemFont(ofSize: 12)
@@ -43,26 +47,30 @@ final class IntegrationSettings: NSWindowController {
             field.place(x, y, width, height)
         }
         func toggle(_ control: NSSwitch, _ title: String, _ y: CGFloat) {
-            label(title, 40, y)
+            label(title, inset, y, width: textWidth)
             control.setAccessibilityLabel(title)
             control.target = self
             control.action = #selector(toggleSetting(_:))
             content.addSubview(control)
-            control.place(502, y + 7, 42, 26)
+            control.place(right - switchWidth, y + 7, switchWidth, 26)
         }
         label("系统集成", 24, 18, size: 18, bold: true)
         toggle(viewer, "使用 Twinly 作为默认文件查看器", 70)
-        note(NSTextField(wrappingLabelWithString: "让兼容应用的“在 Finder 中显示”直接定位到 Twinly。"), 40, 95, 450, 21)
+        note(NSTextField(wrappingLabelWithString: "让兼容应用的“在 Finder 中显示”直接定位到 Twinly。"), inset, 95, textWidth, 21)
         toggle(desktop, "双击桌面文件夹时使用 Twinly", 138)
-        note(desktopNote, 40, 163, 450, 39)
-        content.install(access, input, retry)
-        access.place(33, 201, 154, 32)
-        input.place(187, 201, 154, 32)
-        retry.place(427, 201, 121, 32)
+        note(desktopNote, inset, 163, textWidth, 30)
+        // 授权前后按钮文案不同，等宽排列可保持点击位置不变。
+        let buttons = [access, input, retry]
+        let gap: CGFloat = 13
+        let buttonWidth = (right - inset - gap * CGFloat(buttons.count - 1)) / CGFloat(buttons.count)
+        for (index, button) in buttons.enumerated() {
+            content.addSubview(button)
+            button.place(inset + CGFloat(index) * (buttonWidth + gap), 195, buttonWidth, 32)
+        }
         toggle(login, "登录时自动启动", 260)
-        note(loginNote, 40, 285, 340, 36)
+        note(loginNote, inset, 285, textWidth - 144, 36)
         content.addSubview(loginSettings)
-        loginSettings.place(359, 274, 132, 32)
+        loginSettings.place(inset + textWidth - 132, 274, 132, 32)
         for button in [access, input, retry, loginSettings] {
             button.bezelStyle = .rounded
             button.target = self
@@ -70,7 +78,7 @@ final class IntegrationSettings: NSWindowController {
         }
 
         label("从其他应用打开", 24, 344, size: 14, bold: true)
-        label("外部文件夹的打开位置", 40, 394)
+        label("外部文件夹的打开位置", inset, 394, width: 220)
         destination.addItems(withTitles: ExternalOpen.Destination.allCases.map(\.title))
         destination.setAccessibilityLabel("外部文件夹的打开位置")
         destination.target = self
@@ -78,8 +86,8 @@ final class IntegrationSettings: NSWindowController {
         reuse.target = self
         reuse.action = #selector(changeReuse)
         content.install(destination, reuse)
-        destination.place(279, 388, 269, 34)
-        reuse.place(38, 432, 475, 25)
+        destination.place(right - 269, 388, 269, 34)
+        reuse.place(inset, 432, 475, 25)
         note(footnote, 26, 491, 528, 49)
         integration.changed = { [weak self] in self?.refresh() }
         refresh()

@@ -172,10 +172,10 @@ final class FilterSheet: NSObject, NSTableViewDataSource, NSTableViewDelegate, N
         let reset = NSButton(title: "清除筛选", target: self, action: #selector(resetFilters))
         let cancel = NSButton(title: "取消", target: self, action: #selector(cancelSheet))
         content.install(reset, cancel)
-        reset.place(17, 453, 107, 33)
-        cancel.place(433, 453, 90, 33)
+        reset.place(24, 453, 107, 33)
+        cancel.place(419, 453, 90, 33)
         cancel.keyEquivalent = "\u{1b}"
-        apply.place(525, 453, 117, 33)
+        apply.place(519, 453, 117, 33)
         apply.keyEquivalent = "\r"
         apply.target = self
         apply.action = #selector(accept)
