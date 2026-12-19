@@ -24,6 +24,7 @@ final class WindowFiles {
 /// 集中处理外部请求、窗口生命周期和固定页。主窗口关闭后仍可由程序坞、服务或桌面双击唤起。
 @MainActor
 final class BrowserWindows {
+    let shortcuts: ShortcutSettings
     let options: ExternalOpen
     let files: WindowFiles
     private(set) var all: [TwinlyWindow] = []
@@ -38,6 +39,7 @@ final class BrowserWindows {
          left: URL = Directory.home, right: URL = Directory.applications) {
         self.isolated = isolated
         self.initial = (left, right)
+        shortcuts = ShortcutSettings(defaults)
         options = ExternalOpen(defaults: defaults)
         files = WindowFiles(defaults)
     }

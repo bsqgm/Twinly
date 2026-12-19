@@ -1,6 +1,6 @@
 import AppKit
 
-/// 操作说明只用于查阅，不执行命令，也不读取当前选中的文件。
+/// 同一份目录为快捷键面板、菜单和窗口提供默认绑定。鼠标手势与外部系统操作仅供查阅。
 struct Shortcut {
     enum Section: String, CaseIterable {
         case common = "常用操作", navigation = "目录导航", files = "文件管理", transfer = "复制与移动"
@@ -24,15 +24,17 @@ struct Shortcut {
 
     let section: Section
     let title: String
-    let keys: [String]
+    let action: ShortcutAction?
+    var keys: [String]
     let note: String
     let gesture: String
     let common: Bool
 
-    init(_ section: Section, _ title: String, _ keys: String = "", note: String = "",
+    init(_ section: Section, _ title: String, _ keys: String = "", action: ShortcutAction? = nil, note: String = "",
          gesture: String = "", common: Bool = false) {
         self.section = section
         self.title = title
+        self.action = action
         self.keys = keys.split(separator: " ").map(String.init)
         self.note = note
         self.gesture = gesture
@@ -40,57 +42,57 @@ struct Shortcut {
     }
 
     static let all: [Shortcut] = [
-        .init(.navigation, "返回上级目录", "⌘ ↑", note: "也可以双击文件区空白处", common: true),
-        .init(.navigation, "后退", "⌘ [", note: "也可按鼠标后退侧键"),
-        .init(.navigation, "前进", "⌘ ]", note: "也可按鼠标前进侧键"),
-        .init(.navigation, "打开选中项目", "回车"),
-        .init(.navigation, "编辑路径", "⌘ L", note: "输入文件路径可定位并选中文件"),
+        .init(.navigation, "返回上级目录", "⌘ ↑", action: .up, note: "也可以双击文件区空白处", common: true),
+        .init(.navigation, "后退", "⌘ [", action: .back, note: "也可按鼠标后退侧键"),
+        .init(.navigation, "前进", "⌘ ]", action: .forward, note: "也可按鼠标前进侧键"),
+        .init(.navigation, "打开选中项目", "回车", action: .open),
+        .init(.navigation, "编辑路径", "⌘ L", action: .path, note: "输入文件路径可定位并选中文件"),
         .init(.navigation, "复制并选中当前路径", gesture: "点按地址栏的当前目录名"),
-        .init(.navigation, "刷新目录", "⌘ R"),
+        .init(.navigation, "刷新目录", "⌘ R", action: .reload),
 
-        .init(.files, "新建文件夹", "⇧ ⌘ N", common: true),
-        .init(.files, "重命名", "F2", note: "选中后稍等再点名称。回车确认，Esc 取消", common: true),
-        .init(.files, "全选", "⌘ A"),
+        .init(.files, "新建文件夹", "⇧ ⌘ N", action: .newFolder, common: true),
+        .init(.files, "重命名", "F2", action: .rename, note: "选中后稍等再点名称。回车确认，Esc 取消", common: true),
+        .init(.files, "全选", "⌘ A", action: .selectAll),
         .init(.files, "选择多个不连续的项目", gesture: "按住 ⌘ 逐个点按"),
         .init(.files, "选择一段连续的项目", gesture: "按住 Shift 点按末项"),
-        .init(.files, "移到废纸篓", "⌘ ⌫"),
-        .init(.files, "撤销文件操作", "⌘ Z"),
+        .init(.files, "移到废纸篓", "⌘ ⌫", action: .trash),
+        .init(.files, "撤销文件操作", "⌘ Z", action: .undo),
         .init(.files, "还原到指定位置", gesture: "右键点按废纸篓中的项目"),
 
-        .init(.transfer, "复制完整路径", "⇧ ⌘ C", note: "多选时每行复制一条路径", common: true),
-        .init(.transfer, "复制文件", "⌘ C"),
-        .init(.transfer, "剪切文件", "⌘ X", note: "粘贴时才会移动文件"),
-        .init(.transfer, "粘贴", "⌘ V"),
-        .init(.transfer, "将已复制的文件移到此处", "⌥ ⌘ V"),
-        .init(.transfer, "复制到另一栏", "F5", note: "在双栏视图中使用"),
-        .init(.transfer, "移动到另一栏", "F6", note: "在双栏视图中使用"),
+        .init(.transfer, "复制完整路径", "⇧ ⌘ C", action: .copyPath, note: "多选时每行复制一条路径", common: true),
+        .init(.transfer, "复制文件", "⌘ C", action: .copy),
+        .init(.transfer, "剪切文件", "⌘ X", action: .cut, note: "粘贴时才会移动文件"),
+        .init(.transfer, "粘贴", "⌘ V", action: .paste),
+        .init(.transfer, "将已复制的文件移到此处", "⌥ ⌘ V", action: .moveHere),
+        .init(.transfer, "复制到另一栏", "F5", action: .copyAcross, note: "在双栏视图中使用"),
+        .init(.transfer, "移动到另一栏", "F6", action: .moveAcross, note: "在双栏视图中使用"),
 
-        .init(.views, "快速预览", "空格", note: "预览时用方向键切换文件", common: true),
-        .init(.views, "切换单栏与双栏", "⇧ ⌘ D"),
-        .init(.views, "显示或隐藏侧栏", "⌥ ⌘ S"),
-        .init(.views, "列表视图", "⌘ 1"),
-        .init(.views, "图标视图", "⌘ 2"),
-        .init(.views, "分栏视图", "⌘ 3"),
-        .init(.views, "显示或隐藏简介", "⌘ I"),
-        .init(.views, "切换隐藏文件显示", "⇧ ⌘ ."),
+        .init(.views, "快速预览", "空格", action: .preview, note: "预览时用方向键切换文件", common: true),
+        .init(.views, "切换单栏与双栏", "⇧ ⌘ D", action: .dual),
+        .init(.views, "显示或隐藏侧栏", "⌥ ⌘ S", action: .sidebar),
+        .init(.views, "列表视图", "⌘ 1", action: .list),
+        .init(.views, "图标视图", "⌘ 2", action: .grid),
+        .init(.views, "分栏视图", "⌘ 3", action: .columns),
+        .init(.views, "显示或隐藏简介", "⌘ I", action: .info),
+        .init(.views, "切换隐藏文件显示", "⇧ ⌘ .", action: .hidden),
 
-        .init(.search, "搜索当前目录", "⌘ F", common: true),
-        .init(.search, "筛选或搜索子目录", "⇧ ⌘ F", note: "勾选「包含子文件夹」可搜索下级目录"),
-        .init(.search, "清除搜索或筛选", "Esc"),
+        .init(.search, "搜索当前目录", "⌘ F", action: .search, common: true),
+        .init(.search, "筛选或搜索子目录", "⇧ ⌘ F", action: .filter, note: "勾选「包含子文件夹」可搜索下级目录"),
+        .init(.search, "清除搜索或筛选", "Esc", action: .clear),
         .init(.search, "按名称定位文件", gesture: "直接键入名称"),
         .init(.search, "切换匹配项", gesture: "按 ↑ 或 ↓"),
         .init(.search, "为选中项目设置颜色", gesture: "点按工具栏标签图标"),
         .init(.search, "按颜色浏览文件", gesture: "点按侧栏中的颜色标签"),
 
-        .init(.tabs, "切换左右窗格", "Tab", common: true),
-        .init(.tabs, "新建标签页", "⌘ T", common: true),
-        .init(.tabs, "关闭当前标签页", "⌘ W"),
-        .init(.tabs, "恢复刚关闭的标签页", "⇧ ⌘ T"),
+        .init(.tabs, "切换左右窗格", "Tab", action: .pane, common: true),
+        .init(.tabs, "新建标签页", "⌘ T", action: .newTab, common: true),
+        .init(.tabs, "关闭当前标签页", "⌘ W", action: .closeTab),
+        .init(.tabs, "恢复刚关闭的标签页", "⇧ ⌘ T", action: .reopen),
         .init(.tabs, "固定标签页", note: "下次启动时自动恢复", gesture: "右键点按标签页"),
         .init(.tabs, "调整顺序或跨栏移动", gesture: "拖动标签页"),
-        .init(.tabs, "新建窗口", "⌘ N"),
+        .init(.tabs, "新建窗口", "⌘ N", action: .newWindow),
 
-        .init(.drag, "收藏或取消收藏当前目录", "⌘ D", note: "也可以点按地址栏的星标"),
+        .init(.drag, "收藏或取消收藏当前目录", "⌘ D", action: .favorite, note: "也可以点按地址栏的星标"),
         .init(.drag, "整理收藏", gesture: "拖到侧栏的收藏分组"),
         .init(.drag, "复制到另一栏", gesture: "拖到另一栏的文件区"),
         .init(.drag, "移动到另一栏", note: "在 Twinly 内拖动文件时使用", gesture: "按住 Shift 再松手"),
@@ -98,38 +100,50 @@ struct Shortcut {
         .init(.drag, "取消拖放", "Esc"),
         .init(.drag, "在指定窗格定位", note: "仅定位，不复制或移动文件", gesture: "拖到该栏的地址栏"),
 
-        .init(.system, "打开 Twinly 设置", "⌘ ,", note: "管理桌面双击、文件定位和登录启动"),
+        .init(.system, "打开 Twinly 设置", "⌘ ,", action: .settings, note: "管理桌面双击、文件定位和登录启动"),
         .init(.system, "从访达定位文件", note: "选中项目后打开访达的「服务」菜单", gesture: "选择「在 Twinly 中显示」"),
         .init(.system, "跳转到指定目录", "⇧ ⌘ G", note: "在打开或存储面板中使用，再粘贴路径并回车"),
         .init(.system, "从程序坞打开文件夹", gesture: "拖到 Twinly 图标上")
     ]
 
     // 组合键同时支持符号和英文写法，修饰键顺序不影响结果。
-    static func results(in section: Section, query: String) -> [Shortcut] {
+    static func results(in section: Section, query: String, overrides: [ShortcutAction: [String]] = [:]) -> [Shortcut] {
+        let current = all.map { entry -> Shortcut in
+            var item = entry
+            if let action = item.action, let keys = overrides[action] { item.keys = keys }
+            return item
+        }
         let input = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         let aliases = ["改名": "重命名", "删除": "移到废纸篓", "复制路径": "复制完整路径",
                        "finder": "访达", "上一级": "上级目录", "快速查看": "快速预览"]
         let text = aliases[input] ?? input
-        guard !text.isEmpty else { return all.filter { section == .common ? $0.common : $0.section == section } }
+        guard !text.isEmpty else { return current.filter { section == .common ? $0.common : $0.section == section } }
         var chord = text.replacingOccurrences(of: "+", with: "").replacingOccurrences(of: " ", with: "")
-        for (name, key) in [("command","⌘"), ("cmd","⌘"), ("shift","⇧"), ("option","⌥"), ("alt","⌥"),
-                            ("space","空格"), ("return","回车"), ("enter","回车"), ("delete","⌫")] {
+        for (name, key) in [("control","⌃"), ("ctrl","⌃"), ("command","⌘"), ("cmd","⌘"), ("shift","⇧"), ("option","⌥"), ("alt","⌥"),
+                            ("space","空格"), ("return","回车"), ("enter","回车"), ("delete","⌫"), ("arrowup","↑"), ("arrowdown","↓"), ("left","←"), ("right","→")] {
             chord = chord.replacingOccurrences(of: name, with: key)
         }
-        let modifiers = Set("⌘⇧⌥")
+        let modifiers = Set("⌃⌘⇧⌥")
         let required = Set(chord).intersection(modifiers)
         let key = String(chord.filter { !modifiers.contains($0) })
-        return all.filter { item in
+        return current.compactMap { item in
             let words = [item.title, item.note, item.gesture].joined(separator: " ").lowercased()
-            if item.section.rawValue == text || words.contains(text) { return true }
-            if text == Section.common.rawValue { return item.common }
-            let keys = item.keys.joined().lowercased()
-            guard !required.isEmpty else { return !key.isEmpty && item.keys.last?.lowercased() == key }
-            let flags = Set(keys).intersection(modifiers)
-            if key.isEmpty {
-                return required.isSubset(of: flags) || required.allSatisfy { item.gesture.contains($0) }
+            if item.section.rawValue == text || words.contains(text) { return item }
+            if text == Section.common.rawValue { return item.common ? item : nil }
+            if key.isEmpty && !required.isEmpty && required.allSatisfy({ item.gesture.contains($0) }) { return item }
+            let bindings = item.action?.bindings(overrides) ?? [item.keys]
+            // 搜索 F4 等备用键时直接展示命中的组合。编辑仍作用于同一条命令。
+            for candidate in bindings where !candidate.isEmpty {
+                let flags = Set(candidate.joined()).intersection(modifiers)
+                let match = key.isEmpty ? !required.isEmpty && required.isSubset(of: flags)
+                    : (required.isEmpty || required == flags) && candidate.last?.lowercased() == key
+                if match {
+                    var result = item
+                    result.keys = candidate
+                    return result
+                }
             }
-            return required == flags && item.keys.last?.lowercased() == key
+            return nil
         }
     }
 }
@@ -137,8 +151,12 @@ struct Shortcut {
 /// 搜索跨越全部分类，清空后回到上一次选择。面板由当前窗口作为工作表持有。
 @MainActor
 final class ShortcutGuide: NSPanel, NSSearchFieldDelegate {
+    let settings: ShortcutSettings
     let search = NSSearchField()
     private let heading = NSTextField(labelWithString: "")
+    private(set) var editor: ShortcutEditor?
+    private var recorder: Any?
+    private let restoreAll = NSButton(title: "全部恢复默认…", target: nil, action: nil)
     private let done = NSButton(title: "完成", target: nil, action: nil)
     private let scroll = NSScrollView()
     private let list = Surface()
@@ -148,7 +166,8 @@ final class ShortcutGuide: NSPanel, NSSearchFieldDelegate {
     private(set) var section = Shortcut.Section.common
     private(set) var entries: [Shortcut] = []
 
-    init() {
+    init(settings: ShortcutSettings) {
+        self.settings = settings
         let body = GuideBackground(frame: NSRect(x: 0, y: 0, width: 694, height: 496))
         super.init(contentRect: body.bounds, styleMask: [.titled, .fullSizeContentView], backing: .buffered, defer: false)
         title = "快捷键与操作"
@@ -200,21 +219,67 @@ final class ShortcutGuide: NSPanel, NSSearchFieldDelegate {
         reset.action = #selector(clearSearch)
         reset.place(386, 248, 104, 30)
 
-        let legend = NSTextField(labelWithString: "⌘  Command      ⇧  Shift      ⌥  Option")
+        let legend = NSTextField(labelWithString: "点按键帽修改快捷键")
         legend.font = .systemFont(ofSize: 12)
         legend.textColor = .secondaryLabelColor
         body.addSubview(legend)
-        legend.place(208, 458, 320, 20)
+        legend.place(208, 458, 214, 20)
+        body.addSubview(restoreAll)
+        restoreAll.bezelStyle = .rounded
+        restoreAll.target = self
+        restoreAll.action = #selector(resetAll)
+        restoreAll.place(440, 451, 130, 32)
         done.bezelStyle = .rounded
         done.controlSize = .large
         done.keyEquivalent = "\r"
         done.target = self
         done.action = #selector(finish)
         done.place(580, 449, 91, 36)
+        NotificationCenter.default.addObserver(self, selector: #selector(bindingsChanged),
+                                               name: ShortcutSettings.changed, object: settings)
         refresh()
     }
 
     required init?(coder: NSCoder) { fatalError("仅使用代码创建") }
+
+    @objc private func bindingsChanged() {
+        if editor == nil { refresh() }
+    }
+
+    @objc private func resetAll() { edit(nil) }
+
+    func edit(_ action: ShortcutAction?) {
+        guard editor == nil, let body = contentView else { return }
+        makeFirstResponder(nil)
+        for button in buttons { button.isEnabled = false }
+        for view in body.subviews where view.frame.minX > 182 { view.isHidden = true }
+        let page = ShortcutEditor(settings: settings, action: action) { [weak self] in self?.stopEditing() }
+        body.addSubview(page)
+        editor = page
+        makeFirstResponder(page)
+        // 在 AppKit 派发菜单命令之前截取本面板的按键，不注册全局热键，也不读取其他窗口输入。
+        recorder = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            guard let self, let editor = self.editor, self.isKeyWindow,
+                  event.window === self || event.window == nil else { return event }
+            editor.record(event)
+            return nil
+        }
+    }
+
+    func stopEditing() {
+        guard let editor else { return }
+        if let recorder { NSEvent.removeMonitor(recorder); self.recorder = nil }
+        editor.removeFromSuperview()
+        self.editor = nil
+        for button in buttons { button.isEnabled = true }
+        for view in contentView?.subviews ?? [] where view.frame.minX > 182 { view.isHidden = false }
+        refresh()
+        makeFirstResponder(search)
+    }
+
+    deinit {
+        if let recorder { NSEvent.removeMonitor(recorder) }
+    }
 
     func choose(_ category: Shortcut.Section) {
         section = category
@@ -225,8 +290,10 @@ final class ShortcutGuide: NSPanel, NSSearchFieldDelegate {
     func controlTextDidChange(_ obj: Notification) { refresh() }
 
     func refresh() {
+        guard editor == nil else { return }
+        restoreAll.isEnabled = !settings.overrides.isEmpty
         let query = search.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
-        entries = Shortcut.results(in: section, query: query)
+        entries = Shortcut.results(in: section, query: query, overrides: settings.overrides)
         heading.stringValue = query.isEmpty ? section.rawValue : "搜索结果 · " + String(entries.count)
         for button in buttons {
             button.selected = query.isEmpty && section == button.section
@@ -241,7 +308,9 @@ final class ShortcutGuide: NSPanel, NSSearchFieldDelegate {
         scroll.tile()
         list.setFrameSize(NSSize(width: scroll.contentSize.width, height: list.frame.height))
         for (index, item) in entries.enumerated() {
-            let row = ShortcutRow(item, first: index == 0)
+            let custom = item.action.map { settings.overrides[$0] != nil } ?? false
+            let row = ShortcutRow(item, first: index == 0, custom: custom)
+            if let action = item.action { row.invoke = { [weak self] in self?.edit(action) } }
             list.addSubview(row)
             row.place(0, CGFloat(index) * height, list.bounds.width, height)
             row.autoresizingMask = [.width]
@@ -256,10 +325,13 @@ final class ShortcutGuide: NSPanel, NSSearchFieldDelegate {
     }
 
     override func cancelOperation(_ sender: Any?) {
-        if search.stringValue.isEmpty { finish() } else { clearSearch() }
+        if editor != nil { stopEditing() }
+        else if search.stringValue.isEmpty { finish() }
+        else { clearSearch() }
     }
 
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        if let editor { editor.record(event); return true }
         if event.modifierFlags.intersection([.command, .control, .option, .shift]) == .command {
             switch event.charactersIgnoringModifiers?.lowercased() {
             case "f": search.selectText(nil); return true
@@ -312,31 +384,46 @@ private final class SectionButton: ToolButton {
     }
 }
 
-/// 每行作为一个静态文本提供给旁白。键帽只表示按键，不创建可点击的假按钮。
-private final class ShortcutRow: NSView {
+/// 整行可点击，避免小键帽难以命中。系统快捷键和手势保留静态说明。
+final class ShortcutRow: ToolButton {
     private let item: Shortcut
     private let first: Bool
-    override var isFlipped: Bool { true }
+    private let custom: Bool
 
-    init(_ item: Shortcut, first: Bool) {
+    init(_ item: Shortcut, first: Bool, custom: Bool) {
         self.item = item
         self.first = first
-        super.init(frame: .zero)
-        setAccessibilityElement(true)
-        setAccessibilityRole(.staticText)
-        let labels = ["⌘": "Command", "⇧": "Shift", "⌥": "Option", "⌫": "删除键", "↑": "向上键"]
+        self.custom = custom
+        super.init(nil, item.title)
+        isEnabled = item.action != nil
+        toolTip = isEnabled ? "修改「" + item.title + "」的快捷键" : item.keys.isEmpty ? nil : "由 macOS 控制"
+        if !isEnabled { setAccessibilityRole(.staticText) }
+        let labels = ["⌃": "Control", "⌘": "Command", "⇧": "Shift", "⌥": "Option", "⌫": "删除键", "↑": "向上键"]
         let keys = item.keys.map { labels[$0] ?? $0 }.joined(separator: " 加 ")
-        setAccessibilityLabel([item.title, keys, item.gesture, item.note].filter { !$0.isEmpty }.joined(separator: "，"))
+        setAccessibilityLabel([item.title, keys, item.gesture, item.note, isEnabled ? "修改快捷键" : ""].filter { !$0.isEmpty }.joined(separator: "，"))
     }
 
     required init?(coder: NSCoder) { fatalError("仅使用代码创建") }
 
     override func draw(_ dirtyRect: NSRect) {
+        super.draw(dirtyRect)
         let inset: CGFloat = 26
         if !first {
             NSRect(x: inset, y: 0, width: bounds.width - 2 * inset, height: 1).paint(NSColor.separatorColor.withAlphaComponent(0.12))
         }
         var right = bounds.maxX - inset
+        if isEnabled || !item.keys.isEmpty {
+            let color: NSColor = custom ? .controlAccentColor : .secondaryLabelColor
+            let icon = symbol(isEnabled ? "pencil" : "lock.fill", size: 13)
+            drawIcon(icon?.withSymbolConfiguration(.init(paletteColors: [color])),
+                     in: NSRect(x: right - 14, y: 16, width: 14, height: 14))
+            right -= 25
+            if item.keys.isEmpty {
+                "未设置".paint(NSRect(x: right - 62, y: 0, width: 62, height: bounds.height),
+                            font: .systemFont(ofSize: 12), color: color, align: .right)
+                right -= 62
+            }
+        }
         if !item.gesture.isEmpty {
             let font = NSFont.systemFont(ofSize: 12.5)
             let width = ceil((item.gesture as NSString).size(withAttributes: [.font: font]).width) + 2
@@ -348,10 +435,10 @@ private final class ShortcutRow: NSView {
             let font = NSFont.systemFont(ofSize: key.count == 1 ? 14 : 12, weight: .medium)
             let width = max(27, ceil((key as NSString).size(withAttributes: [.font: font]).width) + 16)
             let cap = NSRect(x: right - width, y: 11, width: width, height: 25)
-            cap.paint(.separatorColor, radius: 6)
+            cap.paint(custom ? Palette.accent.withAlphaComponent(0.4) : .separatorColor, radius: 6)
             let face = NSRect(x: cap.minX + 1, y: cap.minY + 1, width: width - 2, height: 22)
             face.paint(.controlBackgroundColor, radius: 5)
-            face.paint(NSColor.labelColor.withAlphaComponent(0.045), radius: 5)
+            face.paint(custom ? Palette.selected : NSColor.labelColor.withAlphaComponent(0.045), radius: 5)
             key.paint(face, font: font, align: .center)
             right = cap.minX - 5
         }

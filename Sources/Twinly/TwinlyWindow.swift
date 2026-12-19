@@ -9,6 +9,7 @@ final class TwinlyWindow: NSWindowController, NSWindowDelegate {
     var other: BrowserPane { active === left ? right : left }
     let root = WindowContent()
     private let windowedToolbar = NSToolbar(identifier: "Twinly.Main")
+    let shortcuts: ShortcutSettings
     let defaults: UserDefaults
     // 窗口测试使用系统分配的独立剪贴板，不读取或替换用户当前的剪贴板内容。
     let pasteboard: NSPasteboard
@@ -67,6 +68,7 @@ final class TwinlyWindow: NSWindowController, NSWindowDelegate {
         browsers = owner
         files = owner?.files ?? WindowFiles(preferences)
         recycleBin = isolated ? RecycleBin { _ in throw FileIssue("测试不能使用系统废纸篓。") } : .system
+        shortcuts = owner?.shortcuts ?? ShortcutSettings(preferences)
         self.defaults = preferences
         pasteboard = isolated ? NSPasteboard.withUniqueName() : .general
         let primary = BrowserPane(start: leftURL, mode: .list)
@@ -296,8 +298,8 @@ final class TwinlyWindow: NSWindowController, NSWindowDelegate {
 
     func help() {
         guard let window, window.attachedSheet == nil else { return }
-        let guide = ShortcutGuide()
-        window.beginSheet(guide)
+        let guide = ShortcutGuide(settings: shortcuts)
+        window.beginSheet(guide) { [weak guide] _ in guide?.stopEditing() }
         guide.makeFirstResponder(guide.search)
     }
 }

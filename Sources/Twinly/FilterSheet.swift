@@ -223,8 +223,10 @@ final class FilterSheet: NSObject, NSTableViewDataSource, NSTableViewDelegate, N
                 self.matches = rows
                 self.table.reloadData()
                 self.summary.stringValue = "匹配 \(rows.count) 项"
+                let keys = self.pane.windowHost?.shortcuts.keys(for: .clear).joined() ?? ""
+                let hint = keys.isEmpty ? "可通过地址栏清除筛选。" : "按 " + keys + " 可清除筛选。"
                 self.status.stringValue = source.skipped > 0 ? "跳过 \(source.skipped) 个无法读取的目录" :
-                    source.note.isEmpty ? "应用后在当前标签页显示结果。按 Esc 可清除筛选。" : source.note
+                    source.note.isEmpty ? "应用后在当前标签页显示结果。" + hint : source.note
                 self.apply.isEnabled = true
             }
         }

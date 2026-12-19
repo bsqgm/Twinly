@@ -12,8 +12,8 @@ final class TopBar: Surface, NSSearchFieldDelegate {
     private let copy = ToolButton("doc.on.doc", "复制所选项目")
     private let trash = ToolButton("trash", "移到废纸篓")
     private let tagButton = ToolButton("tag", "设置或移除颜色标签")
-    private let filterButton = ToolButton("line.3.horizontal.decrease.circle", "筛选与子目录搜索 · ⇧⌘F")
-    private let preview = ToolButton("eye", "快速查看 · 空格")
+    private let filterButton = ToolButton("line.3.horizontal.decrease.circle", "筛选与子目录搜索")
+    private let preview = ToolButton("eye", "快速查看")
     private let more = ToolButton("ellipsis", "更多操作")
     private let dual = ToolButton("rectangle.split.2x1", "单栏或双栏")
     private let info = ToolButton("sidebar.right", "显示或隐藏简介")
@@ -52,6 +52,21 @@ final class TopBar: Surface, NSSearchFieldDelegate {
     }
     required init?(coder: NSCoder) { fatalError("仅使用代码创建") }
 
+    @objc func updateShortcutHints() {
+        guard let host else { return }
+        let links: [(ToolButton, ShortcutAction)] = [
+            (sidebar, .sidebar), (back, .back), (forward, .forward), (up, .up),
+            (create, .newFolder), (copy, .copy), (filterButton, .filter), (preview, .preview),
+            (dual, .dual), (info, .info)
+        ]
+        for (button, action) in links {
+            let keys = host.shortcuts.keys(for: action).joined()
+            button.toolTip = action.entry.title + (keys.isEmpty ? "" : " · " + keys)
+            button.setAccessibilityLabel(button.toolTip)
+        }
+        updateSelection()
+    }
+
     func refresh() {
         guard let host else { return }
         let pane = host.active
@@ -73,7 +88,8 @@ final class TopBar: Surface, NSSearchFieldDelegate {
         copy.isEnabled = selected
         trash.isEnabled = selected && !host.running
         trash.image = symbol(pane.inTrash ? "arrow.uturn.backward" : "trash")
-        trash.toolTip = pane.inTrash ? "还原所选项目" : "移到废纸篓"
+        let keys = host.shortcuts.keys(for: .trash).joined()
+        trash.toolTip = pane.inTrash ? "还原所选项目" : "移到废纸篓" + (keys.isEmpty ? "" : " · " + keys)
         trash.setAccessibilityLabel(trash.toolTip)
         tagButton.isEnabled = selected && !host.running && !pane.inTrash
         create.isEnabled = !host.running && pane.canWriteHere
@@ -146,6 +162,9 @@ final class WindowContent: Surface {
         self.host = host
         sidebar.host = host
         bar.host = host
+        NotificationCenter.default.addObserver(bar, selector: #selector(TopBar.updateShortcutHints),
+                                               name: ShortcutSettings.changed, object: host.shortcuts)
+        bar.updateShortcutHints()
         info.host = host
         install(sidebar, bar, host.left, host.right, divider, info, notice)
         divider.onMove = { [weak self] x in

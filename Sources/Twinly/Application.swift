@@ -100,7 +100,9 @@ final class TwinlyApp: NSObject, NSApplicationDelegate {
     }
 
     func makeMenu(_ initial: TwinlyWindow? = nil) -> NSMenu {
-        let root = NSMenu()
+        let shortcuts = initial?.shortcuts ?? browsers.shortcuts
+        let root = ShortcutMenu()
+        root.shortcuts = shortcuts
         func group(_ title: String) -> NSMenu {
             let item = NSMenuItem()
             let menu = NSMenu(title: title)
@@ -116,64 +118,59 @@ final class TwinlyApp: NSObject, NSApplicationDelegate {
                 action(host)
             }
         }
-        func key(_ menu: NSMenu, _ title: String, _ value: String,
-                 _ modifiers: NSEvent.ModifierFlags = .command, _ action: @escaping (TwinlyWindow) -> Void) {
-            let item = menu.add(title, action: command(action))
-            item.keyEquivalent = value
-            item.keyEquivalentModifierMask = modifiers
+        func key(_ menu: NSMenu, _ title: String, _ id: ShortcutAction) {
+            let item = menu.add(title, action: command { $0.performShortcut(id) })
+            shortcuts.bind(id, to: item)
         }
         let app = group("Twinly")
         app.addItem(withTitle: "关于 Twinly", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
         app.divider()
-        app.add("设置…") { [weak self] in self?.showSettings() }.keyEquivalent = ","
+        shortcuts.bind(.settings, to: app.add("设置…") { [weak self] in self?.showSettings() })
         app.divider()
         app.addItem(withTitle: "隐藏 Twinly", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
         app.addItem(withTitle: "退出 Twinly", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
 
         let file = group("文件")
-        file.add("新建窗口") { [weak self] in self?.browsers.create() }.keyEquivalent = "n"
-        key(file, "新建标签页", "t") { host in host.active.addTab(host.active.tab.location) }
-        file.add("关闭标签页") { [weak self, weak initial] in
+        shortcuts.bind(.newWindow, to: file.add("新建窗口") { [weak self] in self?.browsers.create() })
+        key(file, "新建标签页", .newTab)
+        shortcuts.bind(.closeTab, to: file.add("关闭标签页") { [weak self, weak initial] in
             if let key = NSApp.keyWindow, key === self?.settings?.window { key.performClose(nil); return }
             guard let host = initial ?? self?.browsers.front, NSApp.keyWindow === host.window,
                   host.window?.attachedSheet == nil else { return }
             host.active.closeTab(host.active.book.selected)
-        }.keyEquivalent = "w"
-        key(file, "恢复关闭的标签页", "t", [.command, .shift]) { host in host.active.reopen() }
+        })
+        key(file, "恢复关闭的标签页", .reopen)
         file.divider()
-        key(file, "新建文件夹…", "n", [.command, .shift]) { host in host.newFolder() }
-        key(file, "打开", "o") { host in host.active.openSelected() }
-        file.add("重命名", action: command { host in host.renameSelection() })
-        key(file, "复制完整路径", "c", [.command, .shift]) { host in host.copyPaths() }
-        file.add("快速查看", action: command { host in host.quickLook() })
-        file.add("移到废纸篓…", action: command { host in host.trashSelected() })
+        key(file, "新建文件夹…", .newFolder)
+        key(file, "打开", .open)
+        key(file, "重命名", .rename)
+        key(file, "复制完整路径", .copyPath)
+        key(file, "快速查看", .preview)
+        key(file, "移到废纸篓…", .trash)
 
-        // 编辑文本时把复制、粘贴等标准命令交给第一响应者，绝不误操作背景里的选中文件。
         let edit = group("编辑")
-        for (name, key, selector) in [("撤销", "z", "undo:"), ("剪切", "x", "cut:"), ("复制", "c", "copy:"),
-                                      ("粘贴", "v", "paste:"), ("全选", "a", "selectAll:")] {
-            edit.addItem(withTitle: name, action: NSSelectorFromString(selector), keyEquivalent: key)
+        for (name, id, selector) in ShortcutMenu.editActions {
+            let item = edit.addItem(withTitle: name, action: NSSelectorFromString(selector), keyEquivalent: "")
+            shortcuts.bind(id, to: item)
         }
         let view = group("显示")
-        for mode in ViewMode.allCases {
-            key(view, mode.title, String(mode.rawValue + 1)) { host in host.active.changeMode(mode) }
-        }
+        key(view, ViewMode.list.title, .list)
+        key(view, ViewMode.grid.title, .grid)
+        key(view, ViewMode.columns.title, .columns)
         view.divider()
-        key(view, "切换侧栏", "s", [.command, .option]) { host in host.toggleSidebar() }
-        key(view, "切换双栏", "d", [.command, .shift]) { host in host.toggleDual() }
-        key(view, "显示或隐藏简介", "i") { host in host.toggleInfo() }
-        key(view, "切换隐藏文件显示", ".", [.command, .shift]) { host in host.toggleHidden() }
+        key(view, "切换侧栏", .sidebar)
+        key(view, "切换双栏", .dual)
+        key(view, "显示或隐藏简介", .info)
+        key(view, "切换隐藏文件显示", .hidden)
         view.add("切换文件夹大小统计", action: command { host in host.active.toggleMeasurement() })
-        key(view, "刷新", "r") { host in host.active.reload() }
+        key(view, "刷新", .reload)
         let go = group("前往")
-        key(go, "后退", "[") { host in host.active.back() }
-        key(go, "前进", "]") { host in host.active.forward() }
-        key(go, "编辑路径", "l") { host in host.active.address.edit() }
-        key(go, "搜索当前目录", "f") { host in host.root.bar.search.selectText(nil) }
-        key(go, "筛选与子目录搜索…", "f", [.command, .shift]) { host in host.showFilters() }
-        key(go, "切换收藏", "d") { host in
-            if host.active.tab.scope == nil { host.toggleFavorite(host.active.tab.location) }
-        }
+        key(go, "后退", .back)
+        key(go, "前进", .forward)
+        key(go, "编辑路径", .path)
+        key(go, "搜索当前目录", .search)
+        key(go, "筛选与子目录搜索…", .filter)
+        key(go, "切换收藏", .favorite)
         go.add("最近使用的文件", action: command { host in host.active.showCollection(.recent) })
         go.add("废纸篓", action: command { host in host.active.showCollection(.trash) })
         go.add("还原选中项目到原位置", action: command { host in host.restoreSelected() })
@@ -187,6 +184,31 @@ final class TwinlyApp: NSObject, NSApplicationDelegate {
         let help = group("帮助")
         help.add("常用操作与快捷键", action: command { host in host.help() })
         return root
+    }
+}
+
+/// 字段编辑时始终保留系统文本快捷键，不把自定义文件操作转交给背景窗口。
+private final class ShortcutMenu: NSMenu {
+    weak var shortcuts: ShortcutSettings?
+    static let editActions: [(String, ShortcutAction, String)] = [
+        ("撤销", .undo, "undo:"), ("剪切", .cut, "cut:"), ("复制", .copy, "copy:"),
+        ("粘贴", .paste, "paste:"), ("全选", .selectAll, "selectAll:")
+    ]
+
+    override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        if NSApp.keyWindow?.firstResponder is NSTextView, let shortcuts {
+            if let chord = KeyChord(event: event),
+               let edit = Self.editActions.first(where: { $0.1.entry.keys == chord.keys }) {
+                return NSApp.sendAction(NSSelectorFromString(edit.2), to: nil, from: self)
+            }
+            if MainActor.assumeIsolated({ () -> Bool in
+                guard let action = shortcuts.action(for: event) else { return false }
+                return shortcuts.overrides[action] != nil || [.trash, .rename, .moveHere, .copyAcross, .moveAcross].contains(action)
+            }) {
+                return false
+            }
+        }
+        return super.performKeyEquivalent(with: event)
     }
 }
 
@@ -206,7 +228,7 @@ extension TwinlyWindow {
         // 鼠标事件不能读取 keyCode。先按事件类型分流，兼容带前进、后退侧键的鼠标。
         if let look, e.window === look, e.type == .keyDown {
             let key = Int(e.keyCode)
-            if key == 49 || key == 53 { look.close(); return true }
+            if key == 53 || shortcuts.action(for: e) == .preview { look.close(); return true }
             if (123...126).contains(key) {
                 active.board.moveSelection(key == 123 || key == 126 ? -1 : 1, extend: false)
                 return true
@@ -239,34 +261,13 @@ extension TwinlyWindow {
         guard e.type == .keyDown, !(window.firstResponder is NSTextView) else { return false }
         let key = Int(e.keyCode)
         let flags = e.modifierFlags.intersection([.command, .option, .shift, .control])
-        let input = e.charactersIgnoringModifiers?.lowercased() ?? ""
-        if flags.contains(.command) {
-            if key == 126 { active.up(); return true }
-            if key == 125 { active.openSelected(); return true }
-            if key == 51 { trashSelected(); return true }
-            if flags == [.command, .option], input == "v" { paste(move: true); return true }
-            return false
-        }
-        if flags == .option && (key == 123 || key == 124) {
-            if key == 123 { active.back() } else { active.forward() }
+        if let action = shortcuts.action(for: e) {
+            if !e.isARepeat { performShortcut(action) }
             return true
         }
         guard flags.isEmpty || flags == .shift else { return false }
         let board = active.board
         switch key {
-        case 48: if dual { activate(other) }
-        case 49: quickLook()
-        case 36, 76: active.openSelected()
-        case 51: active.up()
-        case 53:
-            if active.isSearching { active.clearSearch() }
-            else { board.select(nil) }
-        case 120: renameSelection()
-        case 118: active.address.edit()
-        case 96, 97:
-            if dual && !active.inTrash && other.canWriteHere && !board.selectedURLs.isEmpty { run(.transfer(board.selectedURLs, to: other.tab.location, move: key == 97)) }
-        case 98: newFolder()
-        case 100, 117: trashSelected()
         case 123, 124, 125, 126:
             if active.columns && key == 123 { active.up() }
             else if active.columns && key == 124 { active.openSelected() }
@@ -280,5 +281,50 @@ extension TwinlyWindow {
             active.findByTyping(e)
         }
         return true
+    }
+
+    /// 菜单和文件区共用命令，保留文件操作原有的确认、权限及目标检查。
+    func performShortcut(_ action: ShortcutAction) {
+        switch action {
+        case .up: active.up()
+        case .back: active.back()
+        case .forward: active.forward()
+        case .open: active.openSelected()
+        case .path: active.address.edit()
+        case .reload: active.reload()
+        case .newFolder: newFolder()
+        case .rename: renameSelection()
+        case .selectAll: active.board.selectAll()
+        case .trash: trashSelected()
+        case .undo: undoMove()
+        case .copyPath: copyPaths()
+        case .copy, .cut: copySelection(cut: action == .cut)
+        case .paste, .moveHere: paste(move: action == .moveHere)
+        case .copyAcross, .moveAcross:
+            let urls = active.board.selectedURLs
+            if dual && !active.inTrash && other.canWriteHere && !urls.isEmpty {
+                run(.transfer(urls, to: other.tab.location, move: action == .moveAcross))
+            }
+        case .preview: quickLook()
+        case .dual: toggleDual()
+        case .sidebar: toggleSidebar()
+        case .list: active.changeMode(.list)
+        case .grid: active.changeMode(.grid)
+        case .columns: active.changeMode(.columns)
+        case .info: toggleInfo()
+        case .hidden: toggleHidden()
+        case .search: root.bar.search.selectText(nil)
+        case .filter: showFilters()
+        case .clear:
+            if active.isSearching { active.clearSearch() }
+            else { active.board.select(nil) }
+        case .pane: if dual { activate(other) }
+        case .newTab: active.addTab(active.tab.location)
+        case .closeTab: active.closeTab(active.book.selected)
+        case .reopen: active.reopen()
+        case .newWindow: browsers?.create()
+        case .favorite: if active.tab.scope == nil { toggleFavorite(active.tab.location) }
+        case .settings: (NSApp.delegate as? TwinlyApp)?.showSettings()
+        }
     }
 }
