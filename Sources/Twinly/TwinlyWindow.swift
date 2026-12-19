@@ -281,33 +281,10 @@ final class TwinlyWindow: NSWindowController, NSWindowDelegate {
     }
 
     func help() {
-        guard let window else { return }
-        let alert = NSAlert()
-        alert.messageText = "Twinly · 常用操作"
-        alert.informativeText = """
-        双击空白处返回上级目录，鼠标侧键后退、前进。
-        点击地址栏复制并全选路径，⌘L 编辑路径。
-        点星标收藏；拖到侧栏分组里可以整理收藏。
-        右键固定标签页，下次自动恢复。可拖动排序或跨栏移动。
-
-        直接键入名称定位文件，↑ ↓ 切换，回车打开。
-        空格预览，Tab 切换窗格，⌘1 / 2 / 3 切换视图。
-        ⌘F 搜索，⇧⌘F 筛选或搜索子目录，Esc 清除。
-        ⇧⌘. 显示隐藏文件，⌘R 刷新，⌘I 查看简介。
-        点标签图标设置颜色，侧栏可按颜色浏览。
-        ⌘T 新建标签页，⇧⌘T 恢复刚关闭的标签页。
-        ⇧⌘C 复制路径，⌘C 复制文件，⌘V 粘贴。
-        选中后稍等再点文件名，或按 F2 原地改名。
-        回车确认，Esc 取消。⇧⌘N 新建文件夹，⌘⌫ 移到废纸篓。
-        ⌘Z 撤销，右键废纸篓项目可选还原位置。
-        拖到另一栏默认复制，按住 Shift 松手移动。
-        悬停在文件夹上临时展开，按 Esc 取消拖放。
-        访达中选中项目，点“服务 → 在 Twinly 中显示”。
-        ⌘, 设置桌面双击、文件定位和登录启动。⌘N 新建窗口。
-        打开或存储面板中可按 ⇧⌘G，粘贴目录路径并回车。
-        """
-        alert.addButton(withTitle: "完成")
-        alert.beginSheetModal(for: window)
+        guard let window, window.attachedSheet == nil else { return }
+        let guide = ShortcutGuide()
+        window.beginSheet(guide)
+        guide.makeFirstResponder(guide.search)
     }
 }
 
