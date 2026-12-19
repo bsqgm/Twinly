@@ -61,10 +61,9 @@ struct Recolor {
         var restored = try ColorState.write(before.color, to: url)
         // 仅在资源键联动修改了标签名时恢复原集合。上面已经核对用户没有再改过它们。
         if Set(restored.names) != Set(before.names) {
-            var target = URL(fileURLWithPath: url.path, isDirectory: url.hasDirectoryPath)
-            var values = URLResourceValues()
-            values.tagNames = before.names
-            try target.setResourceValues(values)
+            let target = URL(fileURLWithPath: url.path, isDirectory: url.hasDirectoryPath)
+            // 为兼容旧版 SDK 的只读 Swift 属性，使用 Foundation 资源键并读回验证。
+            try (target as NSURL).setResourceValue(before.names as NSArray, forKey: .tagNamesKey)
             restored = try ColorState.read(target)
             if restored.color != before.color { restored = try ColorState.write(before.color, to: url) }
         }

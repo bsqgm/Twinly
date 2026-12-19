@@ -11,7 +11,7 @@ final class TopBar: Surface, NSSearchFieldDelegate {
     private let create = ToolButton("folder.badge.plus", "新建文件夹")
     private let copy = ToolButton("doc.on.doc", "复制所选项目")
     private let trash = ToolButton("trash", "移到废纸篓")
-    private let tag = ToolButton("tag", "设置或移除颜色标签")
+    private let tagButton = ToolButton("tag", "设置或移除颜色标签")
     private let filterButton = ToolButton("line.3.horizontal.decrease.circle", "筛选与子目录搜索 · ⇧⌘F")
     private let preview = ToolButton("eye", "快速查看 · 空格")
     private let more = ToolButton("ellipsis", "更多操作")
@@ -24,7 +24,7 @@ final class TopBar: Surface, NSSearchFieldDelegate {
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
-        install(sidebar, back, forward, up, history, create, copy, trash, tag, preview, more, dual, info, search, filterButton)
+        install(sidebar, back, forward, up, history, create, copy, trash, tagButton, preview, more, dual, info, search, filterButton)
         search.placeholderString = "搜索当前目录"
         search.delegate = self
         search.sendsSearchStringImmediately = true
@@ -40,7 +40,7 @@ final class TopBar: Surface, NSSearchFieldDelegate {
             guard let host = self?.host else { return }
             if host.active.inTrash { host.restoreSelected() } else { host.trashSelected() }
         }
-        tag.menuForClick = { [weak self] in
+        tagButton.menuForClick = { [weak self] in
             guard let host = self?.host else { return NSMenu() }
             return host.labelMenu(host.active.board.selectedURLs)
         }
@@ -75,7 +75,7 @@ final class TopBar: Surface, NSSearchFieldDelegate {
         trash.image = symbol(pane.inTrash ? "arrow.uturn.backward" : "trash")
         trash.toolTip = pane.inTrash ? "还原所选项目" : "移到废纸篓"
         trash.setAccessibilityLabel(trash.toolTip)
-        tag.isEnabled = selected && !host.running && !pane.inTrash
+        tagButton.isEnabled = selected && !host.running && !pane.inTrash
         create.isEnabled = !host.running && pane.canWriteHere
         preview.isEnabled = selected
     }
@@ -86,7 +86,7 @@ final class TopBar: Surface, NSSearchFieldDelegate {
         let left: CGFloat = reserveTitle ? 78 : 12
         let available = w - left
         let step: CGFloat = available < 730 ? 30 : 36
-        let groups = [[sidebar], [back, forward, up, history], [create, copy, trash, tag, preview, more]]
+        let groups = [[sidebar], [back, forward, up, history], [create, copy, trash, tagButton, preview, more]]
         var x = left
         lines = []
         for (i, group) in groups.enumerated() {
