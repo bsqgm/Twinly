@@ -904,7 +904,7 @@ function sidebar(){
  return `<div class="brand line">${side?windowLights():''}
  <div class="wordmark line"><svg width="30" height="30"><use href="#logo"/></svg>Twinly</div></div>
  <nav>${navigationGroups(groups)}</nav>
- <div class="sidebottom line">${tool('settings','显示与设置','prefs')}${tool('keyboard','快捷键与操作','help')}${tool(document.documentElement.classList.contains('dark')?'sun':'moon','切换浅色和深色','theme')}</div>`
+ <div class="sidebottom line">${tool('settings','Twinly 设置','systemSettings')}${tool('keyboard','快捷键与操作','help')}${tool(document.documentElement.classList.contains('dark')?'sun':'moon','切换浅色和深色','theme')}</div>`
 }
 function toolbar(){
  const t=tab(), blocked=!t.sel.length
@@ -1096,16 +1096,13 @@ function editName(create){
  dialog.close();render();reveal();notify(create?'已创建文件夹':'已重命名',true)
  }
 }
-// 齿轮只呈现设置，原型数据的重置入口留在更多菜单中。
-function preferences(el){
+// 显示偏好从顶部更多菜单进入，齿轮直接打开设置。
+function preferences(){
  const option=(action,label,on)=>`<button data-act="${action}" role="menuitemcheckbox" aria-checked="${on}"><span style="width:16px">${on?icon('check',15):''}</span>${label}</button>`
  const content=menuAction('systemSettings','settings','Twinly 设置…')+'<hr>'+
  option('hiddenFiles','显示隐藏文件',showHidden)+option('tint','按修改时间着色',tint)+option('dense','紧凑列表',dense)+'<hr>'+
  option('followSystem','跟随系统外观',followSystem)
- const anchor=el.closest('#popup')?$('header [data-act="more"]'):el
- showList(content,anchor)
- const rect=anchor.getBoundingClientRect()
- if(rect.top>popup.offsetHeight+10)popup.style.top=rect.top-popup.offsetHeight-5+'px'
+ showList(content,$('header [data-act="more"]'))
 }
 function demoOptions(){
  modal('演示选项',`<p>当前为交互原型。文件操作只影响演示数据，刷新即可还原。内置目录的收藏、顺序和分组保留在本机浏览器，点击「还原演示」可以重置。</p>
@@ -1421,7 +1418,7 @@ function execute(action,el,ev){
  case 'dual':dual=!dual;render();break
  case 'info':inspector=!inspector;render();break
  case 'tint':tint=!tint;render();notify(tint?'已开启文件年龄着色':'已关闭文件年龄着色');break
- case 'prefs':preferences(el);break
+ case 'prefs':preferences();break
  case 'hiddenFiles':showHidden=!showHidden;sanitize();break
  case 'dense':dense=!dense;render();break
  case 'followSystem':followSystem=!followSystem;applySystemColors();chromeUI();break

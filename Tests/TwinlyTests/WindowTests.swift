@@ -163,7 +163,10 @@ final class WindowTests: XCTestCase {
         host.favorites.nameGroup("设计素材")
         host.favorites.place(left, group: host.favorites.groups.first?.id)
         host.saveFavorites()
-        // 侧栏隐藏时也能从更多菜单找到同一组设置。
+        // 侧栏齿轮直接打开设置，显示偏好保留在顶部更多菜单。
+        let gear = try XCTUnwrap(host.root.sidebar.subviews.compactMap { $0 as? ToolButton }.first { $0.toolTip == "Twinly 设置" })
+        XCTAssertNil(gear.menuForClick)
+        XCTAssertNotNil(gear.invoke)
         let settingsTitles = ["Twinly 设置…", "显示隐藏文件", "按修改时间着色", "紧凑列表", "跟随系统外观"]
         let settingsMenu = host.preferencesMenu()
         XCTAssertEqual(settingsMenu.items.filter { !$0.isSeparatorItem }.map(\.title), settingsTitles)

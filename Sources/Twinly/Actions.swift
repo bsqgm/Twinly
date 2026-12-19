@@ -333,7 +333,7 @@ extension TwinlyWindow {
         return menu
     }
 
-    /// 齿轮保持固定顺序，不随选中项、文件操作记录或废纸篓状态变化。
+    /// 顶部“更多”中的显示偏好保持固定顺序，不随选中项、文件操作记录或废纸篓状态变化。
     func preferencesMenu() -> NSMenu {
         let menu = NSMenu()
         menu.add("Twinly 设置…", icon: "gearshape") { (NSApp.delegate as? TwinlyApp)?.showSettings() }
