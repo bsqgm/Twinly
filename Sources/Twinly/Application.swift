@@ -17,10 +17,23 @@ final class TwinlyApp: NSObject, NSApplicationDelegate {
         // 只写 Twinly 自己的域。即使外部查看器指向 Twinly，应用内“在 Finder 中显示”仍直达访达。
         UserDefaults.standard.set("com.apple.finder", forKey: FileViewerChoice.key)
         let app = NSApplication.shared
+        if let icon = applicationIcon() { app.applicationIconImage = icon }
         let delegate = TwinlyApp()
         app.setActivationPolicy(.regular)
         app.delegate = delegate
         withExtendedLifetime(delegate) { app.run() }
+    }
+
+    static func applicationIcon() -> NSImage? {
+        if let url = Bundle.main.url(forResource: "Twinly", withExtension: "icns") {
+            return NSImage(contentsOf: url)
+        }
+        #if SWIFT_PACKAGE
+        // 直接 swift run 时没有应用包，使用与正式图标相同的源图。
+        return Bundle.module.url(forResource: "Twinly", withExtension: "png").flatMap(NSImage.init(contentsOf:))
+        #else
+        return nil
+        #endif
     }
 
     func applicationWillFinishLaunching(_ notification: Notification) {

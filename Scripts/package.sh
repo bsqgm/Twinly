@@ -20,8 +20,8 @@ plutil -lint "$app/Contents/Info.plist"
 
 # 保留标准和 Retina 两套图标，Finder 与 Dock 均可按尺寸选取。
 for size in 16 32 128 256 512; do
-    sips -z "$size" "$size" Resources/Twinly.png --out "$build/Twinly.iconset/icon_${size}x${size}.png" >/dev/null
-    sips -z "$((size*2))" "$((size*2))" Resources/Twinly.png --out "$build/Twinly.iconset/icon_${size}x${size}@2x.png" >/dev/null
+    sips -z "$size" "$size" Sources/Twinly/Twinly.png --out "$build/Twinly.iconset/icon_${size}x${size}.png" >/dev/null
+    sips -z "$((size*2))" "$((size*2))" Sources/Twinly/Twinly.png --out "$build/Twinly.iconset/icon_${size}x${size}@2x.png" >/dev/null
 done
 iconutil -c icns "$build/Twinly.iconset" -o "$app/Contents/Resources/Twinly.icns"
 sdk="$(xcrun --sdk macosx --show-sdk-path)"

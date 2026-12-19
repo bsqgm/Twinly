@@ -83,7 +83,8 @@ final class TopBar: Surface, NSSearchFieldDelegate {
     override func layout() {
         super.layout()
         let w = bounds.width
-        let left: CGFloat = reserveTitle ? 78 : 12
+        let left: CGFloat = reserveTitle ? 92 : 12
+        let center = bounds.midY
         let available = w - left
         let step: CGFloat = available < 730 ? 30 : 36
         let groups = [[sidebar], [back, forward, up, history], [create, copy, trash, tagButton, preview, more]]
@@ -94,20 +95,20 @@ final class TopBar: Surface, NSSearchFieldDelegate {
             for button in group {
                 button.isHidden = (available < 640 && button === copy) || (available < 585 && button === trash)
                 if button.isHidden { continue }
-                button.place(x, 13, step - 3, 30)
+                button.place(x, center - 15, step - 3, 30)
                 x += step
             }
         }
-        info.place(w - 44, 13, 31, 30)
-        dual.place(w - 80, 13, 31, 30)
-        filterButton.place(w - 116, 13, 30, 30)
+        info.place(w - 44, center - 15, 31, 30)
+        dual.place(w - 80, center - 15, 31, 30)
+        filterButton.place(w - 116, center - 15, 30, 30)
         let searchWidth = max(86, min(256, min(w * 0.21, w - 134 - x)))
-        search.place(w - 126 - searchWidth, 14, searchWidth, 28)
+        search.place(w - 126 - searchWidth, center - 14, searchWidth, 28)
     }
 
     override func draw(_ dirtyRect: NSRect) {
         bounds.paint(.windowBackgroundColor)
-        for x in lines { NSRect(x: x, y: 18, width: 1, height: 20).paint(Palette.line) }
+        for x in lines { NSRect(x: x, y: bounds.midY - 10, width: 1, height: 20).paint(Palette.line) }
         NSRect(x: 0, y: bounds.height - 1, width: bounds.width, height: 1).paint(Palette.line)
     }
 
@@ -159,7 +160,7 @@ final class WindowContent: Surface {
         guard let host else { return }
         let w = bounds.width, h = bounds.height
         let gap = Palette.header
-        start = host.sidebarVisible ? min(225, max(181, floor(w * 0.155))) : 0
+        start = host.sidebarVisible ? min(225, max(193, floor(w * 0.155))) : 0
         let infoWidth = host.infoVisible ? max(200, min(300, floor(w * 0.21))) : 0
         available = w - start - infoWidth
         sidebar.isHidden = !host.sidebarVisible

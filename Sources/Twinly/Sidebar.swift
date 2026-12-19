@@ -8,7 +8,7 @@ final class Sidebar: Surface {
     private let brand = Brand()
     private let wash = Tint()
     private let scroll = NSScrollView()
-    private let content = FavoriteList()
+    let content = FavoriteList()
     private let settings = ToolButton("gearshape", "显示选项")
     private let help = ToolButton("keyboard", "快捷键")
     private let theme = ToolButton("moon", "切换深浅外观")
@@ -20,6 +20,8 @@ final class Sidebar: Surface {
         effect.state = .active
         effect.autoresizingMask = [.width, .height]
         scroll.drawsBackground = false
+        // 标题已经在布局中预留，不再让系统为统一工具栏叠加顶部留白。
+        scroll.automaticallyAdjustsContentInsets = false
         scroll.hasVerticalScroller = true
         scroll.autohidesScrollers = true
         scroll.documentView = content
@@ -61,15 +63,17 @@ final class Sidebar: Surface {
     private final class Brand: Surface {
         override var mouseDownCanMoveWindow: Bool { true }
         override func draw(_ dirtyRect: NSRect) {
-            let left = max(81, bounds.width - 105)
-            drawIcon(NSApp.applicationIconImage, in: NSRect(x: left, y: 13, width: 30, height: 30))
-            "Twinly".paint(NSRect(x: left + 33, y: 0, width: 70, height: bounds.height),
-                           font: .systemFont(ofSize: 17.5, weight: .bold))
+            // 在系统窗口按钮与侧栏右边缘之间居中，窄窗口也保留间距。
+            let font = NSFont.systemFont(ofSize: 16, weight: .bold)
+            let width = ceil(("Twinly" as NSString).size(withAttributes: [.font: font]).width)
+            let left = floor((bounds.width + 80 - 33 - width) / 2)
+            drawIcon(NSApp.applicationIconImage, in: NSRect(x: left, y: bounds.midY - 15, width: 30, height: 30))
+            "Twinly".paint(NSRect(x: left + 33, y: 0, width: width + 1, height: bounds.height), font: font)
         }
     }
 }
 
-private final class FavoriteList: Surface, NSDraggingSource {
+final class FavoriteList: Surface, NSDraggingSource, NSViewToolTipOwner {
     private static let pinType = NSPasteboard.PasteboardType("io.github.bsqgm.Twinly.favorite")
     weak var host: TwinlyWindow?
     private enum Kind {
@@ -88,6 +92,7 @@ private final class FavoriteList: Surface, NSDraggingSource {
         }
     }
     private var rows: [Row] = []
+    private(set) var hints: [NSView.ToolTipTag: String] = [:]
     private var folded = Set<String>()
     private var dragStart: (URL, NSPoint)?
     private var highlighted: Int?
@@ -147,7 +152,20 @@ private final class FavoriteList: Surface, NSDraggingSource {
         if let clip = enclosingScrollView?.contentSize {
             place(0, 0, clip.width, max(neededHeight, clip.height))
         }
+        rebuildToolTips()
+        needsDisplay = true
+    }
+
+    override func setFrameSize(_ newSize: NSSize) {
+        let previousWidth = bounds.width
+        super.setFrameSize(newSize)
+        if previousWidth != bounds.width { rebuildToolTips() }
+    }
+
+    private func rebuildToolTips() {
         removeAllToolTips()
+        hints.removeAll(keepingCapacity: true)
+        guard bounds.width > 20 else { return }
         for row in rows {
             let hint: String
             switch row.kind {
@@ -155,9 +173,15 @@ private final class FavoriteList: Surface, NSDraggingSource {
             case .group: hint = "点击折叠或展开，点右侧菜单管理分组"
             default: hint = row.url?.path ?? row.text
             }
-            addToolTip(rect(row), owner: hint as NSString, userData: nil)
+            // AppKit 延迟向所有者请求提示，因此由视图自己接收回调，不能传临时字符串。
+            let tag = addToolTip(rect(row), owner: self, userData: nil)
+            hints[tag] = hint
         }
-        needsDisplay = true
+    }
+
+    func view(_ view: NSView, stringForToolTip tag: NSView.ToolTipTag, point: NSPoint,
+              userData: UnsafeMutableRawPointer?) -> String {
+        hints[tag] ?? ""
     }
 
     private func rect(_ row: Row) -> NSRect {

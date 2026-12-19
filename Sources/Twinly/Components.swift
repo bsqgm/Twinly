@@ -19,7 +19,7 @@ enum Palette {
     static let folderAge: [NSColor] = [fresh, .systemBlue, .systemPurple, .secondaryLabelColor]
     // Finder 的标签编号与 NSColor 预设顺序不同。
     static let tags: [NSColor] = [.clear, .systemGray, .systemGreen, .systemPurple, .systemBlue, .systemYellow, .systemRed, .systemOrange]
-    static let header: CGFloat = 56
+    static let header: CGFloat = 52
     static let tabs: CGFloat = 38
     static let address: CGFloat = 46
     static let bottom: CGFloat = 34

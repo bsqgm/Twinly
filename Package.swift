@@ -7,7 +7,7 @@ let package = Package(
     platforms: [.macOS(.v13)],
     products: [.executable(name: "Twinly", targets: ["Twinly"])],
     targets: [
-        .executableTarget(name: "Twinly"),
+        .executableTarget(name: "Twinly", resources: [.copy("Twinly.png")]),
         .testTarget(name: "TwinlyTests", dependencies: ["Twinly"])
     ]
 )

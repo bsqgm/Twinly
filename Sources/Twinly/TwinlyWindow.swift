@@ -82,6 +82,9 @@ final class TwinlyWindow: NSWindowController, NSWindowDelegate {
         window.titleVisibility = .hidden
         window.titlebarAppearsTransparent = true
         window.titlebarSeparatorStyle = .none
+        // 让系统按统一工具栏的高度摆放窗口按钮，自绘控件仍由内容视图响应。
+        window.toolbarStyle = .unified
+        window.toolbar = NSToolbar(identifier: "Twinly.Main")
         window.isReleasedWhenClosed = false
         window.minSize = NSSize(width: 940, height: 540)
         window.delegate = self

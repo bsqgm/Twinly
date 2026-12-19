@@ -5,6 +5,58 @@ import XCTest
 /// 直接创建应用自己的窗口并渲染内容视图。既不抓取桌面，也不需要系统录屏和辅助功能权限。
 final class WindowTests: XCTestCase {
     @MainActor
+    func testSidebarToolTipsAndTitleBar() async throws {
+        _ = NSApplication.shared
+        let id = "TwinlySidebar-" + UUID().uuidString
+        let suite = try XCTUnwrap(UserDefaults(suiteName: id))
+        let fm = FileManager.default
+        let folder = fm.temporaryDirectory.appendingPathComponent(id, isDirectory: true)
+        try fm.createDirectory(at: folder, withIntermediateDirectories: false)
+        defer {
+            suite.removePersistentDomain(forName: id)
+            try? fm.removeItem(at: folder)
+        }
+        let host = TwinlyWindow(leftURL: folder, rightURL: folder, preferences: suite, isolated: true)
+        let window = try XCTUnwrap(host.window)
+        defer { window.close() }
+        let list = host.root.sidebar.content
+        let button = try XCTUnwrap(window.standardWindowButton(.zoomButton))
+        host.favorites.place(folder)
+        for width: CGFloat in [940, 1420, 1100] {
+            autoreleasepool {
+                window.setContentSize(NSSize(width: width, height: 600))
+                host.root.layoutSubtreeIfNeeded()
+                host.root.sidebar.update()
+            }
+            // 模拟提示延迟触发，等刷新时的临时字符串释放后再请求内容。
+            let tag = try XCTUnwrap(list.hints.first { $0.value == folder.path }?.key)
+            let owner: NSViewToolTipOwner = list
+            XCTAssertEqual(owner.view(list, stringForToolTip: tag, point: .zero, userData: nil), folder.path)
+            let zoom = host.root.convert(button.bounds, from: button)
+            XCTAssertEqual(zoom.midY, host.root.bar.frame.midY, accuracy: 3)
+            XCTAssertGreaterThan(host.root.sidebar.bounds.width - zoom.maxX, 100)
+            XCTAssertEqual(list.visibleRect.minY, 0, accuracy: 1)
+            // 透明标题栏不能挡住自绘按钮和下方的侧栏列表。
+            let frame = try XCTUnwrap(host.root.superview)
+            let firstRow = list.convert(NSPoint(x: 45, y: 45), to: frame)
+            XCTAssertTrue(frame.hitTest(firstRow) === list)
+            for control in host.root.bar.subviews where !control.isHidden {
+                let box = frame.convert(control.bounds, from: control)
+                let hit = frame.hitTest(NSPoint(x: box.midX, y: box.midY))
+                XCTAssertTrue(hit === control || hit?.isDescendant(of: control) == true)
+            }
+        }
+        host.favorites.remove(folder)
+        host.root.sidebar.update()
+        XCTAssertFalse(list.hints.values.contains(folder.path))
+        XCTAssertEqual(list.view(list, stringForToolTip: -1, point: .zero, userData: nil), "")
+        host.toggleSidebar()
+        host.root.layoutSubtreeIfNeeded()
+        let first = try XCTUnwrap(host.root.bar.subviews.first)
+        XCTAssertGreaterThan(host.root.convert(first.bounds, from: first).minX, host.root.convert(button.bounds, from: button).maxX)
+    }
+
+    @MainActor
     func testNativeWindowWithIsolatedFiles() async throws {
         _ = NSApplication.shared
         let fm = FileManager.default
@@ -52,7 +104,9 @@ final class WindowTests: XCTestCase {
         let host = TwinlyWindow(leftURL: left, rightURL: right, preferences: suite, isolated: true)
         let window = try XCTUnwrap(host.window)
         defer { window.close() }
-        NSApp.applicationIconImage = NSImage(contentsOf: project.appendingPathComponent("Resources/Twinly.png"))
+        let previousIcon = NSApp.applicationIconImage
+        NSApp.applicationIconImage = try XCTUnwrap(TwinlyApp.applicationIcon())
+        defer { NSApp.applicationIconImage = previousIcon }
         window.appearance = NSAppearance(named: .aqua)
         window.setContentSize(NSSize(width: 1320, height: 800))
         host.favorites.place(right)
