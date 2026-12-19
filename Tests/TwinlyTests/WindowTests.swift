@@ -163,6 +163,13 @@ final class WindowTests: XCTestCase {
         host.favorites.nameGroup("设计素材")
         host.favorites.place(left, group: host.favorites.groups.first?.id)
         host.saveFavorites()
+        // 侧栏隐藏时也能从更多菜单找到同一组设置。
+        let settingsTitles = ["Twinly 设置…", "显示隐藏文件", "按修改时间着色", "紧凑列表", "跟随系统外观"]
+        let settingsMenu = host.preferencesMenu()
+        XCTAssertEqual(settingsMenu.items.filter { !$0.isSeparatorItem }.map(\.title), settingsTitles)
+        let nestedSettings = try XCTUnwrap(host.optionsMenu().item(withTitle: "显示与设置")?.submenu)
+        XCTAssertEqual(nestedSettings.items.map(\.title), settingsMenu.items.map(\.title))
+        XCTAssertNil(settingsMenu.item(withTitle: "查看废纸篓"))
         // 使用同一份应用菜单，覆盖窗口真正启动时的命令绑定。
         let previousMenu = NSApp.windowsMenu
         let menu = TwinlyApp().makeMenu(host)

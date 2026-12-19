@@ -9,7 +9,7 @@ final class Sidebar: Surface {
     private let wash = Tint()
     private let scroll = NSScrollView()
     let content = FavoriteList()
-    private let settings = ToolButton("gearshape", "显示选项")
+    private let settings = ToolButton("gearshape", "显示与设置")
     private let help = ToolButton("keyboard", "快捷键")
     private let theme = ToolButton("moon", "切换深浅外观")
 
@@ -26,7 +26,7 @@ final class Sidebar: Surface {
         scroll.autohidesScrollers = true
         scroll.documentView = content
         install(effect, wash, scroll, settings, help, theme)
-        settings.menuForClick = { [weak self] in self?.host?.optionsMenu() ?? NSMenu() }
+        settings.menuForClick = { [weak self] in self?.host?.preferencesMenu() ?? NSMenu() }
         help.invoke = { [weak self] in self?.host?.help() }
         theme.invoke = { [weak self] in self?.host?.cycleAppearance() }
         install(brand)

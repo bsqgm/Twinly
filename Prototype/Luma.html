@@ -822,10 +822,18 @@ function seed(){
  add('down','Mountain.jpg',365,2.7,null,20)
 }
 seed()
+add('home','.示例配置',900,0.012,null,null,'hiddenDemo')
+let showHidden=false,followSystem=true
+const systemColors=matchMedia('(prefers-color-scheme: dark)')
+function applySystemColors(){
+ if(followSystem)document.documentElement.classList.toggle('dark',systemColors.matches)
+}
+applySystemColors()
+systemColors.addEventListener?.('change',()=>{applySystemColors();chromeUI()})
 const isFilter=id=>id==='recent'||id.startsWith('tag')
 const locked=id=>!/^f\d+$/.test(id)
 function visible(id){
- if(!isFilter(id))return children(id)
+ if(!isFilter(id))return children(id).filter(f=>showHidden||!f.name.startsWith('.'))
  const pool=Object.values(files).filter(f=>!locked(f.id)&&!ancestors(f.id).includes('trash'))
  return id==='recent'?pool.filter(f=>!folder(f)).sort((a,b)=>a.age-b.age).slice(0,25):pool.filter(f=>f.tag===+id.slice(3))
 }
@@ -896,7 +904,7 @@ function sidebar(){
  return `<div class="brand line">${side?windowLights():''}
  <div class="wordmark line"><svg width="30" height="30"><use href="#logo"/></svg>Twinly</div></div>
  <nav>${navigationGroups(groups)}</nav>
- <div class="sidebottom line">${tool('settings','显示选项','prefs')}${tool('keyboard','快捷键与操作','help')}${tool(document.documentElement.classList.contains('dark')?'sun':'moon','切换浅色和深色','theme')}</div>`
+ <div class="sidebottom line">${tool('settings','显示与设置','prefs')}${tool('keyboard','快捷键与操作','help')}${tool(document.documentElement.classList.contains('dark')?'sun':'moon','切换浅色和深色','theme')}</div>`
 }
 function toolbar(){
  const t=tab(), blocked=!t.sel.length
@@ -1088,8 +1096,19 @@ function editName(create){
  dialog.close();render();reveal();notify(create?'已创建文件夹':'已重命名',true)
  }
 }
-function preferences(){
- modal('显示选项',`<p>当前为交互原型。文件操作只影响演示数据，刷新即可还原。内置目录的收藏、顺序和分组保留在本机浏览器，点击「还原演示」可以重置。</p>
+// 齿轮只呈现设置，原型数据的重置入口留在更多菜单中。
+function preferences(el){
+ const option=(action,label,on)=>`<button data-act="${action}" role="menuitemcheckbox" aria-checked="${on}"><span style="width:16px">${on?icon('check',15):''}</span>${label}</button>`
+ const content=menuAction('systemSettings','settings','Twinly 设置…')+'<hr>'+
+ option('hiddenFiles','显示隐藏文件',showHidden)+option('tint','按修改时间着色',tint)+option('dense','紧凑列表',dense)+'<hr>'+
+ option('followSystem','跟随系统外观',followSystem)
+ const anchor=el.closest('#popup')?$('header [data-act="more"]'):el
+ showList(content,anchor)
+ const rect=anchor.getBoundingClientRect()
+ if(rect.top>popup.offsetHeight+10)popup.style.top=rect.top-popup.offsetHeight-5+'px'
+}
+function demoOptions(){
+ modal('演示选项',`<p>当前为交互原型。文件操作只影响演示数据，刷新即可还原。内置目录的收藏、顺序和分组保留在本机浏览器，点击「还原演示」可以重置。</p>
  <label class="line" style="gap:7px;margin:12px 0"><input type="checkbox" id="sizes" ${sizes?'checked':''}>统计文件夹大小</label>
  <label class="line" style="gap:7px;margin:12px 0"><input type="checkbox" id="dense" ${dense?'checked':''}>紧凑列表</label>
  <label class="line" style="gap:7px"><input type="checkbox" id="color" ${tint?'checked':''}>按修改时间着色</label>
@@ -1335,7 +1354,8 @@ function guideCommand(e,t){
   else if(t.query||t.filter){t.query='';t.filter=null;render()}
   else {t.sel=[];refreshSelection()}
  }
- else if(key==='⌘ N'||key==='⇧ ⌘ .')notify('此操作仅在原生版中可用')
+ else if(key==='⇧ ⌘ .')execute('hiddenFiles')
+ else if(key==='⌘ N')notify('此操作仅在原生版中可用')
  else return false
  return true
 }
@@ -1355,7 +1375,7 @@ function menu(mode,el,ev){
  if(dual)html+=item('swap','交换左右窗格','arrow-left-right')
  html+='<hr>'+item('paste','粘贴','clipboard','⌘V',!clipboard||isFilter(t.id))+item('undo','撤销','undo-2','⌘Z',!past.length)
  if(t.id==='trash'&&chosen)html+=item('restoreTrash','还原到原位置','archive-restore')
- html+=item('go:trash','查看废纸篓','trash-2')+item('help','快捷键与操作','keyboard')
+ html+=item('go:trash','查看废纸篓','trash-2')+'<hr>'+item('prefs','显示与设置','settings','›')+item('help','快捷键与操作','keyboard')+item('demoOptions','演示选项…','settings')
  }else if(mode==='tag'){
  html=labels.map((s,i)=>item('mark:'+i,s,i,last()?.tag===i?'✓':'')).join('')+'<hr>'+item('mark:-1','移除标签','x')
  }else if(mode==='sort'){
@@ -1394,14 +1414,18 @@ function execute(action,el,ev){
  case 'restore':app.classList.remove('hidden');break
  case 'maximize':app.classList.toggle('maximized');chromeUI();break
  case 'dismiss':dialog.close();break
- case 'theme':document.documentElement.classList.toggle('dark');chromeUI();break
+ case 'theme':followSystem=false;document.documentElement.classList.toggle('dark');chromeUI();break
  case 'reset':try{localStorage.removeItem(pinStorage);localStorage.removeItem(groupStorage)}catch{}location.reload();break
  case 'side':side=!side;render();break
  case 'group':folded.has(i)?folded.delete(i):folded.add(i);chromeUI();break
  case 'dual':dual=!dual;render();break
  case 'info':inspector=!inspector;render();break
  case 'tint':tint=!tint;render();notify(tint?'已开启文件年龄着色':'已关闭文件年龄着色');break
- case 'prefs':preferences();break
+ case 'prefs':preferences(el);break
+ case 'hiddenFiles':showHidden=!showHidden;sanitize();break
+ case 'dense':dense=!dense;render();break
+ case 'followSystem':followSystem=!followSystem;applySystemColors();chromeUI();break
+ case 'demoOptions':demoOptions();break
  case 'systemSettings':systemSettings();break
  case 'help':shortcuts();break
  case 'go':if(ev?.ctrlKey||ev?.metaKey)openLocation(arg,'new');else go(arg);break
@@ -1778,6 +1802,7 @@ function rowsFor(t){
  const rows=opt.deep&&!isFilter(t.id)?descendants(t.id):visible(t.id)
  const extensions=parseExtensions(opt.ext)
  return rows.filter(f=>{
+ if(!showHidden&&f.name.startsWith('.'))return false
  if(opt.kind==='dir'&&!folder(f)||opt.kind==='file'&&folder(f)||opt.kind==='img'&&(folder(f)||!filterImages.has(ext(f))))return false
  if(opt.age&&f.age>=+opt.age*1440||opt.min&&(folder(f)||f.size<+opt.min))return false
  if(opt.tag==='none'?f.tag!=null:opt.tag!==''&&f.tag!==Number(opt.tag))return false

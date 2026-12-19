@@ -327,6 +327,17 @@ extension TwinlyWindow {
             menu.add("在 Finder 打开废纸篓") { [weak self] in self?.openTrashInFinder() }
         }
         menu.divider()
+        menu.add("刷新", icon: "arrow.clockwise") { [weak self] in self?.active.reload() }
+        menu.add("显示与设置", icon: "gearshape") {}.submenu = preferencesMenu()
+        menu.add("快捷键", icon: "keyboard") { [weak self] in self?.help() }
+        return menu
+    }
+
+    /// 齿轮保持固定顺序，不随选中项、文件操作记录或废纸篓状态变化。
+    func preferencesMenu() -> NSMenu {
+        let menu = NSMenu()
+        menu.add("Twinly 设置…", icon: "gearshape") { (NSApp.delegate as? TwinlyApp)?.showSettings() }
+        menu.divider()
         menu.add("显示隐藏文件", checked: hiddenFiles) { [weak self] in self?.toggleHidden() }
         menu.add("按修改时间着色", checked: ageColors) { [weak self] in
             guard let self else { return }
@@ -341,15 +352,20 @@ extension TwinlyWindow {
             self.left.showRows()
             self.right.showRows()
         }
-        menu.add("跟随系统外观", checked: window?.appearance == nil) { [weak self] in
-            self?.window?.appearance = nil
-            self?.defaults.removeObject(forKey: "theme")
-            self?.updateChrome()
-        }
         menu.divider()
-        menu.add("刷新", icon: "arrow.clockwise") { [weak self] in self?.active.reload() }
-        menu.add("系统集成…", icon: "gearshape") { (NSApp.delegate as? TwinlyApp)?.showSettings() }
-        menu.add("快捷键", icon: "keyboard") { [weak self] in self?.help() }
+        menu.add("跟随系统外观", checked: window?.appearance == nil) { [weak self] in
+            guard let self, let window = self.window else { return }
+            if window.appearance == nil {
+                // 退出自动切换时保留当前配色，避免勾选状态变化导致界面突然反色。
+                let dark = self.root.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+                window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+                self.defaults.set(dark ? "dark" : "light", forKey: "theme")
+            } else {
+                window.appearance = nil
+                self.defaults.removeObject(forKey: "theme")
+            }
+            self.updateChrome()
+        }
         return menu
     }
 }
