@@ -53,6 +53,34 @@ final class DailyToolsTests: XCTestCase {
         XCTAssertThrowsError(try Directory.scan(base, hidden: true, deep: true, measure: true) { true })
     }
 
+    func testApplicationSizeCountsContentsWithoutListingInternals() throws {
+        // 临时应用包只包含清单和普通数据，不安装、不执行。搜索不应把内部文件当成独立结果。
+        _ = try write("安装/示例.app/Contents/Resources/图标.dat", bytes: 1320)
+        _ = try write("安装/说明.md", bytes: 800)
+        let manifest = try PropertyListSerialization.data(fromPropertyList: [
+            "CFBundlePackageType": "APPL", "CFBundleIdentifier": "org.example.TwinlyTest",
+            "CFBundleName": "示例", "CFBundleVersion": "1"
+        ], format: .xml, options: 0)
+        try manifest.write(to: base.appendingPathComponent("安装/示例.app/Contents/Info.plist"))
+        let expected = Int64(manifest.count + 1320)
+        let plain = try Directory.scan(base, hidden: true, deep: true, measure: false)
+        let app = try XCTUnwrap(plain.entries.first { $0.name == "示例.app" })
+        XCTAssertTrue(app.isPackage)
+        XCTAssertFalse(app.folder)
+        XCTAssertNil(app.bytes)
+        XCTAssertFalse(plain.entries.contains { $0.name == "图标.dat" })
+        let measured = try Directory.scan(base, hidden: true, deep: true, measure: true)
+        XCTAssertEqual(measured.entries.first { $0.name == "示例.app" }?.bytes, expected)
+        XCTAssertEqual(measured.entries.first { $0.name == "安装" }?.bytes, expected + 800)
+        XCTAssertFalse(measured.entries.contains { $0.name == "图标.dat" })
+        let totals = try Directory.scan(base, hidden: true, deep: false, measure: true)
+        XCTAssertEqual(totals.entries.first { $0.name == "安装" }?.bytes, expected + 800)
+        XCTAssertFalse(totals.entries.contains { $0.name == "示例.app" })
+        // 父目录未统计时，选择的已知文件仍应计入合计并明确提示不完整。
+        let selected = plain.entries.filter { $0.name == "安装" || $0.name == "说明.md" }
+        XCTAssertEqual(Entry.sum(selected), "已知 " + ByteCountFormatter.string(fromByteCount: 800, countStyle: .file))
+    }
+
     func testSearchComposesAllConditionsAndPreservesQuery() throws {
         _ = try write("甲/产品.jpg", bytes: 400)
         _ = try write("乙/产品.jpg", bytes: 110)

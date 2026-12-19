@@ -94,9 +94,16 @@ extension Entry {
     /// 多选中包含父目录和后代时只统计一次。缺少目录汇总时标记不完整，不能把未统计谎报为 0 字节。
     static func sum(_ items: [Entry]) -> String {
         var size: Int64 = 0, known = 0, missing = 0
-        let folders = Set(items.filter { $0.folder && !$0.symbolic }.map { $0.url.path })
+        let folders = Set(items.filter { $0.folder && !$0.symbolic && $0.bytes != nil }.map { $0.url.path })
         for item in items {
-            if !folders.isEmpty && Directory.ancestors(item.url).dropLast().contains(where: { folders.contains($0.path) }) { continue }
+            if !folders.isEmpty {
+                // 使用已枚举的路径做纯字符串判断。无需在主线程重新解析挂载点和符号链接。
+                var ancestor = (item.url.path as NSString).deletingLastPathComponent
+                while !ancestor.isEmpty && ancestor != "/" && !folders.contains(ancestor) {
+                    ancestor = (ancestor as NSString).deletingLastPathComponent
+                }
+                if folders.contains(ancestor) { continue }
+            }
             if let bytes = item.bytes {
                 size = size.addingReportingOverflow(bytes).overflow ? Int64.max : size + bytes
                 known += 1
@@ -145,11 +152,13 @@ extension Directory {
         struct Frame {
             let rows: [Entry]
             let outputIndex: Int?
+            // 首层总是可见。纯统计子树和应用程序包内部的条目永不出现在搜索结果中。
+            let publish: Bool
             var cursor = 0
             var total: Int64 = 0
             var complete = true
         }
-        var stack = [Frame(rows: top, outputIndex: nil)]
+        var stack = [Frame(rows: top, outputIndex: nil, publish: true)]
         // 文件系统身份能识别环路和重复挂载。绝不沿子项中的符号链接递归。
         var seen = Set<Identity>()
         if let identity = Identity(root, follow: true) { seen.insert(identity) }
@@ -173,19 +182,21 @@ extension Directory {
             let child = stack[depth].rows[index]
             stack[depth].cursor += 1
             var record: Int?
-            if deep || depth == 0 {
+            if stack[depth].publish {
                 record = output.entries.count
                 output.entries.append(child)
             }
-            if child.folder && !child.symbolic {
+            if !child.symbolic && (child.folder || (measure && child.isPackage)) {
                 guard let id = Identity(child.url), seen.insert(id).inserted else {
                     stack[depth].complete = false
                     output.skipped += 1
                     continue
                 }
                 do {
-                    let rows = try read(child.url, hidden: hidden, cancelled: cancelled)
-                    stack.append(Frame(rows: rows, outputIndex: record))
+                    let publish = stack[depth].publish && deep && !child.isPackage
+                    let source = child.isPackage ? URL(fileURLWithPath: child.url.path, isDirectory: true) : child.url
+                    let rows = try read(source, hidden: hidden, sizesOnly: !publish, cancelled: cancelled)
+                    stack.append(Frame(rows: rows, outputIndex: record, publish: publish))
                 } catch is CancellationError { throw CancellationError() }
                 catch {
                     stack[depth].complete = false

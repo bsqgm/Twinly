@@ -14,6 +14,8 @@ struct Entry: Equatable {
     var created: Date?
     var localizedType: String?
     var writable: Bool?
+    // 应用程序和文档包在界面上始终是一个项目，容量统计时才进入包内读取字节数。
+    var isPackage = false
 
     /// “文件年龄”统一使用修改时间，不把创建日期或访问时间混进来。
     func age(now: Date = Date()) -> (text: String, band: Int) {
@@ -73,40 +75,53 @@ enum Directory {
         .creationDateKey, .localizedTypeDescriptionKey, .isWritableKey
     ]
 
+    // 仅为累计容量而读取的后代无需取 Finder 标签、文件类型名称及写入权限。
+    private static let sizeKeys: Set<URLResourceKey> = [.isDirectoryKey, .isSymbolicLinkKey, .fileSizeKey]
+
     /// 最近文件、标签和废纸篓与普通目录使用同一套元数据解析。无法读取时不把它当作可编辑的目录。
-    static func entry(_ resource: URL, parent: URL? = nil) -> Entry? {
+    static func entry(_ resource: URL, parent: URL? = nil, sizesOnly: Bool = false) -> Entry? {
         // 目录枚举的 URL 携带本次预取的属性，可直接复用。最近记录和颜色聚合会重复
         // 使用旧 URL，必须换成独立的新地址，防止 Finder 颜色、大小和修改时间停留在上次读取。
         let url = parent == nil ? URL(fileURLWithPath: resource.path, isDirectory: resource.hasDirectoryPath) : resource
-        guard let values = try? url.resourceValues(forKeys: keys) else { return nil }
+        guard let values = try? url.resourceValues(forKeys: sizesOnly ? sizeKeys : keys) else { return nil }
         let link = values.isSymbolicLink == true
-        var folder = values.isDirectory == true && values.isPackage != true
+        let base = parent ?? url.deletingLastPathComponent().standardizedFileURL
+        if sizesOnly {
+            // 在不展示的子树中把嵌套的包当作普通目录统计，既不解析链接，也不向结果列表暴露内部文件。
+            let folder = values.isDirectory == true
+            let clean = base.appendingPathComponent(url.lastPathComponent, isDirectory: folder)
+            return Entry(url: clean, name: clean.lastPathComponent, folder: folder, symbolic: link, modified: nil,
+                         bytes: folder ? nil : values.fileSize.map { Int64($0) }, tag: 0)
+        }
+        let isPackage = !link && values.isDirectory == true && values.isPackage == true
+        var folder = values.isDirectory == true && !isPackage
         if link {
             let target = try? url.resolvingSymlinksInPath().resourceValues(forKeys: [.isDirectoryKey, .isPackageKey])
             folder = target?.isDirectory == true && target?.isPackage != true
         }
-        let base = parent ?? url.deletingLastPathComponent().standardizedFileURL
         let clean = base.appendingPathComponent(url.lastPathComponent, isDirectory: folder)
         return Entry(url: clean, name: clean.lastPathComponent, folder: folder,
                      symbolic: link, modified: values.contentModificationDate,
-                     bytes: folder ? nil : values.fileSize.map { Int64($0) },
+                     bytes: (folder || isPackage) ? nil : values.fileSize.map { Int64($0) },
                      tag: values.labelNumber ?? 0, tagNames: values.tagNames ?? [],
-                     created: values.creationDate, localizedType: values.localizedTypeDescription, writable: values.isWritable)
+                     created: values.creationDate, localizedType: values.localizedTypeDescription, writable: values.isWritable,
+                     isPackage: isPackage)
     }
 
     /// 只读取当前层。预取展示字段，避免在主线程的绘制、滚动、排序期间重复查询磁盘。
-    static func read(_ directory: URL, hidden: Bool, cancelled: () -> Bool = { false }) throws -> [Entry] {
+    static func read(_ directory: URL, hidden: Bool, sizesOnly: Bool = false,
+                     cancelled: () -> Bool = { false }) throws -> [Entry] {
         // 枚举器可能返回 /private/var/... 等解析后的别名。保留导航时使用的父路径，
         // 以免返回上级、切到分栏时，同一个目录在选择集合与枚举结果中变成两个路径。
         let parent = directory.standardizedFileURL
         let urls = try FileManager.default.contentsOfDirectory(
-            at: directory, includingPropertiesForKeys: Array(keys),
+            at: directory, includingPropertiesForKeys: Array(sizesOnly ? sizeKeys : keys),
             options: hidden ? [] : [.skipsHiddenFiles])
         var result: [Entry] = []
         result.reserveCapacity(urls.count)
         for url in urls {
             if cancelled() { throw CancellationError() }
-            if let row = entry(url, parent: parent) { result.append(row) }
+            if let row = entry(url, parent: parent, sizesOnly: sizesOnly) { result.append(row) }
             else {
                 // 目录仍包含此项但属性不可读时保留占位。统计会标注未知，避免消失或显示虚假的大小。
                 let fallback = parent.appendingPathComponent(url.lastPathComponent, isDirectory: url.hasDirectoryPath)

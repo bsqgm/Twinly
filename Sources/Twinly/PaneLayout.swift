@@ -4,6 +4,28 @@ extension BrowserPane: NSSearchFieldDelegate {
     private var headingY: CGFloat { Palette.tabs + Palette.address }
     private var contentY: CGFloat { headingY + (tab.view == .list ? 29 : 0) }
     private var footerY: CGFloat { bounds.height - Palette.bottom }
+    private var sliderWidth: CGFloat { bounds.width < 360 ? 68 : 100 }
+
+    /// 先为缩略图滑杆和取消按钮留出实际宽度，再按可用空间选择文案。
+    /// 优先保留合计和可用容量，避免在小窗口中把数字截断。
+    func footerText(width: CGFloat) -> String {
+        let n = board.items.count
+        let selected = board.selected.count
+        let count = (tab.filter.enabled ? (tab.filter.deep ? "含子目录 · " : "已筛选 · ") : "") + "\(n) 个项目"
+        let choices: [String]
+        if let spring {
+            choices = ["松开放入「\(Directory.title(spring.view.location))」 · Esc 取消", "松开放入 · Esc 取消"]
+        } else if selected > 0 {
+            choices = ["\(count)  |  选中 \(selected) 项 · \(board.selectedSize)",
+                       "已选 \(selected) 项 · \(board.selectedSize)", board.selectedSize]
+        } else if !notice.isEmpty { choices = [count + "  |  " + notice, notice] }
+        else if let availableBytes {
+            let disk = "可用 " + ByteCountFormatter.string(fromByteCount: availableBytes, countStyle: .file)
+            choices = [count + "  |  " + disk, "\(n) 项 · " + disk, disk]
+        } else { choices = [count, "\(n) 项"] }
+        let font = NSFont.systemFont(ofSize: 11.5)
+        return choices.first { ($0 as NSString).size(withAttributes: [.font: font]).width <= width - 3 } ?? choices.last ?? count
+    }
 
     func arrangePane() {
         let width = bounds.width
@@ -24,7 +46,8 @@ extension BrowserPane: NSSearchFieldDelegate {
         busy.place(width - 26, footerY + 9, 16, 16)
         stopButton.place(width - 59, footerY + 4, 25, 25)
         retry.place(width / 2 - 15, contentY + height / 2 + 16, 30, 30)
-        scale.place(width - 136, footerY + 7, 100, 20)
+        let slider = sliderWidth
+        scale.place(width - slider - 12, footerY + 7, slider, 20)
         seek.place(8, footerY + 4, min(235, width - 92), 26)
         matchCount.place(seek.frame.maxX + 4, footerY + 9, 70, 17)
     }
@@ -53,21 +76,11 @@ extension BrowserPane: NSSearchFieldDelegate {
         NSRect(x: 0, y: footerY, width: w, height: Palette.bottom).paint(.windowBackgroundColor)
         NSRect(x: 0, y: footerY, width: w, height: 1).paint(Palette.line)
         guard seek.isHidden else { return }
-        var info = "\(board.items.count) 个项目"
-        if tab.filter.enabled { info = (tab.filter.deep ? "含子目录 · " : "已筛选 · ") + info }
-        if let spring {
-            info = "松开放入「\(Directory.title(spring.view.location))」 · Esc 取消"
-        } else if !board.selected.isEmpty {
-            info += "  |  选中 \(board.selected.count) 项"
-            info += " · \(board.selectedSize)"
-        } else if !notice.isEmpty { info += "  |  " + notice }
-        else if let availableBytes {
-            info += "  |  可用 " + ByteCountFormatter.string(fromByteCount: availableBytes, countStyle: .file)
-        }
         let legend = tab.view == .list && w > 454 && windowHost?.ageColors == true && spring == nil && stopButton.isHidden && notice.isEmpty
-        let space: CGFloat = !stopButton.isHidden ? 68 : (tab.view == .grid ? 155 : (legend ? 146 : 38))
-        info.paint(NSRect(x: 15, y: footerY, width: w - space, height: Palette.bottom),
-                   font: .systemFont(ofSize: 11.5), color: .secondaryLabelColor)
+        let space: CGFloat = !stopButton.isHidden ? 72 : (tab.view == .grid ? sliderWidth + 37 : (legend ? 146 : 38))
+        let textWidth = max(0, w - space)
+        footerText(width: textWidth).paint(NSRect(x: 13, y: footerY, width: textWidth, height: Palette.bottom),
+                                          font: .systemFont(ofSize: 11.5), color: .secondaryLabelColor)
         if legend {
             "文件年龄".paint(NSRect(x: w - 128, y: footerY, width: 53, height: Palette.bottom),
                              font: .systemFont(ofSize: 11), color: .secondaryLabelColor)

@@ -12,6 +12,13 @@ final class ItemInfo: Surface {
     private var currentKey = ""
     private var count = ""
     private var visibleTotal = "—"
+    // 使用紧凑的固定长度日期，在并排显示双栏和简介时也能看清年、月、日及时间。
+    private let dateText: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "zh_CN")
+        formatter.dateFormat = "yyyy/MM/dd HH:mm"
+        return formatter
+    }()
     private var imageHeight: CGFloat { min(160, max(75, bounds.height - 395)) }
     private var rowsY: CGFloat { 84 + imageHeight }
     private var pathY: CGFloat { rowsY + 7 * 24 + 10 }
@@ -94,16 +101,18 @@ final class ItemInfo: Surface {
         title.paint(NSRect(x: 14, y: slot.maxY + 5, width: width, height: 30),
                     font: .boldSystemFont(ofSize: 14), align: .center)
         func time(_ date: Date?) -> String {
-            date.map { DateFormatter.localizedString(from: $0, dateStyle: .medium, timeStyle: .short) } ?? "—"
+            date.map { dateText.string(from: $0) } ?? "—"
         }
-        let kind = entry.map { $0.localizedType ?? $0.kindText } ?? (pane.tab.scope == nil ? "文件夹" : "聚合视图")
+        let kind = entry.map { $0.folder || $0.isImage || $0.symbolic ? $0.kindText : $0.localizedType ?? $0.kindText } ?? (pane.tab.scope == nil ? "文件夹" : "聚合视图")
         let names = entry?.tagNames.joined(separator: "、") ?? ""
         let tag = names.isEmpty ? Labels.title(entry?.tag ?? 0) : names
         let members = entry?.contentCount.map { "\($0) 个项目" } ?? (entry == nil ? "\(board.items.count) 个项目" : count)
         let access = entry?.writable.map { $0 ? "可写入" : "只读" } ?? "—"
         let size = entry == nil ? visibleTotal : board.selectedSize
+        let singleFile = !multiple && entry?.folder == false
+        let details = multiple ? "\(board.selected.count) 个项目" : (members.isEmpty ? "—" : members)
         let info = [("种类", multiple ? "多个项目" : kind), ("大小", size),
-                    ("内容", multiple ? "\(board.selected.count) 个项目" : members.isEmpty ? "—" : members),
+                    (singleFile ? "扩展名" : "内容", singleFile ? (url.pathExtension.isEmpty ? "无" : url.pathExtension) : details),
                     ("创建", multiple ? "—" : time(entry?.created)), ("修改", multiple ? "—" : time(entry?.modified)),
                     ("标签", multiple ? "—" : tag), ("权限", multiple ? "—" : access)]
         for (i, line) in info.enumerated() {
@@ -117,7 +126,7 @@ final class ItemInfo: Surface {
         let style = NSMutableParagraphStyle()
         style.lineBreakMode = .byCharWrapping
         let text: String
-        if multiple { text = board.selectedURLs.prefix(8).map(\.path).joined(separator: "\n") }
+        if multiple { text = board.selected.prefix(8).map { board.items[$0].url.path }.joined(separator: "\n") }
         else if entry == nil, let scope = pane.tab.scope { text = scope.title }
         else { text = (original ?? url).path }
         (text as NSString).draw(in: NSRect(x: 14, y: pathY + 27, width: width, height: max(15, bounds.height - pathY - 38)),

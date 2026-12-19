@@ -185,6 +185,12 @@ final class WindowTests: XCTestCase {
         host.root.layoutSubtreeIfNeeded()
         XCTAssertGreaterThan(host.right.board.bounds.width, 225)
         host.left.board.select(0)
+        // 让最窄双栏中的右侧网格给滑杆留出空间后，仍能完整展示容量和单位。
+        let footer = host.right.footerText(width: 170)
+        let free = try XCTUnwrap(host.right.availableBytes)
+        XCTAssertTrue(footer.contains("可用 " + ByteCountFormatter.string(fromByteCount: free, countStyle: .file)))
+        XCTAssertLessThanOrEqual((footer as NSString).size(withAttributes: [.font: NSFont.systemFont(ofSize: 11.5)]).width, 170)
+        host.root.notice.message = ""
         try draw(host.root, name: "Twinly-Compact")
     }
 
