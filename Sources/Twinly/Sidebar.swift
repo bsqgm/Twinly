@@ -6,6 +6,9 @@ final class Sidebar: Surface {
     weak var host: TwinlyWindow?
     private let effect = NSVisualEffectView()
     private let brand = Brand()
+    var reserveTitle = true {
+        didSet { if oldValue != reserveTitle { needsLayout = true } }
+    }
     private let wash = Tint()
     private let scroll = NSScrollView()
     let content = FavoriteList()
@@ -45,7 +48,8 @@ final class Sidebar: Surface {
         let w = bounds.width, h = bounds.height
         effect.frame = bounds
         wash.frame = bounds
-        brand.place(0, 0, w, Palette.header)
+        let inset: CGFloat = reserveTitle ? 80 : 0
+        brand.place(inset, 0, w - inset, Palette.header)
         scroll.place(0, Palette.header, w, h - Palette.header - Palette.bottom - 3)
         content.place(0, 0, scroll.contentSize.width, max(content.neededHeight, scroll.contentSize.height))
         settings.place(12, h - 33, 29, 28)
@@ -66,7 +70,7 @@ final class Sidebar: Surface {
             // 在系统窗口按钮与侧栏右边缘之间居中，窄窗口也保留间距。
             let font = NSFont.systemFont(ofSize: 16, weight: .bold)
             let width = ceil(("Twinly" as NSString).size(withAttributes: [.font: font]).width)
-            let left = floor((bounds.width + 80 - 33 - width) / 2)
+            let left = floor((bounds.width - 33 - width) / 2)
             drawIcon(NSApp.applicationIconImage, in: NSRect(x: left, y: bounds.midY - 15, width: 30, height: 30))
             "Twinly".paint(NSRect(x: left + 33, y: 0, width: width + 1, height: bounds.height), font: font)
         }

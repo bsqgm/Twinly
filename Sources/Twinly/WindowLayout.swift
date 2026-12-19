@@ -137,6 +137,7 @@ final class WindowContent: Surface {
     let bar = TopBar()
     let info = ItemInfo()
     let notice = Notice()
+    var showsWindowButtons = true
     var ratio: CGFloat = 0.51
     private var start: CGFloat = 0
     private var available: CGFloat = 0
@@ -164,8 +165,11 @@ final class WindowContent: Surface {
         let infoWidth = host.infoVisible ? max(200, min(300, floor(w * 0.21))) : 0
         available = w - start - infoWidth
         sidebar.isHidden = !host.sidebarVisible
-        if host.sidebarVisible { sidebar.place(0, 0, start - 1, h) }
-        bar.reserveTitle = !host.sidebarVisible
+        if host.sidebarVisible {
+            sidebar.reserveTitle = showsWindowButtons
+            sidebar.place(0, 0, start - 1, h)
+        }
+        bar.reserveTitle = showsWindowButtons && !host.sidebarVisible
         bar.place(start, 0, w - start, gap)
         bar.needsLayout = true
         info.isHidden = !host.infoVisible
