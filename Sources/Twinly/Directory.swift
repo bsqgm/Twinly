@@ -42,12 +42,13 @@ struct Entry: Equatable {
 
 enum Directory {
     static let home = FileManager.default.homeDirectoryForCurrentUser
+    static let documents = home.appendingPathComponent("Documents", isDirectory: true)
     static let applications = URL(fileURLWithPath: "/Applications", isDirectory: true)
     static let root = URL(fileURLWithPath: "/", isDirectory: true)
     static let shortcuts: [(String, String, URL)] = [
         ("个人", "house", home), ("桌面", "menubar.dock.rectangle", home.appendingPathComponent("Desktop", isDirectory: true)),
         ("下载", "arrow.down.circle", home.appendingPathComponent("Downloads", isDirectory: true)),
-        ("文稿", "doc.text", home.appendingPathComponent("Documents", isDirectory: true)),
+        ("文稿", "doc.text", documents),
         ("图片", "photo", home.appendingPathComponent("Pictures", isDirectory: true)),
         ("应用程序", "square.grid.2x2", applications)
     ]

@@ -824,9 +824,9 @@ function art(f,n=24){
 function newTab(id,view=0){
  return {id,view,sort:'',asc:true,sel:[],query:'',back:ancestors(id).slice(0,-1),forward:[],scale:3,top:0}
 }
-const pane=(a,b)=>({tabs:[a,b],index:0})
+const pane=(...tabs)=>({tabs,index:0})
 function initial(){
- return [pane(newTab('design'),newTab('down')),pane(newTab('land',1),newTab('cloud'))]
+ return [pane(newTab('home')),pane(newTab('docs',1))]
 }
 let panes=initial(), active=0, dual=!mobile(), side=!mobile(), inspector=false, tint=true, split=51
 let folded=new Set(), clipboard=null, past=[], drag=null, lastWidth=innerWidth
@@ -2553,7 +2553,6 @@ document.addEventListener('dragleave',e=>{
 window.addEventListener('blur',()=>{resetSeek();cleanupDrag()})
 
 
-tab().sel=[children('design')[5].id]
 render();focusFiles()
 
 </script>

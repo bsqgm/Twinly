@@ -62,7 +62,7 @@ final class TwinlyWindow: NSWindowController, NSWindowDelegate {
     let inlineName = InlineRename()
     let finderQueue = DispatchQueue(label: "io.github.bsqgm.Twinly.finder", qos: .userInitiated)
 
-    init(leftURL: URL = Directory.home, rightURL: URL = Directory.applications,
+    init(leftURL: URL = Directory.home, rightURL: URL = Directory.documents,
          preferences: UserDefaults = .standard, isolated: Bool = false, owner: BrowserWindows? = nil) {
         self.isolated = isolated
         browsers = owner

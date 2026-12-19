@@ -36,7 +36,7 @@ final class BrowserWindows {
     var front: TwinlyWindow? { lastMain ?? all.last }
 
     init(defaults: UserDefaults = .standard, isolated: Bool = false,
-         left: URL = Directory.home, right: URL = Directory.applications) {
+         left: URL = Directory.home, right: URL = Directory.documents) {
         self.isolated = isolated
         self.initial = (left, right)
         shortcuts = ShortcutSettings(defaults)
