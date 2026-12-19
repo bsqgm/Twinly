@@ -184,6 +184,8 @@ final class WindowTests: XCTestCase {
         window.setContentSize(NSSize(width: 950, height: 575))
         host.root.layoutSubtreeIfNeeded()
         XCTAssertGreaterThan(host.right.board.bounds.width, 225)
+        host.left.board.select(0)
+        try draw(host.root, name: "Twinly-Compact")
     }
 
     /// 从真实窗口提交任务，再检查异步刷新、独立的聚合列表和撤销记录。隔离模式禁止查询
@@ -225,6 +227,9 @@ final class WindowTests: XCTestCase {
         XCTAssertEqual(pane.board.items.first?.name, "第一个.txt")
         host.run(.color([a], 4))
         try await waitFor { !host.running && !pane.reading }
+        XCTAssertEqual(try ColorState.read(a).color, 4)
+        XCTAssertTrue(host.coloredFiles.contains(a))
+        XCTAssertEqual(pane.board.items.first?.tag, 4)
         pane.showCollection(.color(4))
         try await waitFor { !pane.reading }
         XCTAssertEqual(pane.board.items.map(\.name), ["第一个.txt"])

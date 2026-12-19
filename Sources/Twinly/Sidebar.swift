@@ -105,8 +105,8 @@ private final class FavoriteList: Surface, NSDraggingSource {
         rows = []
         var y: CGFloat = 0
         func append(_ kind: Kind, _ text: String, _ glyph: String? = nil, _ url: URL? = nil, _ group: UUID? = nil, scope: CollectionScope? = nil) {
-            if kind == .heading || kind == .pins { y += 8 }
-            let height: CGFloat = kind == .heading || kind == .pins || kind == .group ? 27 : 33
+            if kind == .heading || kind == .pins { y += 5 }
+            let height: CGFloat = kind == .heading || kind == .pins || kind == .group ? 25 : 29
             rows.append(Row(kind: kind, text: text, glyph: glyph, url: url, group: group,
                             rect: NSRect(x: 0, y: y, width: 1, height: height), scope: scope))
             y += height + 1

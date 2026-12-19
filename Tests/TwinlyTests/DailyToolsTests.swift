@@ -116,6 +116,22 @@ final class DailyToolsTests: XCTestCase {
         XCTAssertFalse(list.entries.contains { $0.folder || $0.name.hasPrefix(".") })
     }
 
+    func testSameURLReflectsEveryFinderColorAndItsRemoval() throws {
+        let url = try write("反复改色.txt")
+        let load = { (scope: CollectionScope) in
+            try Directory.collected(scope, urls: [url], hidden: false) { false }.entries
+        }
+        XCTAssertEqual(try load(.recent).first?.tag, 0)
+        for color in Labels.order + [0] {
+            let result = FileJob.color([url], color).run(bin: mock)
+            XCTAssertTrue(result.failures.isEmpty, result.failures.joined())
+            XCTAssertEqual(try ColorState.read(url).color, color)
+            XCTAssertEqual(try load(.recent).first?.tag, color)
+            if color != 0 { XCTAssertEqual(try load(.color(color)).count, 1) }
+        }
+        for color in Labels.order { XCTAssertTrue(try load(.color(color)).isEmpty) }
+    }
+
     func testSystemLabelSetFilterRemoveAndUndo() throws {
         let url = try write("设计说明.txt")
         let before = try ColorState.read(url)

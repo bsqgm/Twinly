@@ -74,7 +74,10 @@ enum Directory {
     ]
 
     /// 最近文件、标签和废纸篓与普通目录使用同一套元数据解析。无法读取时不把它当作可编辑的目录。
-    static func entry(_ url: URL, parent: URL? = nil) -> Entry? {
+    static func entry(_ resource: URL, parent: URL? = nil) -> Entry? {
+        // 目录枚举的 URL 携带本次预取的属性，可直接复用。最近记录和颜色聚合会重复
+        // 使用旧 URL，必须换成独立的新地址，防止 Finder 颜色、大小和修改时间停留在上次读取。
+        let url = parent == nil ? URL(fileURLWithPath: resource.path, isDirectory: resource.hasDirectoryPath) : resource
         guard let values = try? url.resourceValues(forKeys: keys) else { return nil }
         let link = values.isSymbolicLink == true
         var folder = values.isDirectory == true && values.isPackage != true

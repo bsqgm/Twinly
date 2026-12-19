@@ -173,7 +173,7 @@ extension TwinlyWindow {
 
     func groupMenu(_ id: UUID) -> NSMenu {
         let menu = NSMenu()
-        menu.add("收藏当前目录到此组", icon: "plus") { [weak self] in
+        menu.add("收藏当前目录到此组", icon: "plus", enabled: active.tab.scope == nil) { [weak self] in
             guard let self else { return }
             self.saveFavorite(self.active.tab.location, group: id)
         }
@@ -267,6 +267,8 @@ extension TwinlyWindow {
             menu.add("在 Finder 中显示") { NSWorkspace.shared.activateFileViewerSelecting(files) }
             menu.add("移到废纸篓…", icon: "trash") { [weak self] in self?.trashSelected(files) }
         }
+        menu.divider()
+        addHistoryItems(to: menu)
         return menu
     }
 

@@ -235,6 +235,11 @@ final class BrowserPane: Surface {
                             self.tab.selection = [selecting]
                         }
                         self.all = listing.entries
+                        // 未启用 Spotlight 的卷也能按颜色回到本次会话已经浏览过的带标签项目。
+                        // 仅保存引用，进入颜色列表时仍逐个核对磁盘上的当前属性。
+                        if collection == nil {
+                            self.windowHost?.coloredFiles.formUnion(listing.entries.lazy.filter { $0.tag > 0 }.map(\.url))
+                        }
                         self.availableBytes = listing.available
                         self.notice = listing.note.isEmpty && listing.skipped > 0
                             ? "\(listing.skipped) 个目录未能统计" : listing.note

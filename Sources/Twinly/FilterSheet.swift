@@ -16,12 +16,20 @@ extension TwinlyWindow {
     }
 }
 
+/// 自己绘制动态底色和操作区边线，嵌入窗口及独立渲染时都保持合适的文字对比度。
+private final class FilterBackground: Surface {
+    override func draw(_ dirtyRect: NSRect) {
+        bounds.paint(.windowBackgroundColor)
+        NSRect(x: 0, y: 439, width: bounds.width, height: 1).paint(Palette.line)
+    }
+}
+
 /// 原生组合筛选面板。关键词、类型、颜色、日期、扩展名、最小大小可叠加。
 /// 取消不修改原标签页，点击应用才一次性切换结果。切换条件时复用清单，不重复访问磁盘。
 @MainActor
 final class FilterSheet: NSObject, NSTableViewDataSource, NSTableViewDelegate, NSTextFieldDelegate, NSWindowDelegate {
     let panel: NSPanel
-    let content = Surface()
+    let content: Surface = FilterBackground()
     let keyword = NSTextField()
     let ext = NSTextField()
     let minimum = NSTextField()
