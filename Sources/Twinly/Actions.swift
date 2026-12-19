@@ -23,6 +23,13 @@ extension TwinlyWindow {
                         requestingPane.board.selectedItem?.url.path == source.path && !requestingPane.isSearching
                 }
                 self.trackChanges(job, result)
+                // 其他窗口也可能正查看刚被移动的文件夹，不能继续监视旧路径或错用旧的撤销状态。
+                for peer in self.peers where peer !== self {
+                    for pane in [peer.left, peer.right] where pane.tab.scope != nil || pane.board.location.path != pane.tab.location.path {
+                        pane.refreshAfterJob(selecting: nil)
+                    }
+                    peer.updateChrome()
+                }
                 for pane in [self.left, self.right] {
                     let shouldSelect = followOutput && pane === requestingPane && pane.tab === requestingTab && !pane.combinedResults
                     let first = result.produced.first { $0.deletingLastPathComponent().standardizedFileURL.path == pane.tab.location.path }
@@ -161,7 +168,7 @@ extension TwinlyWindow {
 
     func saveFavorites() {
         if let data = try? JSONEncoder().encode(favorites) { defaults.set(data, forKey: "favorites") }
-        updateChrome()
+        for host in peers { host.updateChrome() }
     }
 
     func saveFavorite(_ url: URL, group: UUID?) {
@@ -339,6 +346,7 @@ extension TwinlyWindow {
         }
         menu.divider()
         menu.add("刷新", icon: "arrow.clockwise") { [weak self] in self?.active.reload() }
+        menu.add("系统集成…", icon: "gearshape") { (NSApp.delegate as? TwinlyApp)?.showSettings() }
         menu.add("快捷键", icon: "keyboard") { [weak self] in self?.help() }
         return menu
     }

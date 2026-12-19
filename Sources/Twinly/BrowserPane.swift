@@ -123,6 +123,12 @@ final class BrowserPane: Surface {
         read(url, via: via, selecting: selecting)
     }
 
+    /// 只有读取成功才提交来自外部的选择。空集合表示打开文件夹，不能遗留原来选择的项目。
+    func openLocation(_ request: FinderLocation) {
+        activate()
+        read(request.folder, externalSelection: request.selection)
+    }
+
     func resolve(_ text: String) {
         let base = tab.location
         let generation = serial
@@ -175,7 +181,7 @@ final class BrowserPane: Surface {
     }
 
     private func read(_ url: URL, via: BrowserTab.Navigation = .visit, selecting: URL? = nil,
-                      refreshing: Bool = false, newTab: Bool = false) {
+                      refreshing: Bool = false, newTab: Bool = false, externalSelection: Set<URL>? = nil) {
         if editingName { windowHost?.inlineName.cancel(refocus: false) }
         serial += 1
         let generation = serial
@@ -244,6 +250,10 @@ final class BrowserPane: Surface {
                             self.tab.query = ""
                             if !scoped { self.tab.filter = SearchFilter() }
                             self.tab.selection = [selecting]
+                        }
+                        if let externalSelection {
+                            self.tab.selection = externalSelection
+                            self.tab.revealAfterLoad = !externalSelection.isEmpty
                         }
                         self.all = listing.entries
                         // 未启用 Spotlight 的卷也能按颜色回到本次会话已经浏览过的带标签项目。

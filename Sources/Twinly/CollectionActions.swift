@@ -19,13 +19,16 @@ extension TwinlyWindow {
             }
             // 文件改名也要迁移选中项，尤其是搜索、最近使用和标签视图里的同名项目。
             if source.path != move.new.path {
-                left.book.relocate(from: source, to: move.new)
-                right.book.relocate(from: source, to: move.new)
+                for host in peers {
+                    host.left.book.relocate(from: source, to: move.new)
+                    host.right.book.relocate(from: source, to: move.new)
+                }
             }
             if source.hasDirectoryPath && source.path != move.new.path {
                 changedFolder = true
                 favorites.relocate(from: source, to: move.new)
-                visits.relocate(from: source, to: move.new)
+                for host in peers { host.visits.relocate(from: source, to: move.new) }
+                browsers?.relocateClosedPins(from: source, to: move.new)
             }
         }
         if changedFolder { saveFavorites(); savePins() }

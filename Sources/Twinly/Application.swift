@@ -1,13 +1,21 @@
 import AppKit
+import Carbon
 
 @main
 @MainActor
 final class TwinlyApp: NSObject, NSApplicationDelegate {
-    private var controller: TwinlyWindow?
-    // Dock 的打开事件可能早于 applicationDidFinishLaunching。等主窗口建立后统一交给导航层。
-    private var pendingLocations: [URL] = []
+    private lazy var browsers = BrowserWindows()
+    private lazy var integration = SystemIntegration { [weak self] folder in
+        self?.receiveLocations([folder])
+    }
+    private var settings: IntegrationSettings?
+    // 服务、Dock 和显示事件都可能早于应用启动完成。分别保存意图，避免把“显示文件夹”误当作“进入”。
+    private var pending: [([URL], Bool)] = []
+    private var ready = false
 
     static func main() {
+        // 只写 Twinly 自己的域。即使外部查看器指向 Twinly，应用内“在 Finder 中显示”仍直达访达。
+        UserDefaults.standard.set("com.apple.finder", forKey: FileViewerChoice.key)
         let app = NSApplication.shared
         let delegate = TwinlyApp()
         app.setActivationPolicy(.regular)
@@ -15,17 +23,24 @@ final class TwinlyApp: NSObject, NSApplicationDelegate {
         withExtendedLifetime(delegate) { app.run() }
     }
 
-    func applicationDidFinishLaunching(_ notification: Notification) {
-        let host = TwinlyWindow()
-        controller = host
+    func applicationWillFinishLaunching(_ notification: Notification) {
+        registerRevealHandler()
         NSApp.servicesProvider = self
-        NSApp.mainMenu = makeMenu(host)
-        host.showWindow(nil)
-        host.start()
-        NSApp.activate(ignoringOtherApps: true)
-        if !pendingLocations.isEmpty {
-            host.showFromFinder(pendingLocations)
-            pendingLocations.removeAll()
+    }
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        NSApp.mainMenu = makeMenu()
+        ready = true
+        integration.start()
+        let launch = NSAppleEventManager.shared().currentAppleEvent
+        let login = launch?.eventID == AEEventID(kAEOpenApplication) &&
+            launch?.paramDescriptor(forKeyword: AEKeyword(keyAEPropData))?.enumCodeValue == OSType(keyAELaunchedAsLogInItem)
+        if pending.isEmpty {
+            // 登录启动时先在后台等待，用户主动点击 Dock 才显示窗口。
+            if !login { browsers.create() }
+        } else {
+            for (urls, reveal) in pending { browsers.receive(urls, reveal: reveal) }
+            pending.removeAll()
         }
     }
 
@@ -33,22 +48,45 @@ final class TwinlyApp: NSObject, NSApplicationDelegate {
         receiveLocations(urls)
     }
 
-    func receiveLocations(_ urls: [URL]) {
-        if let controller { controller.showFromFinder(urls) }
-        else { pendingLocations.append(contentsOf: urls.filter { $0.isFileURL }) }
+    func receiveLocations(_ urls: [URL], reveal: Bool = false) {
+        let files = urls.filter { $0.isFileURL }
+        guard !files.isEmpty else { return }
+        if ready { browsers.receive(files, reveal: reveal) }
+        else { pending.append((files, reveal)) }
     }
 
-    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
+    func showSettings() {
+        if settings == nil { settings = IntegrationSettings(integration: integration) }
+        settings?.present()
+    }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        if ready { browsers.reopen() }
+        return false
+    }
+
+    func applicationDidBecomeActive(_ notification: Notification) {
+        if ready { integration.refresh() }
+    }
+
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
+        !browsers.options.desktop
+    }
+
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        if controller?.running == true {
-            controller?.announce("文件操作完成后可退出")
+        if browsers.files.running {
+            browsers.front?.announce("文件操作完成后可退出")
             return .terminateCancel
         }
-        controller?.savePins()
+        if !browsers.all.isEmpty { browsers.savePins() }
         return .terminateNow
     }
 
-    func makeMenu(_ host: TwinlyWindow) -> NSMenu {
+    func applicationWillTerminate(_ notification: Notification) {
+        integration.stop()
+    }
+
+    func makeMenu(_ initial: TwinlyWindow? = nil) -> NSMenu {
         let root = NSMenu()
         func group(_ title: String) -> NSMenu {
             let item = NSMenuItem()
@@ -57,29 +95,45 @@ final class TwinlyApp: NSObject, NSApplicationDelegate {
             root.addItem(item)
             return menu
         }
+        // 每次执行命令再确定前台窗口，避免菜单闭包一直操作最早创建的窗口。
+        func command(_ action: @escaping (TwinlyWindow) -> Void) -> () -> Void {
+            { [weak self, weak initial] in
+                guard let host = initial ?? self?.browsers.front,
+                      initial != nil || (NSApp.keyWindow === host.window && host.window?.attachedSheet == nil) else { return }
+                action(host)
+            }
+        }
         func key(_ menu: NSMenu, _ title: String, _ value: String,
-                 _ modifiers: NSEvent.ModifierFlags = .command, _ action: @escaping () -> Void) {
-            let item = menu.add(title, action: action)
+                 _ modifiers: NSEvent.ModifierFlags = .command, _ action: @escaping (TwinlyWindow) -> Void) {
+            let item = menu.add(title, action: command(action))
             item.keyEquivalent = value
             item.keyEquivalentModifierMask = modifiers
         }
         let app = group("Twinly")
         app.addItem(withTitle: "关于 Twinly", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
         app.divider()
+        app.add("设置…") { [weak self] in self?.showSettings() }.keyEquivalent = ","
+        app.divider()
         app.addItem(withTitle: "隐藏 Twinly", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
         app.addItem(withTitle: "退出 Twinly", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
 
         let file = group("文件")
-        key(file, "新建标签页", "t") { host.active.addTab(host.active.tab.location) }
-        key(file, "关闭标签页", "w") { host.active.closeTab(host.active.book.selected) }
-        key(file, "恢复关闭的标签页", "t", [.command, .shift]) { host.active.reopen() }
+        file.add("新建窗口") { [weak self] in self?.browsers.create() }.keyEquivalent = "n"
+        key(file, "新建标签页", "t") { host in host.active.addTab(host.active.tab.location) }
+        file.add("关闭标签页") { [weak self, weak initial] in
+            if let key = NSApp.keyWindow, key === self?.settings?.window { key.performClose(nil); return }
+            guard let host = initial ?? self?.browsers.front, NSApp.keyWindow === host.window,
+                  host.window?.attachedSheet == nil else { return }
+            host.active.closeTab(host.active.book.selected)
+        }.keyEquivalent = "w"
+        key(file, "恢复关闭的标签页", "t", [.command, .shift]) { host in host.active.reopen() }
         file.divider()
-        key(file, "新建文件夹…", "n", [.command, .shift]) { host.newFolder() }
-        key(file, "打开", "o") { host.active.openSelected() }
-        file.add("重命名") { host.renameSelection() }
-        key(file, "复制完整路径", "c", [.command, .shift]) { host.copyPaths() }
-        file.add("快速查看") { host.quickLook() }
-        file.add("移到废纸篓…") { host.trashSelected() }
+        key(file, "新建文件夹…", "n", [.command, .shift]) { host in host.newFolder() }
+        key(file, "打开", "o") { host in host.active.openSelected() }
+        file.add("重命名", action: command { host in host.renameSelection() })
+        key(file, "复制完整路径", "c", [.command, .shift]) { host in host.copyPaths() }
+        file.add("快速查看", action: command { host in host.quickLook() })
+        file.add("移到废纸篓…", action: command { host in host.trashSelected() })
 
         // 编辑文本时把复制、粘贴等标准命令交给第一响应者，绝不误操作背景里的选中文件。
         let edit = group("编辑")
@@ -89,36 +143,36 @@ final class TwinlyApp: NSObject, NSApplicationDelegate {
         }
         let view = group("显示")
         for mode in ViewMode.allCases {
-            key(view, mode.title, String(mode.rawValue + 1)) { host.active.changeMode(mode) }
+            key(view, mode.title, String(mode.rawValue + 1)) { host in host.active.changeMode(mode) }
         }
         view.divider()
-        key(view, "切换侧栏", "s", [.command, .option]) { host.toggleSidebar() }
-        key(view, "切换双栏", "d", [.command, .shift]) { host.toggleDual() }
-        key(view, "显示或隐藏简介", "i") { host.toggleInfo() }
-        key(view, "切换隐藏文件显示", ".", [.command, .shift]) { host.toggleHidden() }
-        view.add("切换文件夹大小统计") { host.active.toggleMeasurement() }
-        key(view, "刷新", "r") { host.active.reload() }
+        key(view, "切换侧栏", "s", [.command, .option]) { host in host.toggleSidebar() }
+        key(view, "切换双栏", "d", [.command, .shift]) { host in host.toggleDual() }
+        key(view, "显示或隐藏简介", "i") { host in host.toggleInfo() }
+        key(view, "切换隐藏文件显示", ".", [.command, .shift]) { host in host.toggleHidden() }
+        view.add("切换文件夹大小统计", action: command { host in host.active.toggleMeasurement() })
+        key(view, "刷新", "r") { host in host.active.reload() }
         let go = group("前往")
-        key(go, "后退", "[") { host.active.back() }
-        key(go, "前进", "]") { host.active.forward() }
-        key(go, "编辑路径", "l") { host.active.address.edit() }
-        key(go, "搜索当前目录", "f") { host.root.bar.search.selectText(nil) }
-        key(go, "筛选与子目录搜索…", "f", [.command, .shift]) { host.showFilters() }
-        key(go, "切换收藏", "d") {
+        key(go, "后退", "[") { host in host.active.back() }
+        key(go, "前进", "]") { host in host.active.forward() }
+        key(go, "编辑路径", "l") { host in host.active.address.edit() }
+        key(go, "搜索当前目录", "f") { host in host.root.bar.search.selectText(nil) }
+        key(go, "筛选与子目录搜索…", "f", [.command, .shift]) { host in host.showFilters() }
+        key(go, "切换收藏", "d") { host in
             if host.active.tab.scope == nil { host.toggleFavorite(host.active.tab.location) }
         }
-        go.add("最近使用的文件") { host.active.showCollection(.recent) }
-        go.add("废纸篓") { host.active.showCollection(.trash) }
-        go.add("还原选中项目到原位置") { host.restoreSelected() }
-        go.add("还原选中项目到…") { host.chooseRestoreFolder() }
+        go.add("最近使用的文件", action: command { host in host.active.showCollection(.recent) })
+        go.add("废纸篓", action: command { host in host.active.showCollection(.trash) })
+        go.add("还原选中项目到原位置", action: command { host in host.restoreSelected() })
+        go.add("还原选中项目到…", action: command { host in host.chooseRestoreFolder() })
         go.divider()
-        for (name, _, url) in Directory.shortcuts { go.add(name) { host.active.go(url) } }
+        for (name, _, url) in Directory.shortcuts { go.add(name, action: command { host in host.active.go(url) }) }
         let window = group("窗口")
         window.addItem(withTitle: "最小化", action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m")
         window.addItem(withTitle: "缩放", action: #selector(NSWindow.performZoom(_:)), keyEquivalent: "")
         NSApp.windowsMenu = window
         let help = group("帮助")
-        help.add("常用操作与快捷键") { host.help() }
+        help.add("常用操作与快捷键", action: command { host in host.help() })
         return root
     }
 }
@@ -133,7 +187,7 @@ extension FileCanvas {
 }
 
 extension TwinlyWindow {
-    /// 仅监视当前应用自身的事件，不注册全局钩子，也不申请辅助功能权限。
+    /// 窗口内快捷键只使用应用本地事件。桌面双击由用户单独启用，生命周期与这里的窗口无关。
     func route(_ e: NSEvent) -> Bool {
         guard let window, window.attachedSheet == nil else { return false }
         // 鼠标事件不能读取 keyCode。先按事件类型分流，兼容带前进、后退侧键的鼠标。

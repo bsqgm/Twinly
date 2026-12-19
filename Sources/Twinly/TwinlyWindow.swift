@@ -17,27 +17,54 @@ final class TwinlyWindow: NSWindowController, NSWindowDelegate {
     var ageColors = true
     var compact = false
     var hiddenFiles = false
-    var running = false
+    weak var browsers: BrowserWindows?
+    private let files: WindowFiles
+    var canReceiveLocations: Bool { window?.attachedSheet == nil && inlineName.board == nil }
+    var peers: [TwinlyWindow] { browsers?.all ?? [self] }
+    var running: Bool {
+        get { files.running }
+        set { files.running = newValue }
+    }
     var visits = Visits()
-    var favorites = Favorites()
+    var favorites: Favorites {
+        get { files.favorites }
+        set { files.favorites = newValue }
+    }
     var volumes: [URL] = []
-    var undoSteps = FileHistory()
+    var undoSteps: FileHistory {
+        get { files.history }
+        set { files.history = newValue }
+    }
     var recycleBin: RecycleBin
-    var cutStamp: Int?
+    var cutStamp: Int? {
+        get { files.cutStamp }
+        set { files.cutStamp = newValue }
+    }
     var look: LookPanel?
     private var noticeToken = 0
     private var monitor: Any?
     let isolated: Bool
-    var recentFiles = Visits()
-    var coloredFiles = Set<URL>()
-    var trashIndex = TrashIndex()
+    var recentFiles: Visits {
+        get { files.recent }
+        set { files.recent = newValue }
+    }
+    var coloredFiles: Set<URL> {
+        get { files.colored }
+        set { files.colored = newValue }
+    }
+    var trashIndex: TrashIndex {
+        get { files.trashIndex }
+        set { files.trashIndex = newValue }
+    }
     var filterSheet: FilterSheet?
     let inlineName = InlineRename()
     let finderQueue = DispatchQueue(label: "io.github.bsqgm.Twinly.finder", qos: .userInitiated)
 
     init(leftURL: URL = Directory.home, rightURL: URL = Directory.applications,
-         preferences: UserDefaults = .standard, isolated: Bool = false) {
+         preferences: UserDefaults = .standard, isolated: Bool = false, owner: BrowserWindows? = nil) {
         self.isolated = isolated
+        browsers = owner
+        files = owner?.files ?? WindowFiles(preferences)
         recycleBin = isolated ? RecycleBin { _ in throw FileIssue("测试不能使用系统废纸篓。") } : .system
         self.defaults = preferences
         pasteboard = isolated ? NSPasteboard.withUniqueName() : .general
@@ -59,17 +86,12 @@ final class TwinlyWindow: NSWindowController, NSWindowDelegate {
         window.minSize = NSSize(width: 940, height: 540)
         window.delegate = self
         window.center()
-        if !isolated { window.setFrameAutosaveName("Twinly.Main") }
-        if let data = defaults.data(forKey: "favorites"), let saved = try? JSONDecoder().decode(Favorites.self, from: data) {
-            favorites = saved
-        }
-        if let data = defaults.data(forKey: "pinnedTabs"),
+        let firstWindow = owner?.all.isEmpty ?? true
+        if !isolated && firstWindow { window.setFrameAutosaveName("Twinly.Main") }
+        if firstWindow, let data = defaults.data(forKey: "pinnedTabs"),
            let pins = try? JSONDecoder().decode([[BrowserTab.Pin]].self, from: data), pins.count == 2 {
             left.book.restore(pins[0])
             right.book.restore(pins[1])
-        }
-        if let data = defaults.data(forKey: "trashIndex"), let records = try? JSONDecoder().decode(TrashIndex.self, from: data) {
-            trashIndex = records
         }
         ageColors = !defaults.bool(forKey: "plainTime")
         compact = defaults.bool(forKey: "compact")
@@ -113,7 +135,11 @@ final class TwinlyWindow: NSWindowController, NSWindowDelegate {
 
     /// 左右两侧分别存储。最后一个固定页被取消后同时删除本机中的路径。
     func savePins() {
-        let pins = [left.book.pins, right.book.pins]
+        if let browsers { browsers.savePins(); return }
+        Self.storePins([left.book.pins, right.book.pins], in: defaults)
+    }
+
+    static func storePins(_ pins: [[BrowserTab.Pin]], in defaults: UserDefaults) {
         if pins.allSatisfy({ $0.isEmpty }) {
             defaults.removeObject(forKey: "pinnedTabs")
         } else if let bytes = try? JSONEncoder().encode(pins) {
@@ -130,9 +156,13 @@ final class TwinlyWindow: NSWindowController, NSWindowDelegate {
         inlineName.cancelPending()
     }
 
+    func windowDidBecomeMain(_ notification: Notification) {
+        browsers?.becameMain(self)
+    }
+
     func windowWillClose(_ notification: Notification) {
         inlineName.cancel(refocus: false)
-        savePins()
+        if let browsers { browsers.closed(self) } else { savePins() }
         left.stopReading()
         right.stopReading()
         if isolated { pasteboard.releaseGlobally() }
@@ -270,6 +300,7 @@ final class TwinlyWindow: NSWindowController, NSWindowDelegate {
         拖到另一栏默认复制，按住 Shift 松手移动。
         悬停在文件夹上临时展开，按 Esc 取消拖放。
         访达中选中项目，点“服务 → 在 Twinly 中显示”。
+        ⌘, 设置桌面双击、文件定位和登录启动。⌘N 新建窗口。
         打开或存储面板中可按 ⇧⌘G，粘贴目录路径并回车。
         """
         alert.addButton(withTitle: "完成")

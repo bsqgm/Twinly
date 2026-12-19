@@ -16,20 +16,22 @@ jobs:
   mac:
     name: macOS 原生验证
     runs-on: macos-15
-    # 仅验证时不执行安装包步骤，缩短时限以保护手动授权的构建额度。
-    timeout-minutes: ${{ inputs.package && 3 || 2 }}
+    # 源码验证只允许使用一分钟。安装包仍须单独明确选择。
+    timeout-minutes: ${{ inputs.package && 3 || 1 }}
     steps:
       - name: 读取源码
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - name: 校验存档及 Swift 类型
+      - name: 校验存档和应用声明
         run: |
           echo "cd2aae81a0c22c910e92da18e334593b1668e9a64f66572c37eff997c770cccd  Prototype/Luma.html" | shasum -a 256 -c -
           plutil -lint Resources/Info.plist
           swift --version
-          # 单次前端调用检查整个模块，避免每个源文件重复载入 macOS SDK。
-          xcrun swiftc -typecheck -whole-module-optimization -parse-as-library -swift-version 5 -target arm64-apple-macosx13.0 -module-name Twinly Sources/Twinly/*.swift
+          # swift test 会编译整个应用和测试模块。只在另行打包时追加指定架构的独立检查。
+          if [[ "${{ inputs.package }}" == "true" ]]; then
+            xcrun swiftc -typecheck -whole-module-optimization -parse-as-library -swift-version 5 -target arm64-apple-macosx13.0 -module-name Twinly Sources/Twinly/*.swift
+          fi
       - name: 运行离线测试
         env:
           TWINLY_PREVIEWS: ${{ github.workspace }}/dist

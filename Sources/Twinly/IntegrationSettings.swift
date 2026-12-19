@@ -1,0 +1,162 @@
+import AppKit
+import ServiceManagement
+
+/// 设置窗口使用系统开关和弹出菜单，能通过键盘和旁白操作。说明文字使用动态系统颜色。
+/// 设置立即生效，显示的系统状态每次回到应用都会重新核对。
+@MainActor
+final class IntegrationSettings: NSWindowController {
+    private let integration: SystemIntegration
+    let viewer = NSSwitch(frame: .zero)
+    let desktop = NSSwitch(frame: .zero)
+    let login = NSSwitch(frame: .zero)
+    let destination = NSPopUpButton(frame: .zero, pullsDown: false)
+    let reuse = NSButton(checkboxWithTitle: "优先复用已打开的文件夹标签页", target: nil, action: nil)
+    private let access = NSButton(title: "允许辅助功能…", target: nil, action: nil)
+    private let input = NSButton(title: "允许输入监控…", target: nil, action: nil)
+    private let loginSettings = NSButton(title: "查看登录项…", target: nil, action: nil)
+    private let retry = NSButton(title: "重新检查", target: nil, action: nil)
+    private let desktopNote = NSTextField(wrappingLabelWithString: "")
+    private let loginNote = NSTextField(wrappingLabelWithString: "")
+    private let footnote = NSTextField(wrappingLabelWithString: "")
+
+    init(integration: SystemIntegration) {
+        self.integration = integration
+        let content = SettingsSurface(frame: NSRect(x: 0, y: 0, width: 580, height: 550))
+        let panel = NSWindow(contentRect: content.bounds, styleMask: [.titled, .closable, .miniaturizable],
+                             backing: .buffered, defer: false)
+        super.init(window: panel)
+        panel.isReleasedWhenClosed = false
+        panel.title = "Twinly 设置"
+        panel.contentView = content
+        panel.center()
+
+        func label(_ text: String, _ x: CGFloat, _ y: CGFloat, size: CGFloat = 13, bold: Bool = false) {
+            let field = NSTextField(labelWithString: text)
+            field.font = .systemFont(ofSize: size, weight: bold ? .semibold : .regular)
+            content.addSubview(field)
+            field.place(x, y, 490, 24)
+        }
+        func note(_ field: NSTextField, _ x: CGFloat, _ y: CGFloat, _ width: CGFloat, _ height: CGFloat) {
+            field.font = .systemFont(ofSize: 12)
+            field.textColor = .secondaryLabelColor
+            content.addSubview(field)
+            field.place(x, y, width, height)
+        }
+        func toggle(_ control: NSSwitch, _ title: String, _ y: CGFloat) {
+            label(title, 40, y)
+            control.setAccessibilityLabel(title)
+            control.target = self
+            control.action = #selector(toggleSetting(_:))
+            content.addSubview(control)
+            control.place(502, y + 7, 42, 26)
+        }
+        label("系统集成", 24, 18, size: 18, bold: true)
+        toggle(viewer, "使用 Twinly 作为默认文件查看器", 70)
+        note(NSTextField(wrappingLabelWithString: "让兼容应用的“在 Finder 中显示”直接定位到 Twinly。"), 40, 95, 450, 21)
+        toggle(desktop, "双击桌面文件夹时使用 Twinly", 138)
+        note(desktopNote, 40, 163, 450, 39)
+        content.install(access, input, retry)
+        access.place(33, 201, 154, 32)
+        input.place(187, 201, 154, 32)
+        retry.place(427, 201, 121, 32)
+        toggle(login, "登录时自动启动", 260)
+        note(loginNote, 40, 285, 340, 36)
+        content.addSubview(loginSettings)
+        loginSettings.place(359, 274, 132, 32)
+        for button in [access, input, retry, loginSettings] {
+            button.bezelStyle = .rounded
+            button.target = self
+            button.action = #selector(authorize(_:))
+        }
+
+        label("从其他应用打开", 24, 344, size: 14, bold: true)
+        label("外部文件夹的打开位置", 40, 394)
+        destination.addItems(withTitles: ExternalOpen.Destination.allCases.map(\.title))
+        destination.setAccessibilityLabel("外部文件夹的打开位置")
+        destination.target = self
+        destination.action = #selector(changeDestination)
+        reuse.target = self
+        reuse.action = #selector(changeReuse)
+        content.install(destination, reuse)
+        destination.place(279, 388, 269, 34)
+        reuse.place(38, 432, 475, 25)
+        note(footnote, 26, 491, 528, 49)
+        integration.changed = { [weak self] in self?.refresh() }
+        refresh()
+    }
+
+    required init?(coder: NSCoder) { fatalError("仅使用代码创建") }
+
+    func present() {
+        integration.refresh()
+        window?.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+    }
+
+    func refresh() {
+        let available = integration.installed
+        let options = integration.options
+        for control in [viewer, desktop, login] { control.isEnabled = available }
+        viewer.state = available && integration.viewer.enabled ? .on : .off
+        desktop.state = options.desktop ? .on : .off
+        access.isEnabled = available && options.desktop && !integration.accessibility
+        input.isEnabled = available && options.desktop && !integration.input
+        access.title = integration.accessibility ? "辅助功能已允许" : "允许辅助功能…"
+        input.title = integration.input ? "输入监控已允许" : "允许输入监控…"
+        retry.isEnabled = available && options.desktop
+        switch integration.desktopStatus {
+        case .off: desktopNote.stringValue = "需要辅助功能和输入监控权限。仅处理 Finder 的鼠标左键，不读取键盘输入。"
+        case .permission: desktopNote.stringValue = "等待授权。请分别允许下方两项权限，然后点“重新检查”。"
+        case .waiting: desktopNote.stringValue = "等待 Finder 启动。它重新运行后将自动连接。"
+        case .unavailable: desktopNote.stringValue = "无法连接 Finder，桌面仍按原方式打开。请检查权限或重新启动 Twinly。"
+        case .active: desktopNote.stringValue = "已连接 Finder。关闭窗口后仍可双击桌面文件夹，退出 Twinly 后停止接管。"
+        }
+        let status = integration.login
+        let pending = status == .requiresApproval
+        login.state = status == .enabled || pending ? .on : .off
+        loginSettings.isHidden = !pending
+        loginNote.stringValue = pending ? "需在系统设置中允许 Twinly 登录时启动。" : "由 macOS 管理登录项，随时可以关闭。"
+        destination.selectItem(at: ExternalOpen.Destination.allCases.firstIndex(of: options.destination) ?? 0)
+        reuse.state = options.reuse ? .on : .off
+        if !available {
+            footnote.stringValue = "请从已安装的 Twinly.app 启用系统集成。打开位置和标签页偏好仍可单独设置。"
+        } else if !integration.message.isEmpty {
+            footnote.stringValue = integration.message
+        } else {
+            footnote.stringValue = "复用时也会查找另一栏和其他窗口。固定页和筛选结果会保留。直接拖到地址栏时，以拖入的窗格为准。"
+        }
+    }
+
+    @objc private func toggleSetting(_ sender: NSSwitch) {
+        let enabled = sender.state == .on
+        if sender === viewer { integration.setViewer(enabled) }
+        else if sender === desktop { integration.setDesktop(enabled) }
+        else if sender === login { integration.setLogin(enabled) }
+    }
+
+    @objc private func authorize(_ sender: NSButton) {
+        if sender === loginSettings { SMAppService.openSystemSettingsLoginItems() }
+        else if sender === retry { integration.refresh() }
+        else { integration.requestAccess(accessibility: sender === access) }
+    }
+
+    @objc private func changeDestination() {
+        let choices = ExternalOpen.Destination.allCases
+        let index = destination.indexOfSelectedItem
+        if choices.indices.contains(index) { integration.options.destination = choices[index] }
+    }
+
+    @objc private func changeReuse() { integration.options.reuse = reuse.state == .on }
+}
+
+/// 窗口尺寸固定，分组背景与现有文件窗口使用同一套配色。分隔线不参与控件命中测试。
+private final class SettingsSurface: Surface {
+    override func draw(_ dirtyRect: NSRect) {
+        bounds.paint(.windowBackgroundColor)
+        for rect in [NSRect(x: 24, y: 54, width: 532, height: 270), NSRect(x: 24, y: 376, width: 532, height: 98)] {
+            rect.paint(Palette.line, radius: 12)
+            rect.insetBy(dx: 1, dy: 1).paint(.controlBackgroundColor, radius: 11)
+        }
+        for y: CGFloat in [122, 244] { NSRect(x: 40, y: y, width: 500, height: 1).paint(Palette.line) }
+    }
+}
