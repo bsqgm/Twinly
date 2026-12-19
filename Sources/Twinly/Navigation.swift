@@ -19,8 +19,8 @@ enum ViewMode: Int, CaseIterable, Codable {
 }
 
 enum Order: Int, CaseIterable, Codable {
-    case name, modified, size
-    var title: String { ["名称", "修改时间", "大小"][rawValue] }
+    case name, modified, size, original
+    var title: String { ["名称", "修改时间", "大小", "原始顺序"][rawValue] }
 }
 
 /// 每个标签有自己的导航栈。选中项按路径记录，避免排序或刷新后错误地选中同一行号的其他文件。
@@ -34,6 +34,10 @@ final class BrowserTab {
     var pinned = false
     var selection: Set<URL> = []
     var query = ""
+    var filter = SearchFilter()
+    var scope: CollectionScope?
+    var measureSizes = false
+    var title: String { scope?.title ?? Directory.title(location) }
     var scrollY: Double = 0
     var iconSize: Double = 140
 
@@ -65,6 +69,9 @@ final class BrowserTab {
         selection = location.deletingLastPathComponent().standardizedFileURL.path == next.path ? [location] : []
         location = next
         query = ""
+        scope = nil
+        filter = SearchFilter()
+        measureSizes = false
         scrollY = 0
     }
 
@@ -106,6 +113,9 @@ final class BrowserTab {
         clone.ascending = ascending
         clone.selection = selection
         clone.query = query
+        clone.filter = filter
+        clone.scope = scope
+        clone.measureSizes = measureSizes
         clone.scrollY = scrollY
         clone.iconSize = iconSize
         return clone
@@ -259,6 +269,20 @@ struct Favorites: Codable, Equatable {
         remove(url)
         let i = links.firstIndex { $0.url.path == before?.path && $0.group == group } ?? links.count
         links.insert(Link(url: url, group: group), at: i)
+    }
+
+    /// 只在当前分组内寻找相邻收藏。其他组在底层数组中的插入顺序不影响挪动结果。
+    func neighbor(of url: URL, delta: Int) -> Int? {
+        guard let index = links.firstIndex(where: { $0.url.path == url.path }) else { return nil }
+        let same = links.indices.filter { links[$0].group == links[index].group }
+        guard let slot = same.firstIndex(of: index), same.indices.contains(slot + delta) else { return nil }
+        return same[slot + delta]
+    }
+
+    mutating func shift(_ url: URL, by delta: Int) {
+        guard let index = links.firstIndex(where: { $0.url.path == url.path }),
+              let next = neighbor(of: url, delta: delta) else { return }
+        links.swapAt(index, next)
     }
 
     /// 应用内重命名或移动收藏目录的父级后，更新所有子目录快捷方式。

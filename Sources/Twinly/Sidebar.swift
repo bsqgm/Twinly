@@ -82,11 +82,13 @@ private final class FavoriteList: Surface, NSDraggingSource {
         var url: URL?
         var group: UUID?
         var rect: NSRect
+        var scope: CollectionScope?
         var acceptsPin: Bool {
             switch kind { case .pins, .group, .favorite, .empty: return true; default: return false }
         }
     }
     private var rows: [Row] = []
+    private var folded = Set<String>()
     private var dragStart: (URL, NSPoint)?
     private var highlighted: Int?
     private(set) var neededHeight: CGFloat = 0
@@ -102,32 +104,44 @@ private final class FavoriteList: Surface, NSDraggingSource {
         guard let host else { return }
         rows = []
         var y: CGFloat = 0
-        func append(_ kind: Kind, _ text: String, _ glyph: String? = nil, _ url: URL? = nil, _ group: UUID? = nil) {
+        func append(_ kind: Kind, _ text: String, _ glyph: String? = nil, _ url: URL? = nil, _ group: UUID? = nil, scope: CollectionScope? = nil) {
             if kind == .heading || kind == .pins { y += 8 }
             let height: CGFloat = kind == .heading || kind == .pins || kind == .group ? 27 : 33
             rows.append(Row(kind: kind, text: text, glyph: glyph, url: url, group: group,
-                            rect: NSRect(x: 0, y: y, width: 1, height: height)))
+                            rect: NSRect(x: 0, y: y, width: 1, height: height), scope: scope))
             y += height + 1
         }
         func links(_ group: UUID?) {
             let matches = host.favorites.links.filter { $0.group == group }
             for link in matches { append(.favorite, Directory.title(link.url), nil, link.url, group) }
-            if matches.isEmpty && (group != nil || host.favorites.groups.isEmpty) {
-                append(.empty, "拖入文件夹即可收藏", nil, nil, group)
+            if matches.isEmpty {
+                append(.empty, group == nil && !host.favorites.groups.isEmpty ? "拖到这里取消分组" : "拖入文件夹即可收藏", nil, nil, group)
             }
         }
         append(.heading, "常用位置")
-        for (name, icon, url) in Directory.shortcuts { append(.location, name, icon, url) }
+        if !folded.contains("常用位置") {
+            append(.location, "最近使用", "clock", scope: .recent)
+            for (name, icon, url) in Directory.shortcuts { append(.location, name, icon, url) }
+        }
         append(.pins, "收藏夹")
-        links(nil)
-        for group in host.favorites.groups {
-            append(.group, group.title, group.collapsed ? "chevron.right" : "chevron.down", nil, group.id)
-            if !group.collapsed { links(group.id) }
+        if !folded.contains("收藏夹") {
+            links(nil)
+            for group in host.favorites.groups {
+                append(.group, group.title, group.collapsed ? "chevron.right" : "chevron.down", nil, group.id)
+                if !group.collapsed { links(group.id) }
+            }
         }
         append(.heading, "位置")
-        append(.location, Directory.title(Directory.root), "internaldrive", Directory.root)
-        for volume in host.volumes where volume.path != "/" {
-            append(.location, Directory.title(volume), "externaldrive", volume)
+        if !folded.contains("位置") {
+            append(.location, Directory.title(Directory.root), "internaldrive", Directory.root)
+            for volume in host.volumes where volume.path != "/" {
+                append(.location, Directory.title(volume), "externaldrive", volume)
+            }
+            append(.location, "废纸篓", "trash", scope: .trash)
+        }
+        append(.heading, "标签")
+        if !folded.contains("标签") {
+            for color in Labels.order { append(.location, Labels.title(color), "circle.fill", scope: .color(color)) }
         }
         neededHeight = y + 10
         if let clip = enclosingScrollView?.contentSize {
@@ -153,17 +167,18 @@ private final class FavoriteList: Surface, NSDraggingSource {
     override func draw(_ dirtyRect: NSRect) {
         for (index, row) in rows.enumerated() where rect(row).intersects(dirtyRect) {
             let box = rect(row)
-            let chosen = row.url != nil && row.url?.path == host?.active.tab.location.path
+            let scope = host?.active.tab.scope
+            let chosen = scope != nil ? row.scope == scope : row.url != nil && row.url?.path == host?.active.tab.location.path
             if chosen { box.paint(Palette.selected, radius: 7) }
             if highlighted == index { box.paint(Palette.accent.withAlphaComponent(0.21), radius: 6) }
             let x = box.minX + (row.kind == .favorite && row.group != nil ? 20 : 9)
             switch row.kind {
             case .heading, .pins, .group:
                 let grouped = row.kind == .group
-                if grouped {
-                    (row.glyph == "chevron.right" ? "›" : "⌄").paint(NSRect(x: x - 3, y: box.minY, width: 14, height: box.height), color: .secondaryLabelColor)
-                }
-                row.text.paint(NSRect(x: x + (grouped ? 13 : 0), y: box.minY, width: box.width - 65, height: box.height),
+                let collapsed = grouped ? row.glyph == "chevron.right" : folded.contains(row.text)
+                let glyph = symbol(collapsed ? "chevron.right" : "chevron.down", size: 10)?.withSymbolConfiguration(.init(paletteColors: [.secondaryLabelColor]))
+                drawIcon(glyph, in: NSRect(x: x - 2, y: box.midY - 5, width: 10, height: 10))
+                row.text.paint(NSRect(x: x + 13, y: box.minY, width: box.width - 74, height: box.height),
                                font: .systemFont(ofSize: 11.5, weight: .semibold), color: .secondaryLabelColor)
                 if row.kind == .pins {
                     drawIcon(symbol("folder.badge.plus", size: 14)?.withSymbolConfiguration(.init(paletteColors: [.secondaryLabelColor])), in: NSRect(x: box.maxX - 49, y: box.midY - 8, width: 18, height: 16))
@@ -177,14 +192,19 @@ private final class FavoriteList: Surface, NSDraggingSource {
                 row.text.paint(box, font: .systemFont(ofSize: 11.5), color: .secondaryLabelColor, align: .center)
             case .location, .favorite:
                 let slot = NSRect(x: x, y: box.midY - 10, width: 20, height: 20)
-                if let glyph = row.glyph {
+                if case .color(let number) = row.scope {
+                    slot.insetBy(dx: 4, dy: 4).paint(Palette.tags[number], radius: 6)
+                } else if let glyph = row.glyph {
                     let config = NSImage.SymbolConfiguration(paletteColors: [Palette.accent])
                     let glyphImage = symbol(glyph, size: 16)?.withSymbolConfiguration(config)
                     drawIcon(glyphImage, in: slot.insetBy(dx: 1, dy: 1))
                 } else { drawIcon(NSWorkspace.shared.icon(for: .folder), in: slot) }
-                row.text.paint(NSRect(x: x + 28, y: box.minY, width: box.maxX - x - 33, height: box.height),
+                row.text.paint(NSRect(x: x + 28, y: box.minY, width: box.maxX - x - (row.kind == .favorite ? 53 : 33), height: box.height),
                                font: .systemFont(ofSize: 13.5, weight: chosen ? .semibold : .regular),
                                color: chosen ? Palette.accent : .labelColor)
+                if row.kind == .favorite {
+                    "•••".paint(NSRect(x: box.maxX - 25, y: box.minY, width: 23, height: box.height), font: .systemFont(ofSize: 10), color: .secondaryLabelColor)
+                }
             }
         }
     }
@@ -198,15 +218,28 @@ private final class FavoriteList: Surface, NSDraggingSource {
         let point = convert(event.locationInWindow, from: nil)
         let distance = rect(row).maxX - point.x
         switch row.kind {
-        case .pins:
-            if distance < 28 { host.saveFavorite(host.active.tab.location, group: nil) }
-            else { host.editGroup(nil) }
+        case .heading, .pins:
+            if row.kind == .pins && distance < 28 {
+                guard host.active.tab.scope == nil else { host.announce("请先打开要收藏的文件夹"); return }
+                folded.remove(row.text)
+                host.saveFavorite(host.active.tab.location, group: nil)
+            } else if row.kind == .pins && distance < 56 {
+                folded.remove(row.text)
+                host.editGroup(nil)
+            } else {
+                if !folded.insert(row.text).inserted { folded.remove(row.text) }
+                refresh()
+            }
         case .group:
             guard let id = row.group else { return }
             if distance < 29 { present(host.groupMenu(id), event: event) }
             else { host.favorites.toggleGroup(id); host.saveFavorites() }
         case .location, .favorite:
-            if let url = row.url { dragStart = (url, point) }
+            if let scope = row.scope { host.active.showCollection(scope) }
+            else if let url = row.url {
+                if row.kind == .favorite && distance < 29 { present(host.locationMenu(url), event: event) }
+                else { dragStart = (url, point) }
+            }
         default: break
         }
     }
@@ -225,7 +258,8 @@ private final class FavoriteList: Surface, NSDraggingSource {
 
     override func rightMouseDown(with event: NSEvent) {
         guard let host, let row = row(event) else { return }
-        if let url = row.url { present(host.locationMenu(url), event: event) }
+        if row.scope == .trash { present(host.trashMenu([]), event: event) }
+        else if let url = row.url { present(host.locationMenu(url), event: event) }
         else if let group = row.group { present(host.groupMenu(group), event: event) }
         else if row.kind == .pins || row.kind == .empty { host.editGroup(nil) }
     }
@@ -278,6 +312,7 @@ private final class FavoriteList: Surface, NSDraggingSource {
                 before = siblings.dropFirst(idx + 1).first?.url
             }
         }
+        folded.remove("收藏夹")
         for url in urls { host.favorites.place(url, group: row.group, before: before) }
         host.saveFavorites()
         return true

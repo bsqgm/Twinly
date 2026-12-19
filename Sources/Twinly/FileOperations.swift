@@ -9,7 +9,7 @@ struct FileIssue: LocalizedError {
 
 /// 用设备号和文件编号标识实际对象，不跟随末级符号链接。撤销前核对身份，
 /// 以免同一路径已被另一个文件占用时移动不相关的数据。
-struct Identity: Hashable {
+struct Identity: Hashable, Codable {
     let device: dev_t
     let node: ino_t
 
@@ -22,8 +22,8 @@ struct Identity: Hashable {
     }
 }
 
-struct Relocation {
-    let old: URL
+struct Relocation: Codable {
+    private(set) var old: URL
     let new: URL
     let identity: Identity?
     let trashed: Bool
@@ -34,12 +34,28 @@ struct Relocation {
         self.trashed = trashed
         self.identity = Identity(new)
     }
+
+    /// 选择其他还原目录时只改变目的地，沿用最初记录的身份，防止同名替换。
+    func restoredTo(_ folder: URL) -> Relocation {
+        var copy = self
+        copy.old = folder.appendingPathComponent(old.lastPathComponent, isDirectory: new.hasDirectoryPath)
+        return copy
+    }
 }
 
 struct JobResult {
     var produced: [URL] = []
     var moved: [Relocation] = []
     var failures: [String] = []
+    var completed = Set<String>()
+    var creations: [Creation] = []
+    var colors: [Recolor] = []
+
+    mutating func created(_ url: URL) {
+        produced.append(url)
+        if let receipt = Creation(url) { creations.append(receipt) }
+        else { failures.append("已创建「" + url.lastPathComponent + "」，但无法安全记录撤销所需的信息。") }
+    }
 }
 
 enum FileJob {
@@ -48,6 +64,10 @@ enum FileJob {
     case transfer([URL], to: URL, move: Bool)
     case trash([URL])
     case undo([Relocation])
+    case restore([Relocation])
+    case undoCreation([Creation])
+    case color([URL], Int)
+    case restoreColors([Recolor])
 
     var action: String {
         switch self {
@@ -55,7 +75,9 @@ enum FileJob {
         case .rename: return "重命名"
         case .transfer(_, _, let move): return move ? "移动" : "复制"
         case .trash: return "移到废纸篓"
-        case .undo: return "撤销"
+        case .undo, .undoCreation, .restoreColors: return "撤销"
+        case .restore: return "还原"
+        case .color(_, let value): return value == 0 ? "移除颜色标签" : "设置颜色标签"
         }
     }
 
@@ -93,13 +115,18 @@ enum FileJob {
             try requireFree(dest)
             return dest
         }
-        // 同目录复制或目标已有同名项目时，按 Finder 习惯为副本生成独立名称。
+        return try unoccupied(name, under: parent, directory: from.hasDirectoryPath)
+    }
+
+    // 同目录复制或目标已有同名项目时，按 Finder 习惯为副本生成独立名称。
+    private static func unoccupied(_ name: String, under parent: URL, directory: Bool) throws -> URL {
+        let dest = parent.appendingPathComponent(name, isDirectory: directory)
         if Identity(dest) == nil { return dest }
-        let ext = from.hasDirectoryPath ? "" : (name as NSString).pathExtension
+        let ext = directory ? "" : (name as NSString).pathExtension
         let base = ext.isEmpty ? name : (name as NSString).deletingPathExtension
         for n in 1...9999 {
             let suffix = n == 1 ? " 副本" : " 副本 \(n)"
-            let candidate = parent.appendingPathComponent(base + suffix + (ext.isEmpty ? "" : "." + ext), isDirectory: from.hasDirectoryPath)
+            let candidate = parent.appendingPathComponent(base + suffix + (ext.isEmpty ? "" : "." + ext), isDirectory: directory)
             if Identity(candidate) == nil { return candidate }
         }
         throw FileIssue("无法生成可用的副本名称。")
@@ -117,11 +144,14 @@ enum FileJob {
     }
 
     /// 每个项目单独处理错误。部分成功时返回真实完成清单，不清理用户文件或静默覆盖。
-    func run() -> JobResult {
+    func run(bin: RecycleBin = .system) -> JobResult {
         let fm = FileManager.default
         var result = JobResult()
         func attempt(_ item: URL, _ work: () throws -> Void) {
-            do { try work() }
+            do {
+                try work()
+                result.completed.insert(item.standardizedFileURL.path)
+            }
             catch { result.failures.append("\(item.lastPathComponent)　\(error.localizedDescription)") }
         }
         switch self {
@@ -130,7 +160,7 @@ enum FileJob {
                 let url = try Self.child(name, under: parent, directory: true)
                 try Self.requireFree(url)
                 try fm.createDirectory(at: url, withIntermediateDirectories: false)
-                result.produced.append(url)
+                result.created(url)
             }
         case .rename(let old, let name):
             attempt(old) {
@@ -148,19 +178,60 @@ enum FileJob {
                     if moving {
                         try fm.moveItem(at: source, to: dest)
                         result.moved.append(Relocation(source, dest))
+                        result.produced.append(dest)
                     } else {
                         try fm.copyItem(at: source, to: dest)
+                        result.created(dest)
                     }
-                    result.produced.append(dest)
                 }
             }
         case .trash(let urls):
             for url in Self.distinct(urls) {
                 attempt(url) {
                     guard url.path != "/" else { throw FileIssue("不支持操作磁盘根目录。") }
-                    var output: NSURL?
-                    try fm.trashItem(at: url, resultingItemURL: &output)
-                    if let output { result.moved.append(Relocation(url, output as URL, trashed: true)) }
+                    let output = try bin.put(url)
+                    result.moved.append(Relocation(url, output, trashed: true))
+                }
+            }
+        case .color(let urls, let value):
+            var touched = Set<String>()
+            for item in urls where item.isFileURL && touched.insert(item.path).inserted {
+                attempt(item) {
+                    guard let id = Identity(item) else { throw FileIssue("项目已经不存在。") }
+                    let before = try ColorState.read(item)
+                    if before.color == value { return }
+                    let after = try ColorState.write(value, to: item)
+                    if before != after {
+                        result.colors.append(Recolor(url: item, identity: id, before: before, after: after))
+                    }
+                    guard after.color == value else { throw FileIssue("磁盘没有保存这个颜色，请检查写入权限。") }
+                }
+            }
+        case .restoreColors(let changes):
+            for change in changes { attempt(change.url) { try change.restore() } }
+        case .undoCreation(let items):
+            for receipt in items.reversed() {
+                attempt(receipt.url) {
+                    guard receipt.url.path != "/", receipt.matches() else {
+                        throw FileIssue("副本已变更、移走或被替换，已保留现状。")
+                    }
+                    let output = try bin.put(receipt.url)
+                    result.moved.append(Relocation(receipt.url, output, trashed: true))
+                }
+            }
+        case .restore(let moves):
+            for move in moves {
+                attempt(move.new) {
+                    guard move.trashed, let identity = move.identity, Identity(move.new) == identity else {
+                        throw FileIssue("废纸篓中原项目已移走或被替换。")
+                    }
+                    let parent = move.old.deletingLastPathComponent()
+                    try Self.ensureSafeTarget(move.new, parent)
+                    // 手动还原时，名字若已被占用就生成保留原扩展名的新名称。
+                    let dest = try Self.unoccupied(move.old.lastPathComponent, under: parent, directory: move.new.hasDirectoryPath)
+                    try fm.moveItem(at: move.new, to: dest)
+                    result.moved.append(Relocation(move.new, dest))
+                    result.created(dest)
                 }
             }
         case .undo(let moves):

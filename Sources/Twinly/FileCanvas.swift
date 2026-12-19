@@ -81,8 +81,15 @@ final class FileCanvas: Surface, NSDraggingSource {
         let start = iconRect.maxX + 9
         let badges = column || board.width < 310
         let nameEnd = badges ? frame.maxX - 17 : floor(board.width * 0.56) - 9
-        entry.name.paint(NSRect(x: start, y: frame.minY, width: nameEnd - start - 9, height: frame.height),
+        let showPath = board.pane?.combinedResults == true && !board.ancestor && !board.compact && board.mode != .columns
+        let titleHeight = showPath ? frame.height - 14 : frame.height
+        entry.name.paint(NSRect(x: start, y: frame.minY, width: nameEnd - start - 9, height: titleHeight),
                          font: .systemFont(ofSize: column ? 12.5 : 13.5))
+        if showPath {
+            let parent = Directory.parentTitle(entry.url, inside: board.pane?.tab.scope == nil ? board.location : nil)
+            parent.paint(NSRect(x: start, y: frame.maxY - 16, width: nameEnd - start - 9, height: 15),
+                         font: .systemFont(ofSize: 10.5), color: .secondaryLabelColor)
+        }
         paintTag(entry, x: nameEnd, y: frame.midY)
         if badges {
             if column && entry.folder {
@@ -136,6 +143,7 @@ final class FileCanvas: Surface, NSDraggingSource {
         if let delayedSelection { board.select(delayedSelection) }
         guard board.mode == .columns, board.selected.count == 1, let entry = board.selectedItem,
               event.modifierFlags.intersection([.shift, .command]).isEmpty else { return }
+        if pane.inTrash { return }
         if entry.folder { pane.go(entry.url) }
         else if board.ancestor { pane.go(board.location, selecting: entry.url) }
     }
@@ -153,7 +161,7 @@ final class FileCanvas: Surface, NSDraggingSource {
     }
 
     override func otherMouseDown(with event: NSEvent) {
-        if event.buttonNumber == 2, let board,
+        if event.buttonNumber == 2, let board, board.pane?.inTrash != true,
            let i = board.index(convert(event.locationInWindow, from: nil)), board.items[i].folder {
             board.pane?.addTab(board.items[i].url)
         } else { super.otherMouseDown(with: event) }
@@ -161,7 +169,7 @@ final class FileCanvas: Surface, NSDraggingSource {
 
     // 对 Finder 和其他应用只提供文件 URL。Twinly 内部拖放默认复制，按 Shift 明确移动。
     override func mouseDragged(with event: NSEvent) {
-        guard let board, let origin = dragOrigin else { return }
+        guard let board, board.pane?.inTrash != true, let origin = dragOrigin else { return }
         let p = convert(event.locationInWindow, from: nil)
         guard hypot(p.x - origin.x, p.y - origin.y) > 4 else { return }
         dragOrigin = nil
@@ -204,7 +212,7 @@ final class FileCanvas: Surface, NSDraggingSource {
     }
 
     override func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation {
-        guard let board, !draggedURLs.isEmpty else { return [] }
+        guard let board, board.pane?.canWriteHere == true, !draggedURLs.isEmpty else { return [] }
         let index = target(sender)
         board.dropIndex = index
         let next = index.map { board.items[$0].url }
@@ -241,10 +249,10 @@ final class FileCanvas: Surface, NSDraggingSource {
         if let board { board.pane?.cancelSpring(on: board) }
     }
 
-    override func prepareForDragOperation(_ sender: NSDraggingInfo) -> Bool { !dragOperation(sender).isEmpty }
+    override func prepareForDragOperation(_ sender: NSDraggingInfo) -> Bool { board?.pane?.canWriteHere == true && !dragOperation(sender).isEmpty }
 
     override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
-        guard let board, let pane = board.pane, !draggedURLs.isEmpty else { return false }
+        guard let board, let pane = board.pane, pane.canWriteHere, !draggedURLs.isEmpty else { return false }
         let dest = target(sender).map { board.items[$0].url } ?? board.location
         let urls = draggedURLs
         let moving = dragOperation(sender) == .move

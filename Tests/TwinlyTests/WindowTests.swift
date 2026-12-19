@@ -32,6 +32,10 @@ final class WindowTests: XCTestCase {
             try Data(repeating: 0, count: (index + 1) * 19780).write(to: file)
             try fm.setAttributes([.modificationDate: Date(timeIntervalSinceNow: -pow(3.0, Double(index)) * 600)], ofItemAtPath: file.path)
         }
+        let nested = left.appendingPathComponent("交付文件", isDirectory: true)
+        for (i, name) in ["设计规范.pdf", "交付清单.pdf", "README.md"].enumerated() {
+            try Data(repeating: 7, count: (i + 1) * 5300).write(to: nested.appendingPathComponent(name))
+        }
         let project = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         // 仅在测试进程中读取已归档的照片数据，应用本体不依赖 HTML，也不会执行其中的脚本。
         let proto = try String(contentsOf: project.appendingPathComponent("Prototype/Luma.html"), encoding: .utf8)
@@ -72,6 +76,34 @@ final class WindowTests: XCTestCase {
         try draw(host.root)
         try await Task.sleep(nanoseconds: 650_000_000)
         try draw(host.root, name: "Twinly-Light")
+        XCTAssertNotNil(host.left.availableBytes)
+        XCTAssertNotNil(host.locationMenu(left).item(withTitle: "上移"))
+        XCTAssertNotNil(host.itemMenu(host.left.board.selectedURLs, in: left).item(withTitle: "设置标签")?.submenu)
+        let preview = FilterSheet(pane: host.left)
+        preview.panel.appearance = NSAppearance(named: .aqua)
+        preview.ext.stringValue = "pdf, md, png"
+        preview.deep.state = .on
+        preview.changed()
+        try await waitFor { preview.matches.count == 6 && preview.apply.isEnabled }
+        XCTAssertEqual(host.left.board.items.count, 15)
+        try draw(preview.content, name: "Twinly-Filter")
+        preview.accept()
+        try await waitFor { !host.left.reading && host.left.board.items.count == 6 }
+        let matches = host.left.board.items.indices.filter { host.left.board.items[$0].name == "设计规范.pdf" }
+        XCTAssertEqual(matches.count, 2)
+        let child = try XCTUnwrap(matches.first { host.left.board.items[$0].url.deletingLastPathComponent().lastPathComponent == "交付文件" })
+        host.left.board.select(child)
+        host.left.reload()
+        try await waitFor { !host.left.reading }
+        XCTAssertEqual(host.left.board.selectedURLs.count, 1)
+        XCTAssertEqual(host.left.board.selectedItem?.url.deletingLastPathComponent().lastPathComponent, "交付文件")
+        host.left.clearSearch()
+        try await waitFor { !host.left.reading && host.left.board.items.count == 15 }
+        host.left.toggleMeasurement()
+        try await waitFor { !host.left.reading }
+        XCTAssertEqual(host.left.board.items.first { $0.name == "交付文件" }?.bytes, 31800)
+        host.left.locate("规范")
+        host.left.stopFinding()
         host.left.changeMode(.columns)
         try await waitFor { host.left.parents.last?.items.contains(where: { $0.name == "设计项目" }) == true }
         XCTAssertEqual(host.left.parents.last?.selectedItem?.name, "设计项目")
@@ -154,6 +186,72 @@ final class WindowTests: XCTestCase {
         XCTAssertGreaterThan(host.right.board.bounds.width, 225)
     }
 
+    /// 从真实窗口提交任务，再检查异步刷新、独立的聚合列表和撤销记录。隔离模式禁止查询
+    /// 个人 Spotlight 和使用系统废纸篓，测试中的暂存目录只保存本次创建的临时文件。
+    @MainActor
+    func testCollectionsAndUndoInNativeWindow() async throws {
+        _ = NSApplication.shared
+        let fm = FileManager.default
+        let id = "TwinlySelections-" + UUID().uuidString
+        let temp = fm.temporaryDirectory.appendingPathComponent(id, isDirectory: true)
+        let suite = try XCTUnwrap(UserDefaults(suiteName: id))
+        let root = temp.appendingPathComponent("文件", isDirectory: true)
+        let recycling = temp.appendingPathComponent("回收", isDirectory: true)
+        try fm.createDirectory(at: root, withIntermediateDirectories: true)
+        try fm.createDirectory(at: recycling, withIntermediateDirectories: true)
+        defer {
+            suite.removePersistentDomain(forName: id)
+            try? fm.removeItem(at: temp)
+        }
+        let a = root.appendingPathComponent("第一个.txt"), b = root.appendingPathComponent("第二个.txt")
+        try Data(repeating: 3, count: 900).write(to: a)
+        try Data(repeating: 5, count: 300).write(to: b)
+        let host = TwinlyWindow(leftURL: root, rightURL: root, preferences: suite, isolated: true)
+        defer { host.window?.close() }
+        host.recycleBin = RecycleBin { url in
+            let out = recycling.appendingPathComponent(url.lastPathComponent)
+            try fm.moveItem(at: url, to: out)
+            return out
+        }
+        let pane = host.left
+        host.start()
+        try await waitFor { !pane.reading && pane.board.items.count == 2 }
+        pane.board.selectAll()
+        XCTAssertEqual(pane.board.selectedSize, ByteCountFormatter.string(fromByteCount: 1200, countStyle: .file))
+        host.recentFiles.record(a)
+        pane.showCollection(.recent)
+        try await waitFor { !pane.reading && pane.board.items.count == 1 }
+        XCTAssertFalse(pane.canWriteHere)
+        XCTAssertEqual(pane.board.items.first?.name, "第一个.txt")
+        host.run(.color([a], 4))
+        try await waitFor { !host.running && !pane.reading }
+        pane.showCollection(.color(4))
+        try await waitFor { !pane.reading }
+        XCTAssertEqual(pane.board.items.map(\.name), ["第一个.txt"])
+        host.undoMove()
+        try await waitFor { !host.running && !pane.reading }
+        XCTAssertEqual(pane.board.items.count, 0)
+        pane.back()
+        try await waitFor { !pane.reading && pane.board.items.count == 2 }
+        host.run(.trash([a]))
+        try await waitFor { !host.running && !pane.reading && pane.board.items.count == 1 }
+        XCTAssertNotNil(suite.data(forKey: "trashIndex"))
+        pane.showCollection(.trash)
+        try await waitFor { !pane.reading && pane.board.items.count == 1 }
+        pane.board.select(0)
+        XCTAssertEqual(pane.board.selectedItem?.name, a.lastPathComponent)
+        XCTAssertNotNil(host.trashMenu(pane.board.selectedURLs).item(withTitle: "还原到原位置"))
+        host.restoreSelected()
+        try await waitFor { !host.running && !pane.reading && pane.board.items.isEmpty }
+        XCTAssertNil(suite.data(forKey: "trashIndex"))
+        XCTAssertEqual(try Data(contentsOf: a).count, 900)
+        XCTAssertEqual(host.undoSteps.latest?.title, "还原")
+        host.undoMove()
+        try await waitFor { !host.running && !pane.reading && pane.board.items.count == 1 }
+        XCTAssertNil(Identity(a))
+        XCTAssertNotNil(Identity(b))
+    }
+
     @MainActor
     private func waitFor(_ condition: @MainActor () -> Bool) async throws {
         for _ in 0..<160 {
@@ -168,7 +266,10 @@ final class WindowTests: XCTestCase {
         view.layoutSubtreeIfNeeded()
         let bitmap = try XCTUnwrap(view.bitmapImageRepForCachingDisplay(in: view.bounds))
         view.cacheDisplay(in: view.bounds, to: bitmap)
-        XCTAssertGreaterThan(bitmap.pixelsWide, 800)
+        if name == "Twinly-Filter" {
+            XCTAssertGreaterThanOrEqual(bitmap.pixelsWide, 660)
+            XCTAssertGreaterThanOrEqual(bitmap.pixelsHigh, 508)
+        } else { XCTAssertGreaterThan(bitmap.pixelsWide, 800) }
         guard let name, let path = ProcessInfo.processInfo.environment["TWINLY_PREVIEWS"] else { return }
         let dir = URL(fileURLWithPath: path, isDirectory: true)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)

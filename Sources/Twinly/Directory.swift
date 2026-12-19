@@ -7,8 +7,13 @@ struct Entry: Equatable {
     let folder: Bool
     let symbolic: Bool
     let modified: Date?
-    let bytes: Int64?
+    var bytes: Int64?
     let tag: Int
+    var contentCount: Int?
+    var tagNames: [String] = []
+    var created: Date?
+    var localizedType: String?
+    var writable: Bool?
 
     /// “文件年龄”统一使用修改时间，不把创建日期或访问时间混进来。
     func age(now: Date = Date()) -> (text: String, band: Int) {
@@ -62,12 +67,32 @@ enum Directory {
         return result.reversed()
     }
 
+    private static let keys: Set<URLResourceKey> = [
+        .isDirectoryKey, .isPackageKey, .isSymbolicLinkKey, .tagNamesKey,
+        .contentModificationDateKey, .fileSizeKey, .labelNumberKey,
+        .creationDateKey, .localizedTypeDescriptionKey, .isWritableKey
+    ]
+
+    /// 最近文件、标签和废纸篓与普通目录使用同一套元数据解析。无法读取时不把它当作可编辑的目录。
+    static func entry(_ url: URL, parent: URL? = nil) -> Entry? {
+        guard let values = try? url.resourceValues(forKeys: keys) else { return nil }
+        let link = values.isSymbolicLink == true
+        var folder = values.isDirectory == true && values.isPackage != true
+        if link {
+            let target = try? url.resolvingSymlinksInPath().resourceValues(forKeys: [.isDirectoryKey, .isPackageKey])
+            folder = target?.isDirectory == true && target?.isPackage != true
+        }
+        let base = parent ?? url.deletingLastPathComponent().standardizedFileURL
+        let clean = base.appendingPathComponent(url.lastPathComponent, isDirectory: folder)
+        return Entry(url: clean, name: clean.lastPathComponent, folder: folder,
+                     symbolic: link, modified: values.contentModificationDate,
+                     bytes: folder ? nil : values.fileSize.map { Int64($0) },
+                     tag: values.labelNumber ?? 0, tagNames: values.tagNames ?? [],
+                     created: values.creationDate, localizedType: values.localizedTypeDescription, writable: values.isWritable)
+    }
+
     /// 只读取当前层。预取展示字段，避免在主线程的绘制、滚动、排序期间重复查询磁盘。
     static func read(_ directory: URL, hidden: Bool, cancelled: () -> Bool = { false }) throws -> [Entry] {
-        let keys: Set<URLResourceKey> = [
-            .isDirectoryKey, .isPackageKey, .isSymbolicLinkKey,
-            .contentModificationDateKey, .fileSizeKey, .labelNumberKey
-        ]
         // 枚举器可能返回 /private/var/... 等解析后的别名。保留导航时使用的父路径，
         // 以免返回上级、切到分栏时，同一个目录在选择集合与枚举结果中变成两个路径。
         let parent = directory.standardizedFileURL
@@ -78,25 +103,20 @@ enum Directory {
         result.reserveCapacity(urls.count)
         for url in urls {
             if cancelled() { throw CancellationError() }
-            let values = try? url.resourceValues(forKeys: keys)
-            let link = values?.isSymbolicLink == true
-            var folder = values?.isDirectory == true && values?.isPackage != true
-            // 链接只用于判断是否能进入，复制、移动、重命名时仍传递原始链接路径。
-            if link {
-                let target = try? url.resolvingSymlinksInPath().resourceValues(forKeys: [.isDirectoryKey, .isPackageKey])
-                folder = target?.isDirectory == true && target?.isPackage != true
+            if let row = entry(url, parent: parent) { result.append(row) }
+            else {
+                // 目录仍包含此项但属性不可读时保留占位。统计会标注未知，避免消失或显示虚假的大小。
+                let fallback = parent.appendingPathComponent(url.lastPathComponent, isDirectory: url.hasDirectoryPath)
+                result.append(Entry(url: fallback, name: url.lastPathComponent, folder: false,
+                                    symbolic: false, modified: nil, bytes: nil, tag: 0))
             }
-            let clean = parent.appendingPathComponent(url.lastPathComponent, isDirectory: folder)
-            result.append(Entry(url: clean, name: clean.lastPathComponent, folder: folder,
-                                symbolic: link, modified: values?.contentModificationDate,
-                                bytes: folder ? nil : values?.fileSize.map { Int64($0) },
-                                tag: values?.labelNumber ?? 0))
         }
         return result
     }
 
     static func sorted(_ rows: [Entry], order: Order, ascending: Bool) -> [Entry] {
-        rows.sorted { a, b in
+        if order == .original { return ascending ? rows : Array(rows.reversed()) }
+        return rows.sorted { a, b in
             if a.folder != b.folder { return a.folder }
             if order == .modified && a.modified != b.modified {
                 let l = a.modified ?? .distantPast, r = b.modified ?? .distantPast

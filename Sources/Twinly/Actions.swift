@@ -2,41 +2,25 @@ import AppKit
 
 extension TwinlyWindow {
     /// 同时只提交一个文件操作，避免用户连续点击、两次修改同一目标。读取始终可以继续。
-    func run(_ job: FileJob, completion: ((JobResult) -> Void)? = nil) {
+    func run(_ job: FileJob, undoing: Bool = false, completion: ((JobResult) -> Void)? = nil) {
         guard !running else { announce("请等当前文件操作完成"); return }
         running = true
         root.bar.updateSelection()
         announce("正在\(job.action)…")
+        let bin = recycleBin
         let requestingPane = active
         let requestingTab = active.tab
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
-            let result = job.run()
+            let result = job.run(bin: bin)
             DispatchQueue.main.async {
                 guard let self else { return }
                 self.running = false
-                if case .undo = job {
-                    // 只消耗已成功还原的记录。若原路径暂时被占用，腾出后仍可重试。
-                    let restored = Set(result.moved.map { $0.old.path })
-                    self.lastMoves.removeAll { restored.contains($0.new.path) }
-                } else if !result.moved.isEmpty || !result.produced.isEmpty {
-                    self.lastMoves = result.moved
-                }
-                let changes = result.moved.filter { !$0.trashed }
-                // 只在应用内成功移动目录后更新导航。绝不能把快捷方式改为指向废纸篓。
-                for move in changes where move.old.hasDirectoryPath {
-                    self.favorites.relocate(from: move.old, to: move.new)
-                    self.visits.relocate(from: move.old, to: move.new)
-                    self.left.book.relocate(from: move.old, to: move.new)
-                    self.right.book.relocate(from: move.old, to: move.new)
-                }
-                if changes.contains(where: { $0.old.hasDirectoryPath }) {
-                    self.saveFavorites()
-                    self.savePins()
-                }
+                self.undoSteps.finish(job, result: result, undoing: undoing)
+                self.trackChanges(job, result)
                 for pane in [self.left, self.right] {
-                    let shouldSelect = pane === requestingPane && pane.tab === requestingTab
-                    let first = result.produced.first { $0.deletingLastPathComponent().path == pane.tab.location.path }
-                    pane.reload(selecting: shouldSelect ? first : nil)
+                    let shouldSelect = pane === requestingPane && pane.tab === requestingTab && !pane.combinedResults
+                    let first = result.produced.first { $0.deletingLastPathComponent().standardizedFileURL.path == pane.tab.location.path }
+                    pane.refreshAfterJob(selecting: shouldSelect ? first : nil)
                 }
                 self.updateChrome()
                 if result.failures.isEmpty {
@@ -72,17 +56,20 @@ extension TwinlyWindow {
     }
 
     func newFolder(in parent: URL? = nil) {
+        guard active.canWriteHere else { announce("请先打开一个可写入的目录"); return }
         let dest = parent ?? active.tab.location
         prompt("新建文件夹", initial: "未命名文件夹") { [weak self] name in self?.run(.folder(dest, name)) }
     }
 
     func rename(_ file: URL) {
+        guard !active.inTrash else { announce("请先还原项目"); return }
         prompt("重命名", initial: file.lastPathComponent, omitExtension: !file.hasDirectoryPath) { [weak self] name in
             if name != file.lastPathComponent { self?.run(.rename(file, name)) }
         }
     }
 
     func trashSelected(_ items: [URL]? = nil) {
+        guard !active.inTrash else { announce("请在 Finder 中管理废纸篓"); return }
         let items = items ?? active.board.selectedURLs
         guard let window, !items.isEmpty, !running else { return }
         let alert = NSAlert()
@@ -96,13 +83,28 @@ extension TwinlyWindow {
     }
 
     func undoMove() {
-        if !lastMoves.isEmpty { run(.undo(lastMoves)) }
-        else { announce("可撤销上一次移动、改名或移到废纸篓操作") }
+        guard !running, let step = undoSteps.latest else { announce("暂无可以撤销的操作"); return }
+        if case .undoCreation(let items) = step.job, !isolated {
+            // 撤销创建不会永久删除。确认框列出对象，特别提醒目录里的新增内容会和目录一起移动。
+            guard let window, window.attachedSheet == nil else { return }
+            let alert = NSAlert()
+            alert.messageText = "撤销\(step.title)，把 \(items.count) 项移到废纸篓？"
+            let list = items.prefix(4).map { $0.url.lastPathComponent }.joined(separator: "、")
+            alert.informativeText = list + "\n文件夹中的内容会一同移入废纸篓。已更改的顶层项目会跳过。"
+            alert.addButton(withTitle: "移到废纸篓")
+            alert.addButton(withTitle: "取消")
+            alert.beginSheetModal(for: window) { [weak self] response in
+                if response == .alertFirstButtonReturn { self?.run(step.job, undoing: true) }
+            }
+        } else { run(step.job, undoing: true) }
     }
 
     func copyPaths(_ urls: [URL]? = nil, namesOnly: Bool = false) {
         var list = urls ?? active.board.selectedURLs
-        if list.isEmpty { list = [active.tab.location] }
+        if list.isEmpty {
+            guard active.tab.scope == nil else { announce("请先选择要复制的项目"); return }
+            list = [active.tab.location]
+        }
         guard Clipboard.text(list.map { namesOnly ? $0.lastPathComponent : $0.path }, into: pasteboard) else {
             announce("无法写入剪贴板")
             return
@@ -112,6 +114,7 @@ extension TwinlyWindow {
     }
 
     func copySelection(_ items: [URL]? = nil, cut: Bool) {
+        if cut && active.inTrash { announce("请使用还原操作"); return }
         let urls = items ?? active.board.selectedURLs
         guard !urls.isEmpty else { return }
         let paste = pasteboard
@@ -123,6 +126,7 @@ extension TwinlyWindow {
     }
 
     func paste(into target: URL? = nil, move: Bool = false) {
+        guard active.canWriteHere else { announce("请先打开要粘贴到的文件夹"); return }
         let board = pasteboard
         let urls = Clipboard.urls(board)
         guard !urls.isEmpty else { announce("剪贴板里没有文件"); return }
@@ -200,6 +204,14 @@ extension TwinlyWindow {
         groups.divider()
         groups.add("新建分组…", icon: "folder.badge.plus") { [weak self] in self?.editGroup(nil, thenPin: url) }
         menu.add(pinned ? "移至分组" : "收藏到分组", icon: "folder") {}.submenu = groups
+        if pinned {
+            for (title, icon, offset) in [("上移", "arrow.up", -1), ("下移", "arrow.down", 1)] {
+                menu.add(title, icon: icon, enabled: favorites.neighbor(of: url, delta: offset) != nil) { [weak self] in
+                    self?.favorites.shift(url, by: offset)
+                    self?.saveFavorites()
+                }
+            }
+        }
     }
 
     func locationMenu(_ url: URL) -> NSMenu {
@@ -213,11 +225,17 @@ extension TwinlyWindow {
     }
 
     func itemMenu(_ files: [URL], in parent: URL) -> NSMenu {
+        if active.inTrash { return trashMenu(files) }
         let menu = NSMenu()
+        if files.count == 1, let file = files.first, active.combinedResults {
+            menu.add("打开所在文件夹", icon: "folder") { [weak self] in
+                self?.active.go(file.deletingLastPathComponent(), selecting: file)
+            }
+        }
         if files.count == 1, let first = files.first {
             menu.add("打开", icon: "arrow.up.right.square") { [weak self] in
                 if first.hasDirectoryPath { self?.active.go(first) }
-                else { NSWorkspace.shared.open(first) }
+                else if NSWorkspace.shared.open(first) { self?.recentFiles.record(first) }
             }
             if first.hasDirectoryPath { locationActions(menu, url: first) }
             else { menu.add("快速查看", icon: "eye") { [weak self] in self?.quickLook() } }
@@ -225,18 +243,20 @@ extension TwinlyWindow {
             menu.divider()
         }
         if !files.isEmpty {
+            menu.add("设置标签", icon: "tag") {}.submenu = labelMenu(files)
             menu.add("复制完整路径", icon: "link") { [weak self] in self?.copyPaths(files) }
             menu.add("复制名称") { [weak self] in self?.copyPaths(files, namesOnly: true) }
             menu.add("复制", icon: "doc.on.doc") { [weak self] in self?.copySelection(files, cut: false) }
             menu.add("剪切", icon: "scissors") { [weak self] in self?.copySelection(files, cut: true) }
         } else {
-            menu.add("新建文件夹…", icon: "folder.badge.plus") { [weak self] in self?.newFolder(in: parent) }
-            menu.add("复制当前目录路径", icon: "link") { [weak self] in self?.copyPaths([parent]) }
+            menu.add("新建文件夹…", icon: "folder.badge.plus", enabled: active.canWriteHere) { [weak self] in self?.newFolder(in: parent) }
+            menu.add("筛选与子目录搜索…", icon: "line.3.horizontal.decrease.circle") { [weak self] in self?.showFilters() }
+            menu.add("复制当前目录路径", icon: "link", enabled: active.tab.scope == nil) { [weak self] in self?.copyPaths([parent]) }
         }
-        menu.add("粘贴", icon: "doc.on.clipboard", enabled: pasteboard.canReadObject(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true])) { [weak self] in
+        menu.add("粘贴", icon: "doc.on.clipboard", enabled: active.canWriteHere && pasteboard.canReadObject(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true])) { [weak self] in
             self?.paste(into: parent)
         }
-        if dual && !files.isEmpty {
+        if dual && !files.isEmpty && other.canWriteHere {
             let target = other.tab.location
             menu.divider()
             menu.add("复制到另一栏", icon: "rectangle.on.rectangle") { [weak self] in self?.run(.transfer(files, to: target, move: false)) }
@@ -266,7 +286,18 @@ extension TwinlyWindow {
         let menu = NSMenu()
         menu.add("交换左右窗格", icon: "arrow.left.arrow.right", enabled: dual) { [weak self] in self?.swapSides() }
         menu.add("恢复关闭的标签页", enabled: active.book.lastClosed != nil) { [weak self] in self?.active.reopen() }
-        menu.add("撤销上一次移动或改名", enabled: !lastMoves.isEmpty) { [weak self] in self?.undoMove() }
+        addHistoryItems(to: menu)
+        menu.divider()
+        menu.add("筛选与子目录搜索…", icon: "line.3.horizontal.decrease.circle") { [weak self] in self?.showFilters() }
+        if active.tab.filter.enabled { menu.add("清除筛选") { [weak self] in self?.active.applyFilter(SearchFilter()) } }
+        menu.add("统计此目录下的文件夹大小", enabled: active.tab.scope == nil, checked: active.tab.measureSizes) { [weak self] in self?.active.toggleMeasurement() }
+        menu.add("最近使用的文件", icon: "clock") { [weak self] in self?.active.showCollection(.recent) }
+        menu.add("查看废纸篓", icon: "trash") { [weak self] in self?.active.showCollection(.trash) }
+        if active.inTrash {
+            menu.add("还原到原位置", enabled: !active.board.selected.isEmpty) { [weak self] in self?.restoreSelected() }
+            menu.add("还原到…", enabled: !active.board.selected.isEmpty) { [weak self] in self?.chooseRestoreFolder() }
+            menu.add("在 Finder 打开废纸篓") { [weak self] in self?.openTrashInFinder() }
+        }
         menu.divider()
         menu.add("显示隐藏文件", checked: hiddenFiles) { [weak self] in self?.toggleHidden() }
         menu.add("按修改时间着色", checked: ageColors) { [weak self] in

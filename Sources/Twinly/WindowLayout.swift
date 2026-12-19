@@ -11,6 +11,8 @@ final class TopBar: Surface, NSSearchFieldDelegate {
     private let create = ToolButton("folder.badge.plus", "新建文件夹")
     private let copy = ToolButton("doc.on.doc", "复制所选项目")
     private let trash = ToolButton("trash", "移到废纸篓")
+    private let tag = ToolButton("tag", "设置或移除颜色标签")
+    private let filterButton = ToolButton("line.3.horizontal.decrease.circle", "筛选与子目录搜索 · ⇧⌘F")
     private let preview = ToolButton("eye", "快速查看 · 空格")
     private let more = ToolButton("ellipsis", "更多操作")
     private let dual = ToolButton("rectangle.split.2x1", "单栏或双栏")
@@ -22,7 +24,7 @@ final class TopBar: Surface, NSSearchFieldDelegate {
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
-        install(sidebar, back, forward, up, history, create, copy, trash, preview, more, dual, info, search)
+        install(sidebar, back, forward, up, history, create, copy, trash, tag, preview, more, dual, info, search, filterButton)
         search.placeholderString = "搜索当前目录"
         search.delegate = self
         search.sendsSearchStringImmediately = true
@@ -34,7 +36,15 @@ final class TopBar: Surface, NSSearchFieldDelegate {
         history.menuForClick = { [weak self] in self?.host?.historyMenu() ?? NSMenu() }
         create.invoke = { [weak self] in self?.host?.newFolder() }
         copy.invoke = { [weak self] in self?.host?.copySelection(cut: false) }
-        trash.invoke = { [weak self] in self?.host?.trashSelected() }
+        trash.invoke = { [weak self] in
+            guard let host = self?.host else { return }
+            if host.active.inTrash { host.restoreSelected() } else { host.trashSelected() }
+        }
+        tag.menuForClick = { [weak self] in
+            guard let host = self?.host else { return NSMenu() }
+            return host.labelMenu(host.active.board.selectedURLs)
+        }
+        filterButton.invoke = { [weak self] in self?.host?.showFilters() }
         preview.invoke = { [weak self] in self?.host?.quickLook() }
         more.menuForClick = { [weak self] in self?.host?.optionsMenu() ?? NSMenu() }
         dual.invoke = { [weak self] in self?.host?.toggleDual() }
@@ -45,9 +55,11 @@ final class TopBar: Surface, NSSearchFieldDelegate {
     func refresh() {
         guard let host else { return }
         let pane = host.active
-        back.isEnabled = !pane.tab.back.isEmpty
+        back.isEnabled = pane.tab.scope != nil || !pane.tab.back.isEmpty
+        filterButton.selected = pane.tab.filter.enabled
+        search.placeholderString = pane.tab.scope != nil ? "搜索" + pane.tab.title : (pane.tab.filter.deep ? "搜索此目录和子目录" : "搜索当前目录")
         forward.isEnabled = !pane.tab.forward.isEmpty
-        up.isEnabled = pane.tab.location.path != "/"
+        up.isEnabled = pane.tab.scope != nil || pane.tab.location.path != "/"
         dual.selected = host.dual
         info.selected = host.infoVisible
         if search.stringValue != pane.tab.query { search.stringValue = pane.tab.query }
@@ -60,7 +72,11 @@ final class TopBar: Surface, NSSearchFieldDelegate {
         let selected = !pane.board.selected.isEmpty
         copy.isEnabled = selected
         trash.isEnabled = selected && !host.running
-        create.isEnabled = !host.running
+        trash.image = symbol(pane.inTrash ? "arrow.uturn.backward" : "trash")
+        trash.toolTip = pane.inTrash ? "还原所选项目" : "移到废纸篓"
+        trash.setAccessibilityLabel(trash.toolTip)
+        tag.isEnabled = selected && !host.running && !pane.inTrash
+        create.isEnabled = !host.running && pane.canWriteHere
         preview.isEnabled = selected
     }
 
@@ -70,7 +86,7 @@ final class TopBar: Surface, NSSearchFieldDelegate {
         let left: CGFloat = reserveTitle ? 78 : 12
         let available = w - left
         let step: CGFloat = available < 730 ? 30 : 36
-        let groups = [[sidebar], [back, forward, up, history], [create, copy, trash, preview, more]]
+        let groups = [[sidebar], [back, forward, up, history], [create, copy, trash, tag, preview, more]]
         var x = left
         lines = []
         for (i, group) in groups.enumerated() {
@@ -84,8 +100,9 @@ final class TopBar: Surface, NSSearchFieldDelegate {
         }
         info.place(w - 44, 13, 31, 30)
         dual.place(w - 80, 13, 31, 30)
-        let searchWidth = max(86, min(256, min(w * 0.21, w - 102 - x)))
-        search.place(w - 93 - searchWidth, 14, searchWidth, 28)
+        filterButton.place(w - 116, 13, 30, 30)
+        let searchWidth = max(86, min(256, min(w * 0.21, w - 134 - x)))
+        search.place(w - 126 - searchWidth, 14, searchWidth, 28)
     }
 
     override func draw(_ dirtyRect: NSRect) {
@@ -109,60 +126,6 @@ final class TopBar: Surface, NSSearchFieldDelegate {
             return true
         }
         return false
-    }
-}
-
-/// 简介面板只显示已读取的元数据，选中文件夹不会触发递归统计。
-final class ItemInfo: Surface {
-    weak var host: TwinlyWindow?
-    private let close = ToolButton("xmark", "关闭简介", size: 12)
-    private let path = ToolButton("doc.on.doc", "复制完整路径", size: 15)
-
-    override init(frame frameRect: NSRect) {
-        super.init(frame: frameRect)
-        install(close, path)
-        close.invoke = { [weak self] in self?.host?.toggleInfo() }
-        path.invoke = { [weak self] in
-            guard let host = self?.host else { return }
-            host.copyPaths()
-        }
-    }
-    required init?(coder: NSCoder) { fatalError("仅使用代码创建") }
-
-    override func layout() {
-        super.layout()
-        close.place(bounds.width - 34, 6, 26, 26)
-        path.place(bounds.width - 35, 309, 26, 26)
-    }
-
-    override func draw(_ dirtyRect: NSRect) {
-        guard let pane = host?.active else { return }
-        bounds.paint(.windowBackgroundColor)
-        let width = bounds.width - 28
-        "简介".paint(NSRect(x: 14, y: 0, width: width, height: 38), font: .boldSystemFont(ofSize: 13))
-        let entry = pane.board.selectedItem
-        let url = entry?.url ?? pane.tab.location
-        let slot = NSRect(x: 14, y: 44, width: width, height: 155)
-        slot.paint(.controlBackgroundColor, radius: 9)
-        let icon = entry.map {
-            Thumbnails.shared.image(for: $0, large: true) { [weak self] in self?.needsDisplay = true }
-        } ?? NSWorkspace.shared.icon(forFile: url.path)
-        drawIcon(icon, in: slot.insetBy(dx: 8, dy: 8))
-        (entry?.name ?? Directory.title(url)).paint(NSRect(x: 14, y: 210, width: width, height: 26), font: .boldSystemFont(ofSize: 15))
-        let count = entry == nil ? "\(pane.board.items.count) 个项目" : entry?.sizeText ?? "—"
-        let date = entry?.modified.map { DateFormatter.localizedString(from: $0, dateStyle: .short, timeStyle: .short) } ?? "—"
-        let info = [("大小", count), ("修改", date), ("选中", "\(pane.board.selected.count) 项")]
-        for (i, line) in info.enumerated() {
-            let rect = NSRect(x: 14, y: 240 + CGFloat(i * 23), width: width, height: 23)
-            line.0.paint(rect, font: .systemFont(ofSize: 12), color: .secondaryLabelColor)
-            line.1.paint(rect, font: .systemFont(ofSize: 12), align: .right)
-        }
-        "路径".paint(NSRect(x: 14, y: 310, width: width, height: 24), color: .secondaryLabelColor)
-        let style = NSMutableParagraphStyle()
-        style.lineBreakMode = .byCharWrapping
-        (url.path as NSString).draw(in: NSRect(x: 14, y: 338, width: width, height: max(15, bounds.height - 350)),
-                                   withAttributes: [.paragraphStyle: style, .foregroundColor: NSColor.labelColor,
-                                                    .font: NSFont.systemFont(ofSize: 12)])
     }
 }
 

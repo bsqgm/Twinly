@@ -18,6 +18,16 @@ final class BrowserPane: Surface {
     let busy = NSProgressIndicator()
     private let worker = OperationQueue()
     private var serial = 0
+    private var lookup: IndexLookup?
+    let stopButton = ToolButton("stop.circle", "停止读取并返回普通目录")
+    var availableBytes: Int64?
+    var notice = ""
+    var combinedResults: Bool { tab.scope != nil || tab.filter.deep }
+    var inTrash: Bool { tab.scope == .trash }
+    var canWriteHere: Bool { tab.scope == nil && !loading && issue == nil }
+    var loadedEntries: [Entry] { all }
+    var listingVersion: Int { serial }
+    var reading: Bool { loading }
     private var observer: DirectoryWatch?
     private var refreshTask: DispatchWorkItem?
     private var refreshAfterRead = false
@@ -30,7 +40,7 @@ final class BrowserPane: Surface {
     var matched: [Int] = []
     var matchIndex = 0
     var columns: Bool { tab.view == .columns }
-    var isSearching: Bool { !tab.query.isEmpty }
+    var isSearching: Bool { !tab.query.isEmpty || tab.filter.enabled || tab.scope != nil }
 
     init(start: URL, mode: ViewMode) {
         book = TabBook(BrowserTab(start, view: mode))
@@ -41,6 +51,9 @@ final class BrowserPane: Surface {
         address.pane = self
         board.pane = self
         install(tabs, address, board, busy, retry, scale, seek, matchCount)
+        addSubview(stopButton)
+        stopButton.isHidden = true
+        stopButton.invoke = { [weak self] in self?.resetListing() }
         busy.style = .spinning
         busy.controlSize = .small
         busy.isDisplayedWhenStopped = false
@@ -94,9 +107,13 @@ final class BrowserPane: Surface {
     }
     func reopen() { changeTabs { book.reopen() } }
     func selectTab(_ i: Int) { changeTabs { book.select(i) } }
-    func back() { if let url = tab.back.last { go(url, via: .back) } }
+    func back() {
+        if tab.scope != nil { showCollection(nil) }
+        else if let url = tab.back.last { go(url, via: .back) }
+    }
     func forward() { if let url = tab.forward.last { go(url, via: .forward) } }
     func up() {
+        if tab.scope != nil { showCollection(nil); return }
         guard tab.location.path != "/" else { return }
         go(tab.location.deletingLastPathComponent())
     }
@@ -136,6 +153,12 @@ final class BrowserPane: Surface {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.28, execute: task)
     }
 
+    /// 用户正在切换目录时，文件操作的自动刷新不能把画面拉回上一个目录。
+    func refreshAfterJob(selecting url: URL?) {
+        if loading || spring != nil { refreshAfterRead = true }
+        else { reload(selecting: url) }
+    }
+
     func reload(selecting url: URL? = nil) {
         rememberScroll()
         read(tab.location, selecting: url, refreshing: true)
@@ -157,54 +180,169 @@ final class BrowserPane: Surface {
             observer = nil
             all = []
             issue = nil
+            notice = ""
+            availableBytes = nil
             board.display([], at: url, mode: tab.view, selection: [], offset: 0)
             clearParents()
             refreshChrome()
         }
-        let task = BlockOperation()
-        task.addExecutionBlock { [weak self, weak task] in
-            let result = Result { () -> [Entry] in
-                let items = try Directory.read(url, hidden: hidden) { task?.isCancelled != false }
-                return Directory.sorted(items, order: order, ascending: asc)
-            }
-            guard task?.isCancelled == false else { return }
-            DispatchQueue.main.async {
-                guard let self, self.serial == generation else { return }
-                self.busy.stopAnimation(nil)
-                self.loading = false
-                switch result {
-                case .success(let rows):
-                    self.issue = nil
-                    self.tab.arrive(url, via: via)
-                    if let selecting {
-                        self.tab.query = ""
-                        self.tab.selection = [selecting]
-                    }
-                    self.all = rows
-                    self.showRows(reveal: selecting != nil || (!refreshing && !newTab))
-                    self.loadParents()
-                    self.observe(url, generation: generation)
-                    if self.isActive && !refreshing { self.windowHost?.visits.record(url) }
-                case .failure(let error):
-                    if newTab || refreshing {
-                        // 当前目录已经不可访问时，不能继续把上个目录的数据当作有效项展示。
-                        self.issue = "无法读取「\(Directory.title(url))」"
-                        self.all = []
-                        self.clearParents()
-                        self.showRows()
-                        self.retry.toolTip = error.localizedDescription
+        let scoped = newTab || refreshing
+        let collection = scoped ? tab.scope : nil
+        let recursive = scoped && tab.filter.deep && collection == nil
+        let measure = scoped && tab.measureSizes && collection == nil
+        let known = collection == .recent ? windowHost?.recentFiles.urls ?? [] : Array(windowHost?.coloredFiles ?? [])
+        let trash = windowHost?.trashIndex ?? TrashIndex()
+        let volumes = windowHost?.volumes ?? []
+        let isolated = windowHost?.isolated == true
+        let submit: ([URL], String) -> Void = { [weak self] indexed, message in
+            guard let self, self.serial == generation else { return }
+            let task = BlockOperation()
+            task.addExecutionBlock { [weak self, weak task] in
+                let result = Result { () -> Listing in
+                    let stopped = { [weak task] in task?.isCancelled != false }
+                    var listing: Listing
+                    if collection == .trash {
+                        let roots = isolated ? [] : TrashIndex.roots(volumes: volumes)
+                        listing = try trash.listing(roots: roots, cancelled: stopped)
+                    } else if let collection {
+                        listing = try Directory.collected(collection, urls: known + indexed, hidden: hidden, cancelled: stopped)
+                        listing.note = message
                     } else {
-                        self.windowHost?.report("无法打开「\(Directory.title(url))」", error.localizedDescription)
+                        listing = try Directory.scan(url, hidden: hidden, deep: recursive, measure: measure, cancelled: stopped)
+                    }
+                    listing.entries = Directory.sorted(listing.entries, order: order, ascending: asc)
+                    return listing
+                }
+                guard task?.isCancelled == false else { return }
+                DispatchQueue.main.async {
+                    guard let self, self.serial == generation else { return }
+                    self.lookup = nil
+                    self.busy.stopAnimation(nil)
+                    self.loading = false
+                    self.stopButton.isHidden = true
+                    switch result {
+                    case .success(let listing):
+                        self.issue = nil
+                        self.tab.arrive(url, via: via)
+                        if !scoped, self.tab.scope != nil || self.tab.filter.enabled {
+                            self.tab.scope = nil
+                            self.tab.filter = SearchFilter()
+                            self.tab.query = ""
+                        }
+                        if let selecting {
+                            self.tab.query = ""
+                            if !scoped { self.tab.filter = SearchFilter() }
+                            self.tab.selection = [selecting]
+                        }
+                        self.all = listing.entries
+                        self.availableBytes = listing.available
+                        self.notice = listing.note.isEmpty && listing.skipped > 0
+                            ? "\(listing.skipped) 个目录未能统计" : listing.note
+                        self.showRows(reveal: selecting != nil || (!refreshing && !newTab))
+                        self.loadParents()
+                        if collection == nil {
+                            self.observe(url, generation: generation)
+                            if self.isActive && !refreshing { self.windowHost?.visits.record(url) }
+                        } else { self.observer = nil }
+                    case .failure(let error):
+                        if newTab || refreshing {
+                            self.issue = "无法读取「\(self.tab.title)」"
+                            self.all = []
+                            self.clearParents()
+                            self.showRows()
+                            self.retry.toolTip = error.localizedDescription
+                        } else {
+                            self.windowHost?.report("无法打开「\(Directory.title(url))」", error.localizedDescription)
+                        }
+                    }
+                    self.refreshChrome()
+                    if self.refreshAfterRead {
+                        self.refreshAfterRead = false
+                        self.scheduleRefresh()
                     }
                 }
-                self.refreshChrome()
-                if self.refreshAfterRead {
-                    self.refreshAfterRead = false
-                    self.scheduleRefresh()
-                }
             }
+            self.worker.addOperation(task)
         }
-        worker.addOperation(task)
+        lookup?.cancel()
+        lookup = nil
+        stopButton.isHidden = !(recursive || measure || collection != nil)
+        if let collection, collection != .trash, !isolated {
+            let lookup = IndexLookup()
+            self.lookup = lookup
+            lookup.fetch(collection, completion: submit)
+        } else { submit([], "") }
+    }
+
+    /// 所有取消与正常导航共用代数保护。旧的 Spotlight 查询或目录队列不能覆盖后来打开的路径。
+    func stopReading() {
+        serial += 1
+        lookup?.cancel()
+        lookup = nil
+        worker.cancelAllOperations()
+        observer = nil
+        refreshTask?.cancel()
+        refreshAfterRead = false
+        busy.stopAnimation(nil)
+        loading = false
+        stopButton.isHidden = true
+    }
+
+    func showCollection(_ scope: CollectionScope?) {
+        activate()
+        tab.scope = scope
+        tab.query = ""
+        tab.filter = SearchFilter()
+        tab.measureSizes = false
+        tab.selection = []
+        tab.scrollY = 0
+        tab.order = scope == .recent ? .original : .name
+        tab.ascending = true
+        start()
+    }
+
+    func applyFilter(_ filter: SearchFilter) {
+        tab.filter = filter
+        tab.selection = []
+        tab.scrollY = 0
+        start()
+    }
+
+    /// 预览期间若磁盘和标签未发生变化，可直接采用同一份清单。否则丢弃预览并重新读取。
+    func applyPreview(_ listing: Listing, version: Int, filter: SearchFilter, query: String) {
+        tab.query = query
+        guard !loading, version == serial else { applyFilter(filter); return }
+        tab.filter = filter
+        tab.selection = []
+        tab.scrollY = 0
+        all = listing.entries
+        availableBytes = listing.available
+        notice = listing.note.isEmpty && listing.skipped > 0 ? "\(listing.skipped) 个目录未能统计" : listing.note
+        showRows()
+        loadParents()
+        refreshChrome()
+        activate()
+    }
+
+    func resetListing() {
+        stopReading()
+        if tab.scope != nil { showCollection(nil); return }
+        tab.measureSizes = false
+        applyFilter(SearchFilter())
+    }
+
+    func toggleMeasurement() {
+        guard tab.scope == nil else { return }
+        tab.measureSizes.toggle()
+        reload()
+    }
+
+    func clearSearch() {
+        tab.query = ""
+        if tab.filter.enabled { applyFilter(SearchFilter()) }
+        else if tab.scope != nil { showCollection(nil) }
+        else { filter("") }
+        windowHost?.root.bar.refresh()
     }
 
     private func observe(_ url: URL, generation: Int) {
@@ -219,7 +357,7 @@ final class BrowserPane: Surface {
     }
 
     func showRows(reveal: Bool = false) {
-        let rows = Directory.filter(all, by: tab.query)
+        let rows = tab.filter.apply(all, query: tab.query)
         board.gridWidth = CGFloat(tab.iconSize)
         board.compact = windowHost?.compact ?? false
         board.display(rows, at: tab.location, mode: tab.view, selection: tab.selection, offset: tab.scrollY)
@@ -232,7 +370,10 @@ final class BrowserPane: Surface {
         if target !== board || spring != nil { return "文件夹为空" }
         if loading { return "正在读取…" }
         if let issue { return issue }
-        return tab.query.isEmpty ? "文件夹为空" : "没有匹配的文件"
+        if !notice.isEmpty { return notice }
+        if tab.scope == .trash { return "没有可显示的废纸篓项目" }
+        if tab.scope == .recent { return "没有可显示的最近文件" }
+        return isSearching ? "没有匹配的文件" : "文件夹为空"
     }
 
     func selectionChanged(_ source: FileBoard) {
@@ -243,8 +384,9 @@ final class BrowserPane: Surface {
     }
 
     func open(_ item: Entry) {
-        if item.folder { go(item.url) }
-        else { NSWorkspace.shared.open(item.url) }
+        if inTrash { NSWorkspace.shared.activateFileViewerSelecting([item.url]) }
+        else if item.folder { go(item.url) }
+        else if NSWorkspace.shared.open(item.url) { windowHost?.recentFiles.record(item.url) }
     }
 
     func openSelected() {
@@ -260,7 +402,7 @@ final class BrowserPane: Surface {
 
     func sort(_ key: Order) {
         if tab.order == key { tab.ascending.toggle() }
-        else { tab.order = key; tab.ascending = key == .name }
+        else { tab.order = key; tab.ascending = key == .name || key == .original }
         reload()
     }
 
@@ -288,7 +430,7 @@ final class BrowserPane: Surface {
         tabs.needsDisplay = true
         retry.isHidden = issue == nil
         address.refresh()
-        scale.isHidden = tab.view != .grid
+        scale.isHidden = tab.view != .grid || !stopButton.isHidden
         scale.doubleValue = tab.iconSize
         needsLayout = true
         needsDisplay = true
@@ -326,7 +468,7 @@ final class BrowserPane: Surface {
 
     private func loadParents() {
         clearParents()
-        guard columns else { return }
+        guard columns && !combinedResults else { return }
         let chain = Array(Directory.ancestors(tab.location).suffix(3))
         let hidden = windowHost?.hiddenFiles ?? false
         for (i, url) in chain.dropLast().enumerated() {

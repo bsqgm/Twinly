@@ -1,0 +1,126 @@
+import AppKit
+
+extension TwinlyWindow {
+    /// 只有已成功移动的项目才更新路径。删除时收藏仍指向原位置，永远不把收藏写成废纸篓地址。
+    func trackChanges(_ job: FileJob, _ result: JobResult) {
+        switch job {
+        case .color(let urls, _): coloredFiles.formUnion(urls)
+        case .restoreColors(let rows): coloredFiles.formUnion(rows.map(\.url))
+        default: break
+        }
+        guard !result.moved.isEmpty else { return }
+        var changedFolder = false
+        for move in result.moved where !move.trashed {
+            // 手动还原遇同名冲突会落到新名称，此时收藏也应跟着恢复后的目录。
+            let source = trashIndex.original(for: move.old)?.old ?? move.old
+            recentFiles.relocate(from: source, to: move.new)
+            if !coloredFiles.isEmpty {
+                coloredFiles = Set(coloredFiles.map { $0.relocated(from: source, to: move.new) })
+            }
+            if source.hasDirectoryPath && source.path != move.new.path {
+                changedFolder = true
+                favorites.relocate(from: source, to: move.new)
+                visits.relocate(from: source, to: move.new)
+                left.book.relocate(from: source, to: move.new)
+                right.book.relocate(from: source, to: move.new)
+            }
+        }
+        if changedFolder { saveFavorites(); savePins() }
+        trashIndex.merge(result.moved)
+        if trashIndex.records.isEmpty { defaults.removeObject(forKey: "trashIndex") }
+        else if let data = try? JSONEncoder().encode(trashIndex) { defaults.set(data, forKey: "trashIndex") }
+    }
+
+    func addHistoryItems(to menu: NSMenu) {
+        let title = undoSteps.latest.map { "撤销" + $0.title } ?? "撤销"
+        menu.add(title, icon: "arrow.uturn.backward", enabled: undoSteps.latest != nil && !running) { [weak self] in self?.undoMove() }
+        guard let latest = undoSteps.latest else { return }
+        let history = NSMenu()
+        history.heading("从最近一步开始撤销")
+        for (index, step) in undoSteps.steps.reversed().enumerated() {
+            history.add("\(index + 1)　\(step.title)", enabled: index == 0 && !running) { [weak self] in self?.undoMove() }
+        }
+        history.divider()
+        history.add("放弃最近一步的撤销记录…", enabled: !running) { [weak self] in
+            guard let self, let window = self.window, window.attachedSheet == nil else { return }
+            let alert = NSAlert()
+            alert.messageText = "放弃「\(latest.title)」的撤销记录？"
+            alert.informativeText = "文件会保留在当前位置。放弃后可继续撤销之前的步骤。"
+            alert.addButton(withTitle: "放弃这一步")
+            alert.addButton(withTitle: "取消")
+            alert.beginSheetModal(for: window) { [weak self] response in
+                if response == .alertFirstButtonReturn { self?.undoSteps.discardLast() }
+            }
+        }
+        menu.add("撤销历史（\(undoSteps.steps.count)）", icon: "clock.arrow.circlepath") {}.submenu = history
+    }
+
+    /// 支持直接从顶栏和文件右键菜单修改 Finder 颜色，混合选择用短横线标明。
+    func labelMenu(_ files: [URL]) -> NSMenu {
+        let menu = NSMenu()
+        let paths = Set(files.map(\.path))
+        let colors = Set(active.board.items.lazy.filter { paths.contains($0.url.path) }.map(\.tag))
+        let enabled = !files.isEmpty && !running && !active.inTrash
+        for value in Labels.order {
+            let item = menu.add(Labels.title(value), enabled: enabled) { [weak self] in self?.run(.color(files, value)) }
+            let style = NSImage.SymbolConfiguration(paletteColors: [Palette.tags[value]])
+            item.image = symbol("circle.fill", size: 12)?.withSymbolConfiguration(style)
+            if colors.contains(value) { item.state = colors.count == 1 ? .on : .mixed }
+        }
+        menu.divider()
+        menu.add("移除颜色标签", icon: "tag.slash", enabled: enabled) { [weak self] in self?.run(.color(files, 0)) }
+        return menu
+    }
+
+    func trashMenu(_ files: [URL]) -> NSMenu {
+        let menu = NSMenu()
+        if !files.isEmpty {
+            let recorded = files.allSatisfy { trashIndex.original(for: $0) != nil }
+            menu.add("还原到原位置", icon: "arrow.uturn.backward", enabled: recorded && !running) { [weak self] in self?.restoreSelected(files) }
+            menu.add("还原到…", icon: "folder", enabled: !running) { [weak self] in self?.chooseRestoreFolder(files) }
+            if !recorded { menu.heading("部分项目没有原位置记录，请选择还原目录") }
+            menu.divider()
+            menu.add("复制名称") { [weak self] in self?.copyPaths(files, namesOnly: true) }
+            menu.add("在 Finder 中显示") { NSWorkspace.shared.activateFileViewerSelecting(files) }
+            menu.divider()
+        }
+        menu.add("在 Finder 中打开废纸篓", icon: "trash") { [weak self] in self?.openTrashInFinder() }
+        menu.add("刷新", icon: "arrow.clockwise") { [weak self] in self?.active.reload() }
+        addHistoryItems(to: menu)
+        return menu
+    }
+
+    func openTrashInFinder() {
+        let url = FileManager.default.urls(for: .trashDirectory, in: .userDomainMask).first
+            ?? Directory.home.appendingPathComponent(".Trash", isDirectory: true)
+        if !NSWorkspace.shared.open(url) { announce("请从 Dock 打开废纸篓") }
+    }
+
+    func restoreSelected(_ urls: [URL]? = nil) {
+        guard active.inTrash else { return }
+        let files = urls ?? active.board.selectedURLs
+        let moves = files.compactMap { trashIndex.original(for: $0) }
+        guard !files.isEmpty else { announce("请先选择要还原的项目"); return }
+        guard moves.count == files.count else { chooseRestoreFolder(files); return }
+        run(.restore(moves))
+    }
+
+    func chooseRestoreFolder(_ urls: [URL]? = nil) {
+        guard let window, active.inTrash, !running, window.attachedSheet == nil else { return }
+        let files = urls ?? active.board.selectedURLs
+        guard !files.isEmpty else { announce("请先选择要还原的项目"); return }
+        // 在打开选择器前固定来源和身份。没有原位置记录时只使用实际文件名，用户明确选择目的地。
+        let records = files.map { trashIndex.original(for: $0) ?? Relocation($0, $0, trashed: true) }
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.canCreateDirectories = true
+        panel.allowsMultipleSelection = false
+        panel.prompt = "还原到此处"
+        panel.message = "选择 \(records.count) 个项目的还原目录，同名时会自动使用新名称。"
+        panel.beginSheetModal(for: window) { [weak self] response in
+            guard response == .OK, let target = panel.url else { return }
+            self?.run(.restore(records.map { $0.restoredTo(target) }))
+        }
+    }
+}

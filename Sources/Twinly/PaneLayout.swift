@@ -22,6 +22,7 @@ extension BrowserPane: NSSearchFieldDelegate {
         }
         board.place(x, contentY, width - x, height)
         busy.place(width - 26, footerY + 9, 16, 16)
+        stopButton.place(width - 59, footerY + 4, 25, 25)
         retry.place(width / 2 - 15, contentY + height / 2 + 16, 30, 30)
         scale.place(width - 136, footerY + 7, 100, 20)
         seek.place(8, footerY + 4, min(235, width - 92), 26)
@@ -35,7 +36,7 @@ extension BrowserPane: NSSearchFieldDelegate {
             let heading = NSRect(x: 0, y: headingY, width: w, height: 29)
             heading.paint(Palette.inactive.withAlphaComponent(0.042))
             NSRect(x: 0, y: heading.maxY - 1, width: w, height: 1).paint(Palette.line)
-            for order in Order.allCases {
+            for order in Order.allCases where order != .original {
                 if order == .modified && w < 310 || order == .size && w < 405 { continue }
                 let x: CGFloat = order == .name ? 0 : (order == .modified ? w * 0.56 : w * 0.82)
                 let end: CGFloat = order == .name ? w * 0.56 : (order == .modified ? w * 0.82 : w)
@@ -53,16 +54,21 @@ extension BrowserPane: NSSearchFieldDelegate {
         NSRect(x: 0, y: footerY, width: w, height: 1).paint(Palette.line)
         guard seek.isHidden else { return }
         var info = "\(board.items.count) 个项目"
+        if tab.filter.enabled { info = (tab.filter.deep ? "含子目录 · " : "已筛选 · ") + info }
         if let spring {
             info = "松开放入「\(Directory.title(spring.view.location))」 · Esc 取消"
         } else if !board.selected.isEmpty {
             info += "  |  选中 \(board.selected.count) 项"
-            if board.selected.count == 1, let item = board.selectedItem, item.bytes != nil { info += " · \(item.sizeText)" }
-        } else if isSearching { info += "  |  已筛选" }
-        let space: CGFloat = tab.view == .grid ? 155 : 38
+            info += " · \(board.selectedSize)"
+        } else if !notice.isEmpty { info += "  |  " + notice }
+        else if let availableBytes {
+            info += "  |  可用 " + ByteCountFormatter.string(fromByteCount: availableBytes, countStyle: .file)
+        }
+        let legend = tab.view == .list && w > 454 && windowHost?.ageColors == true && spring == nil && stopButton.isHidden && notice.isEmpty
+        let space: CGFloat = !stopButton.isHidden ? 68 : (tab.view == .grid ? 155 : (legend ? 146 : 38))
         info.paint(NSRect(x: 15, y: footerY, width: w - space, height: Palette.bottom),
                    font: .systemFont(ofSize: 11.5), color: .secondaryLabelColor)
-        if tab.view == .list && w > 410 && windowHost?.ageColors == true && spring == nil {
+        if legend {
             "文件年龄".paint(NSRect(x: w - 128, y: footerY, width: 53, height: Palette.bottom),
                              font: .systemFont(ofSize: 11), color: .secondaryLabelColor)
             for (i, color) in Palette.folderAge.enumerated() {
@@ -102,7 +108,7 @@ extension BrowserPane: NSSearchFieldDelegate {
         matchCount.isHidden = true
         seek.stringValue = ""
         matched = []
-        scale.isHidden = tab.view != .grid
+        scale.isHidden = tab.view != .grid || !stopButton.isHidden
         needsDisplay = true
     }
 

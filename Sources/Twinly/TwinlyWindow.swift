@@ -21,16 +21,22 @@ final class TwinlyWindow: NSWindowController, NSWindowDelegate {
     var visits = Visits()
     var favorites = Favorites()
     var volumes: [URL] = []
-    var lastMoves: [Relocation] = []
+    var undoSteps = FileHistory()
+    var recycleBin: RecycleBin
     var cutStamp: Int?
     var look: LookPanel?
     private var noticeToken = 0
     private var monitor: Any?
-    private let isolated: Bool
+    let isolated: Bool
+    var recentFiles = Visits()
+    var coloredFiles = Set<URL>()
+    var trashIndex = TrashIndex()
+    var filterSheet: FilterSheet?
 
     init(leftURL: URL = Directory.home, rightURL: URL = Directory.applications,
          preferences: UserDefaults = .standard, isolated: Bool = false) {
         self.isolated = isolated
+        recycleBin = isolated ? RecycleBin { _ in throw FileIssue("测试不能使用系统废纸篓。") } : .system
         self.defaults = preferences
         pasteboard = isolated ? NSPasteboard.withUniqueName() : .general
         let primary = BrowserPane(start: leftURL, mode: .list)
@@ -59,6 +65,9 @@ final class TwinlyWindow: NSWindowController, NSWindowDelegate {
            let pins = try? JSONDecoder().decode([[BrowserTab.Pin]].self, from: data), pins.count == 2 {
             left.book.restore(pins[0])
             right.book.restore(pins[1])
+        }
+        if let data = defaults.data(forKey: "trashIndex"), let records = try? JSONDecoder().decode(TrashIndex.self, from: data) {
+            trashIndex = records
         }
         ageColors = !defaults.bool(forKey: "plainTime")
         compact = defaults.bool(forKey: "compact")
@@ -117,6 +126,8 @@ final class TwinlyWindow: NSWindowController, NSWindowDelegate {
 
     func windowWillClose(_ notification: Notification) {
         savePins()
+        left.stopReading()
+        right.stopReading()
         if isolated { pasteboard.releaseGlobally() }
         if let monitor { NSEvent.removeMonitor(monitor); self.monitor = nil }
         NSWorkspace.shared.notificationCenter.removeObserver(self)
@@ -129,7 +140,7 @@ final class TwinlyWindow: NSWindowController, NSWindowDelegate {
             active.stopFinding()
             active.address.stopEditing()
             active = pane
-            visits.record(pane.tab.location)
+            if pane.tab.scope == nil { visits.record(pane.tab.location) }
             root.needsLayout = true
         }
         window?.makeFirstResponder(pane.board.canvas)
@@ -137,7 +148,7 @@ final class TwinlyWindow: NSWindowController, NSWindowDelegate {
     }
 
     func updateChrome() {
-        window?.title = "\(Directory.title(active.tab.location)) — Twinly"
+        window?.title = "\(active.tab.title) — Twinly"
         for pane in [left, right] {
             pane.tabs.needsDisplay = true
             pane.board.canvas.needsDisplay = true
@@ -151,7 +162,7 @@ final class TwinlyWindow: NSWindowController, NSWindowDelegate {
 
     func selectionChanged() {
         root.bar.updateSelection()
-        root.info.needsDisplay = true
+        root.info.refresh()
         if let look, look.isVisible, let item = active.board.selectedItem {
             look.display(item.url)
         }
@@ -240,10 +251,13 @@ final class TwinlyWindow: NSWindowController, NSWindowDelegate {
 
         直接键入名称定位文件，↑ ↓ 切换，回车打开。
         空格预览，Tab 切换窗格，⌘1 / 2 / 3 切换视图。
-        ⌘F 搜索，⇧⌘. 显示隐藏文件，⌘R 刷新。
+        ⌘F 搜索，⇧⌘F 筛选或搜索子目录，Esc 清除。
+        ⇧⌘. 显示隐藏文件，⌘R 刷新，⌘I 查看简介。
+        点标签图标设置颜色，侧栏可按颜色浏览。
         ⌘T 新建标签页，⇧⌘T 恢复刚关闭的标签页。
         ⇧⌘C 复制路径，⌘C 复制文件，⌘V 粘贴。
         ⇧⌘N 新建文件夹，F2 重命名，⌘⌫ 移到废纸篓。
+        ⌘Z 撤销，右键废纸篓项目可选还原位置。
         拖到另一栏默认复制，按住 Shift 松手移动。
         悬停在文件夹上临时展开，按 Esc 取消拖放。
         """

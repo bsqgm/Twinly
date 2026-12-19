@@ -80,13 +80,21 @@ final class TwinlyApp: NSObject, NSApplicationDelegate {
         key(view, "切换双栏", "d", [.command, .shift]) { host.toggleDual() }
         key(view, "显示或隐藏简介", "i") { host.toggleInfo() }
         key(view, "切换隐藏文件显示", ".", [.command, .shift]) { host.toggleHidden() }
+        view.add("切换文件夹大小统计") { host.active.toggleMeasurement() }
         key(view, "刷新", "r") { host.active.reload() }
         let go = group("前往")
         key(go, "后退", "[") { host.active.back() }
         key(go, "前进", "]") { host.active.forward() }
         key(go, "编辑路径", "l") { host.active.address.edit() }
         key(go, "搜索当前目录", "f") { host.root.bar.search.selectText(nil) }
-        key(go, "切换收藏", "d") { host.toggleFavorite(host.active.tab.location) }
+        key(go, "筛选与子目录搜索…", "f", [.command, .shift]) { host.showFilters() }
+        key(go, "切换收藏", "d") {
+            if host.active.tab.scope == nil { host.toggleFavorite(host.active.tab.location) }
+        }
+        go.add("最近使用的文件") { host.active.showCollection(.recent) }
+        go.add("废纸篓") { host.active.showCollection(.trash) }
+        go.add("还原选中项目到原位置") { host.restoreSelected() }
+        go.add("还原选中项目到…") { host.chooseRestoreFolder() }
         go.divider()
         for (name, _, url) in Directory.shortcuts { go.add(name) { host.active.go(url) } }
         let window = group("窗口")
@@ -158,14 +166,14 @@ extension TwinlyWindow {
         case 36, 76: active.openSelected()
         case 51: active.up()
         case 53:
-            if active.isSearching { active.filter(""); root.bar.refresh() }
+            if active.isSearching { active.clearSearch() }
             else { board.select(nil) }
         case 120: if let item = board.selectedItem { rename(item.url) }
         case 118: active.address.edit()
         case 96, 97:
-            if dual && !board.selectedURLs.isEmpty { run(.transfer(board.selectedURLs, to: other.tab.location, move: key == 97)) }
+            if dual && !active.inTrash && other.canWriteHere && !board.selectedURLs.isEmpty { run(.transfer(board.selectedURLs, to: other.tab.location, move: key == 97)) }
         case 98: newFolder()
-        case 100: trashSelected()
+        case 100, 117: trashSelected()
         case 123, 124, 125, 126:
             if active.columns && key == 123 { active.up() }
             else if active.columns && key == 124 { active.openSelected() }

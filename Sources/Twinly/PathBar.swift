@@ -43,12 +43,14 @@ final class PathBar: Surface, NSTextFieldDelegate {
     func refresh() {
         guard let pane else { return }
         let saved = pane.windowHost?.favorites.contains(pane.tab.location) == true
+        sort.selected = pane.tab.filter.enabled || pane.tab.measureSizes
+        sort.toolTip = pane.tab.filter.enabled ? "筛选已启用，点按修改或清除" : "筛选、排序与文件夹大小"
         star.image = symbol(saved ? "star.fill" : "star", size: 15)
         star.primaryColor = saved ? .systemOrange : .secondaryLabelColor
         star.toolTip = saved ? "取消收藏" : "收藏当前文件夹"
         star.setAccessibilityLabel(star.toolTip)
         for (index, item) in modes.enumerated() { item.selected = pane.tab.view.rawValue == index }
-        toolTip = pane.tab.location.path + "　点当前目录或空白处复制"
+        toolTip = pane.tab.scope == nil ? pane.tab.location.path + "　点当前目录或空白处复制" : "点按返回原目录"
         needsLayout = true
         needsDisplay = true
     }
@@ -63,8 +65,8 @@ final class PathBar: Surface, NSTextFieldDelegate {
         }
         locationRect = NSRect(x: 10, y: 8, width: max(65, w - 57 - 3 * step), height: 30)
         field.frame = locationRect
-        star.isHidden = editing
-        copyPath.isHidden = editing || locationRect.width < 180
+        star.isHidden = editing || pane?.tab.scope != nil
+        copyPath.isHidden = star.isHidden || locationRect.width < 180
         star.place(locationRect.maxX - 27, 11, 23, 24)
         copyPath.place(locationRect.maxX - 52, 11, 23, 24)
         needsDisplay = true
@@ -79,6 +81,14 @@ final class PathBar: Surface, NSTextFieldDelegate {
         }
         locationRect.paint(Palette.line, radius: 7)
         locationRect.insetBy(dx: 1, dy: 1).paint(.controlBackgroundColor, radius: 6)
+        if let scope = pane.tab.scope {
+            segments.removeAll()
+            let rect = locationRect.insetBy(dx: 9, dy: 0)
+            scope.title.paint(NSRect(x: rect.minX, y: rect.minY, width: rect.width - 19, height: rect.height),
+                              font: .systemFont(ofSize: 13, weight: .semibold), color: Palette.accent)
+            "×".paint(rect, font: .systemFont(ofSize: 16), color: .secondaryLabelColor, align: .right)
+            return
+        }
         // 从当前目录向前分配宽度，保证深层路径也能看见当前目录。
         let here = pane.tab.location
         var path = Directory.ancestors(here)
@@ -141,6 +151,7 @@ final class PathBar: Surface, NSTextFieldDelegate {
         guard let pane else { return }
         let point = convert(event.locationInWindow, from: nil)
         guard locationRect.contains(point) else { pane.activate(); return }
+        if pane.tab.scope != nil { pane.showCollection(nil); return }
         if let part = segments.first(where: { $0.rect.contains(point) }) {
             if part.arrow { pane.showChildren(of: part.url, from: self, at: point); return }
             if part.url.path != pane.tab.location.path {
@@ -152,9 +163,18 @@ final class PathBar: Surface, NSTextFieldDelegate {
         edit(copy: true)
     }
 
+    override func otherMouseDown(with event: NSEvent) {
+        let point = convert(event.locationInWindow, from: nil)
+        if event.buttonNumber == 2, let pane, pane.tab.scope == nil, locationRect.contains(point) {
+            let url = segments.first { $0.rect.contains(point) }?.url ?? pane.tab.location
+            pane.addTab(url)
+        } else { super.otherMouseDown(with: event) }
+    }
+
     override func rightMouseDown(with event: NSEvent) {
         guard let pane else { return }
         pane.activate()
+        if pane.tab.scope != nil { present(sortMenu(), event: event); return }
         let point = convert(event.locationInWindow, from: nil)
         let url = segments.first { $0.rect.contains(point) }?.url ?? pane.tab.location
         if let menu = pane.windowHost?.locationMenu(url) { present(menu, event: event) }
@@ -180,6 +200,14 @@ final class PathBar: Surface, NSTextFieldDelegate {
         let menu = NSMenu()
         guard let pane else { return menu }
         pane.activate()
+        menu.add("筛选与子目录搜索…", icon: "line.3.horizontal.decrease.circle", checked: pane.tab.filter.enabled) { [weak pane] in
+            pane?.windowHost?.showFilters()
+        }
+        if pane.tab.filter.enabled {
+            menu.add("清除筛选") { [weak pane] in pane?.applyFilter(SearchFilter()) }
+        }
+        menu.add("统计文件夹大小", enabled: pane.tab.scope == nil, checked: pane.tab.measureSizes) { [weak pane] in pane?.toggleMeasurement() }
+        menu.divider()
         for key in Order.allCases {
             menu.add(key.title, checked: pane.tab.order == key) { [weak pane] in pane?.sort(key) }
         }

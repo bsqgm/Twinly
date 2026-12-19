@@ -8,7 +8,6 @@ final class Thumbnails {
     private let cache = NSCache<NSString, NSImage>()
     private var waiting: [String: [() -> Void]] = [:]
     private let queue = OperationQueue()
-    private let formats = Set(["jpg", "jpeg", "heic", "png", "gif", "webp", "tif", "tiff", "avif", "bmp"])
 
     private init() {
         queue.maxConcurrentOperationCount = 3
@@ -18,7 +17,7 @@ final class Thumbnails {
     }
 
     func isPhoto(_ entry: Entry) -> Bool {
-        !entry.folder && formats.contains(entry.url.pathExtension.lowercased())
+        entry.isImage
     }
 
     func image(for entry: Entry, large: Bool, ready: @escaping () -> Void) -> NSImage {
@@ -79,7 +78,15 @@ final class FileBoard: Surface {
     private(set) var items: [Entry] = []
     var mode: ViewMode = .list
     var ancestor = false
-    var selected = IndexSet() { didSet { canvas.needsDisplay = true } }
+    private(set) var selectedSize = ""
+    var selected = IndexSet() {
+        didSet {
+            // 只在选择变化时合计一次；滚动、重绘和窗口缩放无需反复遍历大批选中项。
+            let picked = selected.compactMap { items.indices.contains($0) ? items[$0] : nil }
+            selectedSize = picked.isEmpty ? "" : Entry.sum(picked)
+            canvas.needsDisplay = true
+        }
+    }
     var anchor: Int?
     var lead: Int?
     var dropIndex: Int? { didSet { if oldValue != dropIndex { canvas.needsDisplay = true } } }
@@ -120,11 +127,15 @@ final class FileBoard: Surface {
         location = directory
         items = rows
         self.mode = mode
-        // 每个画布只展示同一父目录的直接子项。先限定父目录，再按子项名恢复，
-        // 避免目录 URL 的末尾分隔符、别名和不同编码影响选中行。
+        // 聚合视图和子目录搜索可能出现多份同名文件。始终比较完整规范路径，
+        // 同一目录的直接子项再兼容 Foundation 枚举时的路径别名。
         let base = directory.standardizedFileURL.path
+        let paths = Set(selection.map { $0.standardizedFileURL.path })
         let names = Set(selection.filter { $0.deletingLastPathComponent().standardizedFileURL.path == base }.map(\.lastPathComponent))
-        selected = IndexSet(rows.indices.filter { names.contains(rows[$0].name) })
+        selected = paths.isEmpty ? [] : IndexSet(rows.indices.filter {
+            let row = rows[$0]
+            return paths.contains(row.url.path) || (names.contains(row.name) && row.url.deletingLastPathComponent().standardizedFileURL.path == base)
+        })
         anchor = selected.first
         lead = selected.last
         dropIndex = nil

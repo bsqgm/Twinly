@@ -57,7 +57,7 @@ final class TabStrip: Surface, NSDraggingSource {
             }
             NSRect(x: rect.maxX - 1, y: 0, width: 1, height: rect.height).paint(Palette.line)
             drawIcon(NSWorkspace.shared.icon(for: .folder), in: NSRect(x: rect.minX + 11, y: rect.midY - 10, width: 20, height: 20))
-            Directory.title(tab.location).paint(NSRect(x: rect.minX + 37, y: 0, width: rect.width - 62, height: rect.height),
+            tab.title.paint(NSRect(x: rect.minX + 37, y: 0, width: rect.width - 62, height: rect.height),
                                                font: .systemFont(ofSize: 12.5, weight: active ? .semibold : .regular),
                                                color: active ? .labelColor : .secondaryLabelColor)
             if tab.pinned {
@@ -80,7 +80,7 @@ final class TabStrip: Surface, NSDraggingSource {
         let index = tabIndex ?? book.selected
         if tabIndex == nil {
             for (i, tab) in book.items.enumerated() {
-                let item = menu.add(Directory.title(tab.location), icon: tab.pinned ? "pin" : "folder", checked: book.selected == i) { [weak pane] in
+                let item = menu.add(tab.title, icon: tab.pinned ? "pin" : "folder", checked: book.selected == i) { [weak pane] in
                     pane?.selectTab(i)
                 }
                 item.toolTip = tab.location.path
