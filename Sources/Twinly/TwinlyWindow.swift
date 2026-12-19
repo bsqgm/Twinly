@@ -8,7 +8,6 @@ final class TwinlyWindow: NSWindowController, NSWindowDelegate {
     var active: BrowserPane
     var other: BrowserPane { active === left ? right : left }
     let root = WindowContent()
-    private let windowedToolbar = NSToolbar(identifier: "Twinly.Main")
     let shortcuts: ShortcutSettings
     let defaults: UserDefaults
     // 窗口测试使用系统分配的独立剪贴板，不读取或替换用户当前的剪贴板内容。
@@ -87,7 +86,9 @@ final class TwinlyWindow: NSWindowController, NSWindowDelegate {
         window.titlebarSeparatorStyle = .none
         // 让系统按统一工具栏的高度摆放窗口按钮，自绘控件仍由内容视图响应。
         window.toolbarStyle = .unified
-        window.toolbar = windowedToolbar
+        window.toolbar = NSToolbar(identifier: "Twinly.Main")
+        // 绿色按钮和“窗口 > 缩放”共用系统缩放，交给 AppKit 记住每个窗口的还原位置。
+        window.collectionBehavior = [.fullScreenNone]
         window.isReleasedWhenClosed = false
         window.minSize = NSSize(width: 940, height: 540)
         window.delegate = self
@@ -158,18 +159,10 @@ final class TwinlyWindow: NSWindowController, NSWindowDelegate {
         return true
     }
 
-    // 全屏时系统把红黄绿按钮移到单独的浮动标题栏。进入动画前移除用于对齐的空工具栏，
-    // 否则浮动标题栏会覆盖我们自己的按钮。退出完成或进入失败后再恢复原来的工具栏。
-    private func setFullScreenLayout(_ fullScreen: Bool) {
-        guard let window else { return }
-        window.toolbar = fullScreen ? nil : windowedToolbar
-        root.showsWindowButtons = !fullScreen
-        root.needsLayout = true
+    func windowWillUseStandardFrame(_ window: NSWindow, defaultFrame newFrame: NSRect) -> NSRect {
+        // 取当前显示器的可用区域，避开菜单栏和 Dock。窗口尚未关联屏幕时沿用系统建议。
+        window.screen?.visibleFrame ?? newFrame
     }
-
-    func windowWillEnterFullScreen(_ notification: Notification) { setFullScreenLayout(true) }
-    func windowDidExitFullScreen(_ notification: Notification) { setFullScreenLayout(false) }
-    func windowDidFailToEnterFullScreen(_ window: NSWindow) { setFullScreenLayout(false) }
 
     func windowDidResignKey(_ notification: Notification) {
         inlineName.cancelPending()

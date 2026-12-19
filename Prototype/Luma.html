@@ -44,7 +44,7 @@ svg{display:block;flex:none}img{display:block;-webkit-user-drag:none}
 .dark .wall{filter:brightness(.48) saturate(1.25)}
 #app{width:min(94vw,1750px);height:min(89vh,1130px);border-radius:16px;display:grid;grid-template-columns:var(--nav) 1fr;grid-template-rows:61px minmax(0,1fr);box-shadow:0 35px 84px -14px #16205269,0 10px 28px -10px #18245c52,0 0 0 .8px #161b4726;position:relative;overflow:hidden;backdrop-filter:blur(32px) saturate(1.4)}
 #app:after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 .8px #ffffff54;pointer-events:none}
-#app.full{width:100%;height:100%;border-radius:0}
+#app.maximized{width:100%;height:100%}
 #app.hidden{display:none}
 #app.nonav{grid-template-columns:0 1fr}#app.nonav aside{visibility:hidden}
 #restore{display:none;background:var(--over);box-shadow:var(--shade);padding:14px 19px;border-radius:15px;font-weight:600;font-size:17px}
@@ -335,13 +335,12 @@ nav .pinsHeader .addpin{margin:0}
 @container (max-width:375px){.tabstrip .tab{min-width:95px}.tabs .tool{margin:0 2px}.tabstrip .tab .close{display:flex}}
 
 
-/* 与原生侧栏共用标题行，全屏时标题在整栏居中。 */
+/* 最大化后仍保留窗口按钮，隐藏侧栏时移到工具栏。 */
 :root{--nav:clamp(192px,14.8vw,228px)}
 .brand{padding:0 8px 0 16px;gap:0}
 .brand .lights{width:64px}
 .brand .wordmark{font-size:16px;gap:3px;font-weight:700}
-.full .brand{padding:0}
-.full .lights{display:none}
+header .lights{margin:0 10px 0 4px}
 .guide{width:min(800px,95vw);padding:0}
 .guide>div:first-child,.guideFoot{padding:14px 18px;gap:12px}
 .guideGrid{display:grid;grid-template-columns:174px 1fr;height:min(482px,62vh);border-block:1px solid var(--line)}
@@ -884,21 +883,24 @@ function go(id,t=tab(),record=true){
  if(mobile())side=false
  render()
 }
+function windowLights(){
+ return `<div class="lights line">
+ <button class="red" data-act="hide" title="收起窗口">×</button><button class="amber" data-act="hide" title="最小化">−</button><button class="green" data-act="maximize" title="${app.classList.contains('maximized')?'还原窗口':'最大化窗口'}">+</button></div>`
+}
 function sidebar(){
  const groups=[
  ['常用位置',[['recent','clock-3'],['desk','monitor'],['down','circle-arrow-down'],['docs','file-text'],['pics','image']]],
  ['收藏夹',favorites.filter(canPin).map(id=>[id,'star'])],
  ['位置',[['mac','hard-drive'],['cloud','cloud'],['ssd','usb']]],
  ['标签',labels.map((l,i)=>['tag'+i])]]
- return `<div class="brand line"><div class="lights line">
- <button class="red" data-act="hide" title="收起窗口">×</button><button class="amber" data-act="hide" title="最小化">−</button><button class="green" data-act="full" title="进入全屏">+</button></div>
+ return `<div class="brand line">${side?windowLights():''}
  <div class="wordmark line"><svg width="30" height="30"><use href="#logo"/></svg>Twinly</div></div>
  <nav>${navigationGroups(groups)}</nav>
  <div class="sidebottom line">${tool('settings','显示选项','prefs')}${tool('keyboard','快捷键与操作','help')}${tool(document.documentElement.classList.contains('dark')?'sun':'moon','切换浅色和深色','theme')}</div>`
 }
 function toolbar(){
  const t=tab(), blocked=!t.sel.length
- return (app.classList.contains('full')?tool('minimize-2','退出全屏','full'):'')+tool('panel-left','切换侧边栏','side','',19)+separator+
+ return (!side&&!mobile()?windowLights():'')+tool('panel-left','切换侧边栏','side','',19)+separator+
  tool('chevron-left','后退','back','',20,!t.back.length)+tool('chevron-right','前进','forward','',20,!t.forward.length)+tool('arrow-up','上一级','up','wide',19,!file(t.id).parent)+tool('history','最近访问的文件夹','history','history',18)+separator+
  tool('folder-plus','新建文件夹','new','',19,isFilter(t.id))+tool('copy','复制','copy','optional',18,blocked)+tool('trash-2','移到废纸篓','delete','wide',18,blocked)+separator+
  tool('tag','设置标签','tag','optional',18,blocked)+tool('eye',['快速查看',keyHint('空格')].filter(Boolean).join(' · '),'preview','wide',20,blocked)+tool('ellipsis','更多工具 · 拖入文件即可暂存','more')+stretch+
@@ -1390,7 +1392,7 @@ function execute(action,el,ev){
  switch(a){
  case 'hide':app.classList.add('hidden');break
  case 'restore':app.classList.remove('hidden');break
- case 'full':app.classList.toggle('full');chromeUI();break
+ case 'maximize':app.classList.toggle('maximized');chromeUI();break
  case 'dismiss':dialog.close();break
  case 'theme':document.documentElement.classList.toggle('dark');chromeUI();break
  case 'reset':try{localStorage.removeItem(pinStorage);localStorage.removeItem(groupStorage)}catch{}location.reload();break

@@ -57,9 +57,9 @@ final class WindowTests: XCTestCase {
     }
 
     @MainActor
-    func testFullScreenChromeAndCancelledEntry() async throws {
+    func testMaximizeAndRestoreWindow() async throws {
         _ = NSApplication.shared
-        let id = "TwinlyFullScreen-" + UUID().uuidString
+        let id = "TwinlyZoom-" + UUID().uuidString
         let suite = try XCTUnwrap(UserDefaults(suiteName: id))
         let fm = FileManager.default
         let folder = fm.temporaryDirectory.appendingPathComponent(id, isDirectory: true)
@@ -73,36 +73,27 @@ final class WindowTests: XCTestCase {
         defer { window.close() }
         let toolbar = try XCTUnwrap(window.toolbar)
         let root = host.root
-        let first = try XCTUnwrap(root.bar.subviews.first)
-        let originalSize = root.bounds.size
-        let entering = Notification(name: NSWindow.willEnterFullScreenNotification, object: window)
-        let exited = Notification(name: NSWindow.didExitFullScreenNotification, object: window)
-
-        // 只驱动窗口自己的布局回调，不让日常测试切换用户的桌面空间。
-        for cancelled in [true, false] {
-            host.windowWillEnterFullScreen(entering)
-            root.layoutSubtreeIfNeeded()
-            XCTAssertNil(window.toolbar)
-            XCTAssertFalse(root.sidebar.reserveTitle)
-            XCTAssertEqual(root.bar.frame.minY, 0)
-            XCTAssertEqual(root.bar.frame.maxY, host.left.frame.minY)
-            let leading = first.frame.minX
-            host.toggleSidebar()
-            root.layoutSubtreeIfNeeded()
-            XCTAssertEqual(root.bar.frame.minX, 0)
-            XCTAssertEqual(first.frame.minX, leading)
-
-            if cancelled { host.windowDidFailToEnterFullScreen(window) }
-            else { host.windowDidExitFullScreen(exited) }
-            root.layoutSubtreeIfNeeded()
-            XCTAssertTrue(window.toolbar === toolbar)
-            XCTAssertGreaterThan(first.frame.minX, leading)
-            host.toggleSidebar()
-            root.layoutSubtreeIfNeeded()
-            XCTAssertTrue(root.sidebar.reserveTitle)
-            XCTAssertEqual(root.bounds.size, originalSize)
-            XCTAssertEqual(first.frame.minX, leading)
+        XCTAssertTrue(window.collectionBehavior.contains(.fullScreenNone))
+        let screen = try XCTUnwrap(window.screen ?? NSScreen.main)
+        let visible = screen.visibleFrame
+        let original = visible.insetBy(dx: 50, dy: 40)
+        guard original.width >= window.minSize.width, original.height >= window.minSize.height else {
+            throw XCTSkip("屏幕不足以区分原始窗口和最大化窗口")
         }
+        window.setFrame(original, display: false)
+        let saved = window.frame
+        XCTAssertEqual(host.windowWillUseStandardFrame(window, defaultFrame: saved), visible)
+        window.zoom(nil)
+        root.layoutSubtreeIfNeeded()
+        XCTAssertEqual(window.frame, visible)
+        XCTAssertFalse(window.styleMask.contains(.fullScreen))
+        XCTAssertTrue(window.toolbar === toolbar)
+        host.toggleSidebar()
+        root.layoutSubtreeIfNeeded()
+        XCTAssertTrue(root.bar.reserveTitle)
+        XCTAssertEqual(root.bar.frame.maxY, host.left.frame.minY)
+        window.zoom(nil)
+        XCTAssertEqual(window.frame, saved)
     }
 
     @MainActor
