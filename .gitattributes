@@ -1,5 +1,5 @@
 * text=auto eol=lf
-# 已评审原型包含内嵌图片，按原始字节保存。
-Prototype/Luma.html -text -diff
+# 原型包含长行内嵌图片，使用文本换行并跳过默认的大段图片差异。
+Prototype/Luma.html text eol=lf -diff
 *.png binary
 *.icns binary

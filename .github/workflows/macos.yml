@@ -23,9 +23,9 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - name: 校验存档和应用声明
+      - name: 校验原型同步状态和应用声明
         run: |
-          echo "cd2aae81a0c22c910e92da18e334593b1668e9a64f66572c37eff997c770cccd  Prototype/Luma.html" | shasum -a 256 -c -
+          python3 Scripts/sync_prototype.py
           plutil -lint Resources/Info.plist
           swift --version
           # swift test 会编译整个应用和测试模块。只在另行打包时追加指定架构的独立检查。

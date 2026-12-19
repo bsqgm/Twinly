@@ -1,24 +1,24 @@
-# Twinly 原型存档
+# Twinly 离线交互原型
 
-本目录保存首次立项时的 Luma 4 单文件原型。HTML 按原始字节归档，保留原来的界面名称与交互逻辑，便于与原生版逐项比对。
+下载 [Luma.html](Luma.html) 后用浏览器打开。沿用旧文件名，方便已有链接继续使用。HTML 包含图标、样式、脚本和示例照片，可以离线使用。
 
-浏览器打开本地文件即可体验。直接在 GitHub 网页打开源码不会运行原型。
+- 侧栏底部的键盘按钮可浏览、搜索和试改快捷键。浏览器可能保留部分组合键，新建原生窗口和隐藏文件显示仅作提示。
+- 从侧栏齿轮打开「显示选项」，再进入「Twinly 设置…」。系统开关只演示状态，不申请权限、不修改访达或登录项。
+- 示例目录和文件均为虚构。快捷键和系统选项刷新后恢复默认，收藏与分组沿用浏览器本地存储。
 
-- 文件名为 `Luma.html`，共 3,081,973 字节。
-- SHA-256 为 `cd2aae81a0c22c910e92da18e334593b1668e9a64f66572c37eff997c770cccd`。
-- 文件内已收录 Lucide 图标许可、Unsplash 摄影素材原始链接及代码注释。
-- 示例目录和文件状态均为虚构。模拟的桌面路径与实际机器无关。
+## 每次修改时同步
 
-## 验证存档
-
-在项目根目录运行下列任一命令，核对上述摘要。
+界面、文案或交互有变化时，同轮更新 HTML 和相关说明。图标和快捷键目录来自原生源码，在项目根目录执行以下命令。
 
 ```sh
-# macOS
-shasum -a 256 Prototype/Luma.html
+# 只更新内嵌图标和快捷键目录，其余界面及行为需同步维护
+python3 Scripts/sync_prototype.py --write
+# 只检查，不改文件
+python3 Scripts/sync_prototype.py
 ```
 
-```powershell
-# Windows
-Get-FileHash -LiteralPath Prototype/Luma.html -Algorithm SHA256
-```
+检查会核对原生图标、快捷键目录和窗口测试使用的示例照片。原生应用构建和运行均不加载原型。
+
+## 初版和素材
+
+[立项时的 Luma 4 原型](https://github.com/bsqgm/Twinly/blob/9747527f9f56dcba2cc3b0ee2cd578b97e96a45e/Prototype/Luma.html) 共 3,081,973 字节，SHA-256 为 `cd2aae81a0c22c910e92da18e334593b1668e9a64f66572c37eff997c770cccd`。HTML 中保留 Lucide 图标许可及 Unsplash 摄影素材原始链接。

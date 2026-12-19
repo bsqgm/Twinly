@@ -137,7 +137,7 @@ bash Scripts/package.sh
 
 ## 原型和当前范围
 
-[Prototype/Luma.html](Prototype/Luma.html) 保留立项时的 Luma 4 原名及原始字节。下载到本地后可用浏览器直接打开，演示数据只用于原型和测试。[存档说明与素材来源](Prototype/README.md) 记录了校验值及素材信息。
+[Prototype/Luma.html](Prototype/Luma.html) 随原生界面和交互持续更新。下载后可在浏览器中离线打开，演示数据只用于原型和测试。详见[同步方法、素材来源与初版存档](Prototype/README.md)。
 
 [0.2.0 安装包对应源码](https://github.com/bsqgm/Twinly/tree/313a962318a0076b49c557ebbd481505b433ac35) 在 macOS 15 上通过了 [32 项测试](https://github.com/bsqgm/Twinly/actions/runs/50467436040)。测试在临时目录实际读写文件及 Finder 颜色，使用独立的回收目录模拟废纸篓。双架构、签名、镜像完整性及只读挂载均已检查。尚未在独立 Intel Mac 上运行。Spotlight 索引覆盖、系统废纸篓权限、外接盘和实际鼠标侧键仍需在目标 Mac 上验证。
 
