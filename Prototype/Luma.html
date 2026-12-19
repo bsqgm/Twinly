@@ -183,6 +183,25 @@ dialog.quick{width:min(850px,88vw);padding:11px 15px 14px}
 #popup .shortcuts{display:grid;grid-template-columns:1fr 1fr}
 dialog.work{width:min(785px,96vw);padding:0;max-height:92dvh;overflow:auto}
 .work h2{font-size:17px}
+dialog.filterSheet{width:min(660px,96vw)}
+.filterSheet #matches{height:min(201px,34vh)}
+.filterSheet #matches .record{display:grid;grid-template-columns:2fr 2fr minmax(65px,.9fr);min-height:27px;padding:4px 10px;font-size:12px}
+.filterSheet #matches .record:nth-child(odd){background:var(--hover)}
+.filterSheet #matches .record:first-child{position:sticky;top:0;background:var(--bar);font-weight:600}
+.filterSheet #matches .record span:last-child{text-align:right}
+.filterSheet #status{margin:8px 0 0}
+.filterSheet #summary{margin:0 0 7px;font-size:13px}
+.filterSheet .actions{gap:10px}
+.filterSheet .actions button:first-child{margin-right:auto}
+.filterSheet .actions button:disabled{opacity:.45;cursor:default}
+@media(min-width:621px){
+ .filterSheet .wrap,.filterSheet .actions,.filterSheet>.line:first-child{padding-inline:24px}
+ .filterSheet .fields{grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1.1fr);gap:10px 16px;margin-top:0}
+ .filterSheet .actions button{height:33px;width:90px}
+ .filterSheet .actions button:first-child{width:107px}
+ .filterSheet .actions button:last-child{width:117px}
+}
+@media(max-width:390px){.filterSheet .actions button{padding:0 8px}}
 .work>.line:first-child{background:var(--bar);padding:14px 20px;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:2}
 .work .wrap{padding:16px 21px}
 .work .line{gap:10px}
@@ -1690,14 +1709,16 @@ function total(f){
 }
 const baseFilter=()=>({deep:false,kind:'',tag:'',age:'',min:'',ext:''})
 function filterOn(t){return t.filter&&Object.values(t.filter).some(Boolean)}
+const filterImages=new Set('png jpg jpeg gif webp avif tif tiff bmp heic heif ico jp2 jpe dng'.split(' '))
+const parseExtensions=value=>[...new Set(value.toLowerCase().split(/[,，;；\s]+/).map(x=>x.replace(/^[.*]+|[.*]+$/g,'')).filter(Boolean))]
 function rowsFor(t){
  const opt=t.filter||baseFilter()
  const rows=opt.deep&&!isFilter(t.id)?descendants(t.id):visible(t.id)
- const extensions=opt.ext.toLowerCase().split(/[,，\s]+/).map(x=>x.replace(/^\./,'')).filter(Boolean)
+ const extensions=parseExtensions(opt.ext)
  return rows.filter(f=>{
- if(opt.kind==='dir'&&!folder(f)||opt.kind==='file'&&folder(f)||opt.kind==='img'&&f.pic==null&&ext(f)!=='png')return false
+ if(opt.kind==='dir'&&!folder(f)||opt.kind==='file'&&folder(f)||opt.kind==='img'&&(folder(f)||!filterImages.has(ext(f))))return false
  if(opt.age&&f.age>=+opt.age*1440||opt.min&&(folder(f)||f.size<+opt.min))return false
- if(opt.tag!==''&&f.tag!==Number(opt.tag))return false
+ if(opt.tag==='none'?f.tag!=null:opt.tag!==''&&f.tag!==Number(opt.tag))return false
  return !extensions.length||!folder(f)&&extensions.includes(ext(f))
  })
 }
@@ -1714,25 +1735,53 @@ function work(title,body,foot=''){
 function filterFiles(){
  const t=tab(),o=t.filter||baseFilter()
  work('筛选 · '+title(t.id),`<div class="fields">
+ ${field('keyword','名称包含',t.query,'placeholder="保留当前关键词或在此修改"')}
  ${option('kind','类型',[['','全部项目'],['file','文件'],['dir','文件夹'],['img','图片']],o.kind)}
- ${option('tag','标签',[['','全部标签'],...labels.map((s,i)=>[i,s])],o.tag)}
+ ${option('tag','标签',[['','全部标签'],['none','无标签'],...labels.map((s,i)=>[i,s])],o.tag)}
+ ${field('ext','扩展名',o.ext,'placeholder="例如 jpg, png, pdf"')}
  ${option('age','修改时间',[['','不限'],['1','24 小时内'],['7','7 天内'],['30','30 天内']],o.age)}
- ${field('ext','扩展名',o.ext,'placeholder="jpg, png, fig"')}
- ${field('min','最小文件大小（MB）',o.min,'type="number" min="0" step="any" placeholder="不限"')}
- ${!isFilter(t.id)?tick('deep','包含子文件夹',o.deep):''}</div>
- <div class="panel" id="matches"></div>`,bottom('',btn('filterclear','清除筛选')+btn('filterapply','应用筛选','check',true)))
+ ${field('min','最小大小（MB）',o.min,'inputmode="decimal" placeholder="不限"')}</div>
+ <div id="summary" aria-live="polite"></div><div class="panel" id="matches"></div>
+ <div class="hint" id="status" role="status"></div>`,
+ `<div class="actions">${btn('filterclear','清除筛选')}${btn('dismiss','取消')}${btn('filterapply','应用筛选','',true)}</div>`)
+ dialog.classList.add('filterSheet')
+ dialog.querySelector('.line .fill').insertAdjacentHTML('afterend',`<div class="line hint">${tick('deep','包含子文件夹',o.deep&&!isFilter(t.id))}</div>`)
+ $('#deep').disabled=isFilter(t.id)
+ const apply=$('[data-act="filterapply"]'),keyword=$('#keyword')
  const sample=()=>{
  const filter=baseFilter()
- for(const k in filter)filter[k]=k==='deep'?!!$('#deep')?.checked:$('#'+k).value
- const rows=contents({...t,filter})
- $('#matches').innerHTML=rows.map(f=>`<div class="record">${art(f,21)}<span class="cut fill">${esc(f.name)}</span><span class="note cut">${esc(title(f.parent))}</span>${sizeText(total(f))}</div>`).join('')||emptyText('没有符合条件的项目')
- $('#status').textContent=`匹配 ${rows.length} 项，保留当前搜索词`
+ for(const k in filter)filter[k]=k==='deep'?$('#deep').checked:$('#'+k).value
+ filter.min=filter.min.trim()
+ filter.ext=parseExtensions(filter.ext).join(', ')
+ const mb=Number(filter.min)
+ apply.disabled=!!filter.min&&(!/^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(filter.min)||!Number.isFinite(mb)||mb<0||mb>=9e12)
+ $('#status').classList.toggle('warn',apply.disabled)
+ if(apply.disabled){
+ $('#summary').textContent='无法预览'
+ $('#matches').replaceChildren()
+ $('#status').textContent='最小大小应为有效的非负数字，单位为 MB。'
+ return
+ }
+ const rows=contents({...t,query:keyword.value,filter})
+ $('#matches').innerHTML='<div class="record"><span>名称</span><span>所在位置</span><span>大小</span></div>'+rows.map(f=>{
+ const path=absolute(f.parent)||title(f.parent)
+ return `<div class="record"><span class="cut">${esc(f.name)}</span><span class="cut" title="${esc(path)}">${esc(path)}</span><span class="cut">${sizeText(total(f))}</span></div>`
+ }).join('')
+ $('#summary').textContent=`匹配 ${rows.length} 项`
+ $('#status').textContent='应用后在当前标签页显示结果。'
  return filter
  }
- $('.work .wrap').oninput=sample
+ dialog.querySelector('.wrap').oninput=sample
+ $('#deep').onchange=sample
  sample()
- $('[data-act="filterapply"]').onclick=()=>{
- t.filter=sample();t.sel=[];t.top=0;dialog.close();render()
+ keyword.select()
+ apply.onclick=()=>{
+ const filter=sample()
+ if(!filter)return
+ t.query=keyword.value;t.filter=filter;t.sel=[];t.top=0;dialog.close();render()
+ }
+ dialog.querySelector('.wrap').onkeydown=e=>{
+ if(!e.isComposing&&e.key==='Enter'&&e.target.matches('input')){e.preventDefault();apply.click()}
  }
 }
 function directoryTasks(){
@@ -2020,7 +2069,7 @@ function featureAction(a,arg){
  case 'compare':compare();break
  case 'example':compareExample();break
  case 'filter':filterFiles();break
- case 'filterclear':t.filter=null;t.top=0;dialog.close();render();break
+ case 'filterclear':t.filter=null;t.sel=[];t.top=0;dialog.close();render();break
  case 'swap':if(dual){panes.reverse();active=1-active;split=100-split;render()}break
  case 'restoreTrash':{
  const items=selected().filter(f=>f.parent==='trash')
