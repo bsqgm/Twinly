@@ -344,8 +344,23 @@ nav .pinsHeader .addpin{margin:0}
 .binding output{display:block;text-align:center;padding:18px;background:var(--bar);border-radius:10px;margin-top:12px}
 .binding .actions{flex-wrap:wrap;gap:6px}
 .binding .btn{padding:0 10px}
-.systemOption{display:flex;align-items:center;gap:8px;margin:14px 0;font-size:13px}
-.systemOption select{background:var(--hover);padding:5px;border-radius:6px}
+dialog.integration{width:min(580px,94vw);max-height:92dvh;padding:20px 24px}
+.integration h3{font-size:14px;margin:16px 0 9px}
+.systemGroup{border:1px solid var(--line);background:var(--bar);padding:0 15px;border-radius:12px}
+.systemGroup .settingRow{padding:14px 0}
+.systemGroup .settingRow+.settingRow{border-top:1px solid var(--line)}
+.systemOption{display:flex;align-items:center;gap:8px;font-size:13px;flex-wrap:wrap}
+.systemOption select{margin-left:auto;max-width:100%;background:var(--hover);padding:6px;border-radius:6px}
+.systemOption input[role=switch]{appearance:none;width:34px;height:20px;background:var(--track);border-radius:12px;margin:0 0 0 auto;cursor:pointer}
+.systemOption input[role=switch]:before{content:'';display:block;width:16px;height:16px;background:white;border-radius:50%;margin:2px;box-shadow:var(--shade)}
+.systemOption input:checked[role=switch]{background:#1971fa}
+.systemOption input:checked[role=switch]:before{transform:translateX(14px)}
+.integration :is(input,select):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.systemGroup p{font-size:12px;line-height:1.45;margin:4px 0 0;max-width:440px}
+.permissionButtons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin-top:12px}
+.permissionButtons .btn{padding:0 4px;background:var(--button);box-shadow:var(--shade)}
+.integration [hidden]{display:none}
+@media(max-width:490px){dialog.integration{padding:14px}.permissionButtons{grid-template-columns:1fr;gap:8px}.systemOption select{width:100%}}
 @media(max-width:650px){
  .guideGrid{grid-template-columns:100%;grid-template-rows:auto minmax(0,1fr)}
  .guideTabs{display:flex;padding:5px}
@@ -1121,22 +1136,47 @@ const guideRows=[
 // 快捷键和系统选项只在本页演示，刷新后回到默认值。
 const customKeys=new Map(), systemDemo={viewer:false,desktop:false,login:false,reuse:true,destination:0}
 function systemSettings(){
- const check=(key,title)=>`<label class="systemOption"><input type="checkbox" data-setting="${key}" ${systemDemo[key]?'checked':''}>${title}</label>`
- modal('Twinly 设置',`<p>仅演示设置，不会向 macOS 申请权限或修改系统偏好。</p>
- <h3>系统集成</h3>
- ${check('viewer','使用 Twinly 作为默认文件查看器')}
- ${check('desktop','双击桌面文件夹时使用 Twinly')}
- <p id="permissionNote" ${systemDemo.desktop?'':'hidden'}>原生版需要辅助功能和输入监控权限。关闭窗口后继续在后台运行。</p>
- ${check('login','登录时自动启动')}
- <h3>从其他应用打开</h3>
+ const check=(key,title)=>`<label class="systemOption">${key==='reuse'?'':title}<input type="checkbox" ${key==='reuse'?'':'role="switch"'} data-setting="${key}" ${systemDemo[key]?'checked':''}>${key==='reuse'?title:''}</label>`
+ modal('Twinly 设置',`<p>仅在本页模拟，不会申请权限或修改 macOS 设置。</p>
+ <h3>系统集成</h3><div class="systemGroup">
+ <div class="settingRow">${check('viewer','使用 Twinly 作为默认文件查看器')}
+ <p>让兼容应用的“在 Finder 中显示”直接定位到 Twinly。</p></div>
+ <div class="settingRow">${check('desktop','双击桌面文件夹时使用 Twinly')}
+ <p id="permissionNote" aria-live="polite"></p>
+ <div class="permissionButtons"><button class="btn" id="allowAccess"></button><button class="btn" id="allowInput"></button><button class="btn" id="retryAccess">重新检查</button></div></div>
+ <div class="settingRow">${check('login','登录时自动启动')}
+ <div class="line"><p class="fill" id="loginNote"></p><button class="btn" id="loginSettings">查看登录项…</button></div></div></div>
+ <h3>从其他应用打开</h3><div class="systemGroup"><div class="settingRow">
  <label class="systemOption">外部文件夹的打开位置<select id="destination">${['在当前窗口新建标签页','在当前活动窗格打开','在新窗口打开'].map((v,i)=>`<option ${i===systemDemo.destination?'selected':''}>${v}</option>`).join('')}</select></label>
- ${check('reuse','优先复用已打开的文件夹标签页')}
- <div class="actions line"><button class="btn primary" data-act="dismiss">完成</button></div>`)
+ <br>${check('reuse','优先复用已打开的文件夹标签页')}</div></div>
+ <p>复用时也会查找另一栏和其他窗口。固定页和筛选结果会保留。直接拖到地址栏时，以拖入的窗格为准。</p>
+ <div class="actions line"><button class="btn primary" data-act="dismiss">完成</button></div>`,'integration')
+ const permissions=[['access','辅助功能',$('#allowAccess')],['input','输入监控',$('#allowInput')]]
+ function refreshSettings(){
+  const {desktop,access,input,login,pending}=systemDemo
+  for(const [key,name,button] of permissions){
+   button.disabled=!desktop||systemDemo[key]===true
+   button.textContent=systemDemo[key]?name+'已允许':'允许'+name+'…'
+  }
+  $('#retryAccess').disabled=!desktop
+  $('#permissionNote').textContent=!desktop?'需要辅助功能和输入监控权限。仅处理 Finder 的鼠标左键，不读取键盘输入。':
+   access&&input?'模拟已连接 Finder。关闭窗口后仍可双击桌面文件夹，退出 Twinly 后停止接管。':'等待授权。请分别允许下方两项权限，然后点“重新检查”。'
+  $('#loginSettings').hidden=!(login&&pending)
+  $('#loginNote').textContent=login&&pending?'需在系统设置中允许 Twinly 登录时启动。':'由 macOS 管理登录项，随时可以关闭。'
+ }
+ for(const [key,,button] of permissions)button.onclick=()=>{systemDemo[key]=true;refreshSettings()}
+ $('#retryAccess').onclick=()=>{
+  refreshSettings()
+  if(!systemDemo.access||!systemDemo.input)$('#permissionNote').textContent='仍需允许'+permissions.filter(([key])=>!systemDemo[key]).map(([,name])=>name).join('和')+'。'
+ }
+ $('#loginSettings').onclick=()=>{systemDemo.pending=false;refreshSettings()}
  for(const box of $$('[data-setting]'))box.onchange=()=>{
   systemDemo[box.dataset.setting]=box.checked
-  $('#permissionNote').hidden=!systemDemo.desktop
+  if(box.dataset.setting==='login')systemDemo.pending=box.checked
+  refreshSettings()
  }
  $('#destination').onchange=e=>systemDemo.destination=e.target.selectedIndex
+ refreshSettings()
 }
 const keysFor=row=>customKeys.get(row)??row[2]
 const caps=keys=>keys?keys.split(' ').map(k=>`<kbd>${esc(k)}</kbd>`).join(''):'未绑定'
