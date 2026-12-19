@@ -1,5 +1,16 @@
 import Foundation
 
+extension URL {
+    /// 文件夹改名也会改变所有后代路径。先判断完整目录边界，避免把“设计稿”误作“设计”的子项。
+    /// 只改写路径引用，不读取磁盘，也不跟随末端的符号链接。
+    func relocated(from old: URL, to new: URL) -> URL {
+        if path == old.path { return URL(fileURLWithPath: new.path, isDirectory: hasDirectoryPath) }
+        let prefix = old.path + "/"
+        guard path.hasPrefix(prefix) else { return self }
+        return new.appendingPathComponent(String(path.dropFirst(prefix.count)), isDirectory: hasDirectoryPath)
+    }
+}
+
 enum ViewMode: Int, CaseIterable, Codable {
     case list, grid, columns
 
@@ -7,7 +18,7 @@ enum ViewMode: Int, CaseIterable, Codable {
     var symbol: String { ["list.bullet", "square.grid.2x2", "rectangle.split.3x1"][rawValue] }
 }
 
-enum Order: Int, CaseIterable {
+enum Order: Int, CaseIterable, Codable {
     case name, modified, size
     var title: String { ["名称", "修改时间", "大小"][rawValue] }
 }
@@ -57,6 +68,36 @@ final class BrowserTab {
         scrollY = 0
     }
 
+    /// 只有用户主动固定的标签可以跨启动保存。记录浏览方式，不保存筛选文字、选中文件或访问历史。
+    struct Pin: Codable, Equatable {
+        var location: URL
+        var view: ViewMode
+        var order: Order
+        var ascending: Bool
+        var iconSize: Double
+    }
+
+    var pin: Pin? {
+        guard pinned else { return nil }
+        return Pin(location: location, view: view, order: order, ascending: ascending, iconSize: iconSize)
+    }
+
+    convenience init?(restoring saved: Pin) {
+        guard saved.location.isFileURL, saved.location.path.hasPrefix("/") else { return nil }
+        self.init(saved.location, view: saved.view)
+        pinned = true
+        order = saved.order
+        ascending = saved.ascending
+        iconSize = min(240, max(83, saved.iconSize))
+    }
+
+    func relocate(from old: URL, to new: URL) {
+        location = location.relocated(from: old, to: new)
+        back = back.map { $0.relocated(from: old, to: new) }
+        forward = forward.map { $0.relocated(from: old, to: new) }
+        selection = Set(selection.map { $0.relocated(from: old, to: new) })
+    }
+
     func copyTab() -> BrowserTab {
         let clone = BrowserTab(location, view: view)
         clone.back = back
@@ -81,6 +122,21 @@ final class TabBook {
     var pinCount: Int { items.prefix { $0.pinned }.count }
 
     init(_ tab: BrowserTab) { items = [tab] }
+
+    var pins: [BrowserTab.Pin] { items.compactMap(\.pin) }
+
+    /// 启动时只读取当前页，其余固定页在首次选中时读取，避免逐个唤醒外接磁盘。
+    func restore(_ pins: [BrowserTab.Pin]) {
+        let valid = pins.compactMap { BrowserTab(restoring: $0) }
+        guard !valid.isEmpty else { return }
+        items = valid
+        selected = 0
+    }
+
+    func relocate(from old: URL, to new: URL) {
+        for tab in items { tab.relocate(from: old, to: new) }
+        for (_, tab) in closed { tab.relocate(from: old, to: new) }
+    }
 
     func select(_ index: Int) {
         if items.indices.contains(index) { selected = index }
@@ -138,6 +194,11 @@ final class TabBook {
 
 struct Visits {
     private(set) var urls: [URL] = []
+
+    mutating func relocate(from old: URL, to new: URL) {
+        var seen = Set<String>()
+        urls = urls.map { $0.relocated(from: old, to: new) }.filter { seen.insert($0.path).inserted }
+    }
 
     mutating func record(_ url: URL) {
         urls.removeAll { $0.path == url.path }
@@ -203,11 +264,7 @@ struct Favorites: Codable, Equatable {
     /// 应用内重命名或移动收藏目录的父级后，更新所有子目录快捷方式。
     mutating func relocate(from: URL, to: URL) {
         for i in links.indices {
-            let old = links[i].url.path
-            if old == from.path { links[i].url = to }
-            else if old.hasPrefix(from.path + "/") {
-                links[i].url = to.appendingPathComponent(String(old.dropFirst(from.path.count + 1)), isDirectory: true)
-            }
+            links[i].url = links[i].url.relocated(from: from, to: to)
         }
         var paths = Set<String>()
         links = links.filter { paths.insert($0.url.path).inserted }

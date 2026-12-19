@@ -28,6 +28,7 @@ final class TwinlyApp: NSObject, NSApplicationDelegate {
             controller?.announce("文件操作完成后可退出")
             return .terminateCancel
         }
+        controller?.savePins()
         return .terminateNow
     }
 

@@ -55,6 +55,11 @@ final class TwinlyWindow: NSWindowController, NSWindowDelegate {
         if let data = defaults.data(forKey: "favorites"), let saved = try? JSONDecoder().decode(Favorites.self, from: data) {
             favorites = saved
         }
+        if let data = defaults.data(forKey: "pinnedTabs"),
+           let pins = try? JSONDecoder().decode([[BrowserTab.Pin]].self, from: data), pins.count == 2 {
+            left.book.restore(pins[0])
+            right.book.restore(pins[1])
+        }
         ageColors = !defaults.bool(forKey: "plainTime")
         compact = defaults.bool(forKey: "compact")
         let theme = defaults.string(forKey: "theme")
@@ -95,12 +100,23 @@ final class TwinlyWindow: NSWindowController, NSWindowDelegate {
         root.sidebar.update()
     }
 
+    /// 左右两侧分别存储。最后一个固定页被取消后同时删除本机中的路径。
+    func savePins() {
+        let pins = [left.book.pins, right.book.pins]
+        if pins.allSatisfy({ $0.isEmpty }) {
+            defaults.removeObject(forKey: "pinnedTabs")
+        } else if let bytes = try? JSONEncoder().encode(pins) {
+            defaults.set(bytes, forKey: "pinnedTabs")
+        }
+    }
+
     func windowShouldClose(_ sender: NSWindow) -> Bool {
         if running { announce("正在处理文件，完成后再关闭"); return false }
         return true
     }
 
     func windowWillClose(_ notification: Notification) {
+        savePins()
         if isolated { pasteboard.releaseGlobally() }
         if let monitor { NSEvent.removeMonitor(monitor); self.monitor = nil }
         NSWorkspace.shared.notificationCenter.removeObserver(self)
@@ -159,6 +175,7 @@ final class TwinlyWindow: NSWindowController, NSWindowDelegate {
         left = right
         right = original
         root.ratio = 1 - root.ratio
+        savePins()
         root.needsLayout = true
         updateChrome()
     }
@@ -219,7 +236,7 @@ final class TwinlyWindow: NSWindowController, NSWindowDelegate {
         双击空白处返回上级目录，鼠标侧键后退、前进。
         点击地址栏复制并全选路径，⌘L 编辑路径。
         点星标收藏；拖到侧栏分组里可以整理收藏。
-        右键标签页固定，拖动排序或跨栏移动。
+        右键固定标签页，下次自动恢复。可拖动排序或跨栏移动。
 
         直接键入名称定位文件，↑ ↓ 切换，回车打开。
         空格预览，Tab 切换窗格，⌘1 / 2 / 3 切换视图。

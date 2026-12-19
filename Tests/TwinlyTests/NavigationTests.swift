@@ -110,6 +110,48 @@ final class NavigationTests: XCTestCase {
         XCTAssertEqual(files.count, 4)
     }
 
+    func testOnlyPinnedLocationsPersist() throws {
+        let a = BrowserTab(folder("工程"), view: .columns)
+        let book = TabBook(a)
+        a.order = .modified
+        a.ascending = false
+        a.iconSize = 182
+        a.query = "临时关键词"
+        a.selection = [folder("选中项")]
+        a.back = [folder("访问历史")]
+        book.togglePin(0)
+        book.add(BrowserTab(folder("普通页")))
+        let data = try JSONEncoder().encode(book.pins)
+        let restored = TabBook(BrowserTab(folder("初始目录")))
+        restored.restore(try JSONDecoder().decode([BrowserTab.Pin].self, from: data))
+        XCTAssertEqual(restored.items.count, 1)
+        XCTAssertEqual(restored.current.pin, a.pin)
+        XCTAssertTrue(restored.current.query.isEmpty)
+        XCTAssertTrue(restored.current.selection.isEmpty)
+        XCTAssertTrue(restored.current.back.isEmpty)
+        restored.togglePin(0)
+        XCTAssertTrue(restored.pins.isEmpty)
+    }
+
+    func testMovingParentUpdatesHistoryAndClosedTabs() throws {
+        let before = folder("项目"), after = folder("归档")
+        let a = BrowserTab(folder("项目/甲"))
+        a.arrive(folder("项目/乙"))
+        let book = TabBook(a)
+        book.add(BrowserTab(folder("项目/丙")))
+        XCTAssertTrue(book.close(1))
+        book.relocate(from: before, to: after)
+        XCTAssertEqual(book.current.location.path, folder("归档/乙").path)
+        XCTAssertEqual(book.current.back.last?.path, folder("归档/甲").path)
+        book.reopen()
+        XCTAssertEqual(book.current.location.path, folder("归档/丙").path)
+        var visits = Visits()
+        visits.record(after)
+        visits.record(before)
+        visits.relocate(from: before, to: after)
+        XCTAssertEqual(visits.urls, [after])
+    }
+
     func testAgeBands() {
         let now = Date()
         for (minutes, band) in [(-10, 0), (1439, 0), (1440, 1), (10080, 2), (43200, 3)] {

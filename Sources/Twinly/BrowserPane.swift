@@ -78,6 +78,7 @@ final class BrowserPane: Surface {
         rememberScroll()
         let old = tab
         mutate()
+        if !book.pins.isEmpty || old.pinned { windowHost?.savePins() }
         activate()
         if old !== tab { start() }
         else { tabs.needsLayout = true; tabs.needsDisplay = true }

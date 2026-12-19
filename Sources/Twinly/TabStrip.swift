@@ -90,7 +90,9 @@ final class TabStrip: Surface, NSDraggingSource {
         let tab = book.items[index]
         menu.add(tab.pinned ? "取消固定" : "固定标签页", icon: tab.pinned ? "pin.slash" : "pin") { [weak self] in
             book.togglePin(index)
+            self?.pane?.windowHost?.savePins()
             self?.needsLayout = true
+            self?.needsDisplay = true
         }
         menu.add("复制标签页", icon: "plus.square.on.square") { [weak pane] in
             pane?.changeTabs { book.add(tab.copyTab()) }
@@ -109,7 +111,7 @@ final class TabStrip: Surface, NSDraggingSource {
 
     private func cell(_ event: NSEvent) -> (Int, NSRect)? {
         let point = convert(event.locationInWindow, from: nil)
-        return cells.first { $0.1.contains(point) }
+        return cells.first { pane?.book.items.indices.contains($0.0) == true && $0.1.contains(point) }
     }
 
     override func mouseDown(with event: NSEvent) {

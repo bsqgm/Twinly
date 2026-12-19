@@ -22,22 +22,18 @@ extension TwinlyWindow {
                     self.lastMoves = result.moved
                 }
                 let changes = result.moved.filter { !$0.trashed }
-                for move in changes {
+                // 只在应用内成功移动目录后更新导航。绝不能把快捷方式改为指向废纸篓。
+                for move in changes where move.old.hasDirectoryPath {
                     self.favorites.relocate(from: move.old, to: move.new)
+                    self.visits.relocate(from: move.old, to: move.new)
+                    self.left.book.relocate(from: move.old, to: move.new)
+                    self.right.book.relocate(from: move.old, to: move.new)
                 }
-                if !changes.isEmpty { self.saveFavorites() }
+                if changes.contains(where: { $0.old.hasDirectoryPath }) {
+                    self.saveFavorites()
+                    self.savePins()
+                }
                 for pane in [self.left, self.right] {
-                    // 跟随在应用内改名或移动的目录。其他标签下次激活时再重新读取。
-                    for tab in pane.book.items {
-                        for move in changes {
-                            let old = tab.location.path
-                            if old == move.old.path {
-                                tab.location = URL(fileURLWithPath: move.new.path, isDirectory: true)
-                            } else if old.hasPrefix(move.old.path + "/") {
-                                tab.location = move.new.appendingPathComponent(String(old.dropFirst(move.old.path.count + 1)), isDirectory: true)
-                            }
-                        }
-                    }
                     let shouldSelect = pane === requestingPane && pane.tab === requestingTab
                     let first = result.produced.first { $0.deletingLastPathComponent().path == pane.tab.location.path }
                     pane.reload(selecting: shouldSelect ? first : nil)

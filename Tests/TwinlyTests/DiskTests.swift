@@ -91,6 +91,26 @@ final class DiskTests: XCTestCase {
         XCTAssertEqual(try String(contentsOf: new, encoding: .utf8), "不能覆盖")
     }
 
+    func testMoveFolderLinkLeavesTargetInPlace() throws {
+        let original = try folder("素材")
+        let target = try folder("转交")
+        let file = try put("保留.txt", under: original)
+        let shortcut = root.appendingPathComponent("指向素材", isDirectory: true)
+        try fm.createSymbolicLink(at: shortcut, withDestinationURL: original)
+        let rows = try Directory.read(root, hidden: false)
+        let entry = try XCTUnwrap(rows.first { $0.name == "指向素材" })
+        XCTAssertTrue(entry.folder)
+        XCTAssertTrue(entry.symbolic)
+        let result = FileJob.transfer([entry.url], to: target, move: true).run()
+        let moved = try XCTUnwrap(result.produced.first)
+        XCTAssertEqual(try fm.destinationOfSymbolicLink(atPath: moved.path), original.path)
+        XCTAssertNotNil(Identity(file))
+        XCTAssertNil(Identity(shortcut))
+        XCTAssertTrue(FileJob.undo(result.moved).run().failures.isEmpty)
+        XCTAssertNotNil(Identity(shortcut))
+        XCTAssertNotNil(Identity(file))
+    }
+
     func testResolveAndRead() throws {
         let sub = try folder("有 空格")
         let item = try put("样本.txt", under: sub)
