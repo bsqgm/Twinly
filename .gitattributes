@@ -1,0 +1,5 @@
+* text=auto eol=lf
+# 已评审原型包含内嵌图片，按原始字节保存。
+Prototype/Luma.html -text -diff
+*.png binary
+*.icns binary

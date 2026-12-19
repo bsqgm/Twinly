@@ -1,0 +1,26 @@
+# SwiftPM、Xcode 与本地编译产物
+.build/
+.swiftpm/
+DerivedData/
+xcuserdata/
+*.xcuserstate
+*.xcodeproj/
+dist/
+*.app/
+*.dmg
+*.zip
+*.xcresult/
+.DS_Store
+# 本机签名、配置、凭据和数据
+.env
+.env.*
+*.p12
+*.cer
+*.pem
+*.key
+*.mobileprovision
+*.provisionprofile
+*.sqlite*
+*.db
+*.log
+*.local.*
