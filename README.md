@@ -12,6 +12,28 @@
 
 这些改动已在主分支，下面的 0.2.0 安装包不包含这部分功能。
 
+### 系统集成
+
+打开 **Twinly → 设置…**（⌘,）或点击工具栏的“更多操作 → 系统集成…”。三项系统功能都需要主动开启。请使用已安装的 Twinly.app。直接运行 Swift 可调整外部打开偏好，但不会修改系统配置。
+
+![原生系统集成设置窗口](Docs/Twinly-Integration.png)
+
+截图来自隔离测试环境，所以需要安装应用才能使用的三个开关显示为灰色。
+
+| 选项 | 开启后的行为 | 关闭或退出 |
+| --- | --- | --- |
+| 使用 Twinly 作为默认文件查看器 | 兼容应用的“在 Finder 中显示”会定位并选中文件或文件夹。已运行的应用可能要重新打开。 | 关闭开关会恢复之前的查看器。如果其他应用后来修改了默认值，Twinly 会保留新选择。退出后该设置仍然有效，卸载前建议先关闭。 |
+| 双击桌面文件夹时使用 Twinly | 打开开关后，按提示允许辅助功能和输入监控。回到设置查看连接状态，必要时点“重新检查”或重启 Twinly。第一次访问桌面时系统还可能询问文件访问权限。 | 关闭窗口后继续在后台运行。关闭开关或按 ⌘Q 退出后，桌面双击由 Finder 处理。系统授予的权限可在“隐私与安全性”中撤销。 |
+| 登录时自动启动 | 向 macOS 注册 Twinly 登录项。若系统要求批准，点“查看登录项…”完成设置。 | 在这里关闭开关，或在系统设置中管理登录项。 |
+
+外部文件夹默认在当前窗口新建标签页，也可改成“在当前活动窗格打开”或“在新窗口打开”。开启“优先复用”后先找当前栏、另一栏和其他窗口中已打开该目录的普通页面。正在筛选的页面不会被替换，活动页已固定时也不会将它改到另一个目录。关闭复用后，按所选的打开位置处理。用 ⌘N 可手动创建新窗口，多个窗口共用收藏、剪切状态和撤销历史。
+
+**桌面接管的范围**仅限可识别的普通桌面文件夹。Twinly 只向 Finder 进程订阅左键按下、拖动、松开事件，不读取键盘输入，不轮询或关闭 Finder 窗口。第一次单击会正常选择图标，第二击前未能确认目录时保留原行为。文件、应用包、符号链接、磁盘、带修饰键的点击和普通 Finder 窗口均不接管。不同 macOS 版本、桌面叠放和 iCloud 状态可能影响识别。
+
+默认查看器使用当前用户的 NSFileViewer 偏好。直接指定 Finder 的应用、Dock 中的 Finder 和系统打开、存储面板仍保留原行为。Twinly 自己的“在 Finder 中显示”也保留访达入口。可以参阅 Apple 的[辅助功能权限](https://support.apple.com/zh-cn/guide/mac-help/mh43185/mac)和[输入监控权限说明](https://support.apple.com/zh-cn/guide/mac-help/mchl4cedafb6/mac)。
+
+[系统集成源码](https://github.com/bsqgm/Twinly/tree/cf0dd3f4ac6fa87f855eb6d9800965c937827c50) 在 macOS 15 上通过了 [44 项测试](https://github.com/bsqgm/Twinly/actions/runs/50472593370)，未打包。测试使用临时目录、模拟双击和独立偏好域，覆盖文件定位、权限未开启时的设置页、原查看器恢复和跨窗口路由，未向 Finder 发送鼠标事件或改动系统授权。安装新版后还需进行[桌面与系统集成验收](Docs/SystemIntegration.md)。
+
 ### 原地重命名
 
 单击选中一个文件或文件夹，稍等一下，再单击它的名称。等系统的双击判定时间过去，名称会变成输入框。快速双击仍然打开项目。也可以按 F2，或右键选“重命名”。列表、图标和分栏视图都支持。
@@ -33,11 +55,11 @@
 
 如果还在用 0.2.0，可在 Finder 选中一个项目，按 [⌥⌘C 拷贝完整路径](https://www.macobserver.com/tips/macos-copying-file-pathnames/)，切回 Twinly 后依次按 ⌘L、⌘V 和回车。这样也能打开目录或定位文件。
 
-通过新入口发送同一目录的多个文件时，Twinly 会一起选中它们。来自不同目录的项目会按目录分到不同标签页，优先复用没有筛选条件的现有页面。Twinly 不会监听 Finder 窗口，也不会自动接管其他应用的[系统打开面板](https://developer.apple.com/documentation/appkit/nsopenpanel)。
+通过新入口发送同一目录的多个文件时，Twinly 会一起选中它们。来自不同目录的项目会按目录分到不同标签页，第一项目录决定目标窗格。拖到地址栏始终使用指定栏。其他应用的[系统打开面板](https://developer.apple.com/documentation/appkit/nsopenpanel)仍然由系统管理。
 
 Finder 服务与程序坞入口要等安装包含这些功能的新版应用后才能使用。直接运行 `swift run Twinly` 可测试窗口内交互，不能用来验证系统服务注册。安装新版后如果服务没有出现，可在“系统设置 → 键盘 → 键盘快捷键 → 服务”检查开关或指定快捷键。详见 [Apple 的服务说明](https://support.apple.com/zh-cn/guide/mac-help/mchlp1012/mac)和[打开、存储面板中的路径跳转示例](https://macmost.com/mac-finder-go-to-folder-advanced-tips.html)。
 
-[主分支对应源码](https://github.com/bsqgm/Twinly/tree/77c8182a4e7441fa307f8cfda203f8f66d1d7fb1) 在 macOS 15 上通过了 [37 项测试](https://github.com/bsqgm/Twinly/actions/runs/50469274198)。测试覆盖窗口改名、撤销、Finder 服务声明、独立粘贴板和文件定位。本次仅验证源码，未生成安装包。实际 Finder 菜单、程序坞和跨应用拖放仍需在安装新版应用后验证。
+[原地改名与 Finder 服务对应源码](https://github.com/bsqgm/Twinly/tree/77c8182a4e7441fa307f8cfda203f8f66d1d7fb1) 在 macOS 15 上通过了 [37 项测试](https://github.com/bsqgm/Twinly/actions/runs/50469274198)。测试覆盖窗口改名、撤销、Finder 服务声明、独立粘贴板和文件定位。本次仅验证源码，未生成安装包。实际 Finder 菜单、程序坞和跨应用拖放仍需在安装新版应用后验证。
 
 ## 试用 0.2.0
 
