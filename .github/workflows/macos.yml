@@ -16,7 +16,8 @@ jobs:
   mac:
     name: macOS 原生验证
     runs-on: macos-15
-    timeout-minutes: 3
+    # 仅验证时不执行安装包步骤，缩短时限以保护手动授权的构建额度。
+    timeout-minutes: ${{ inputs.package && 3 || 2 }}
     steps:
       - name: 读取源码
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -34,7 +35,7 @@ jobs:
           TWINLY_PREVIEWS: ${{ github.workspace }}/dist
         run: swift test -j 3
       - name: 生成通用安装包
-        if: inputs.package
+        if: ${{ inputs.package == true }}
         run: bash Scripts/package.sh
       - name: 保存私有构建产物
         if: always()

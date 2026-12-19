@@ -5,6 +5,8 @@ final class FileCanvas: Surface, NSDraggingSource {
     weak var board: FileBoard?
     private var dragOrigin: NSPoint?
     private var delayedSelection: Int?
+    // 等到松开鼠标再判断，支持从已选中的文字直接拖动文件。
+    private var renameCandidate: URL?
     private var waiting: DispatchWorkItem?
     private var hoverURL: URL?
     private var hoverPosition: NSPoint?
@@ -44,8 +46,9 @@ final class FileCanvas: Surface, NSDraggingSource {
                 if Thumbnails.shared.isPhoto(entry) {
                     drawPhotograph(image, in: slot)
                 } else { drawIcon(image, in: slot) }
-                entry.name.paint(NSRect(x: frame.minX + 3, y: frame.maxY - 23, width: frame.width - 6, height: 22),
-                                 font: .systemFont(ofSize: 12), align: .center)
+                if board.pane?.windowHost?.inlineName.paintEditor(for: entry, in: board) != true {
+                    entry.name.paint(board.nameRect(frame), font: board.nameFont, align: .center)
+                }
                 paintTag(entry, x: frame.maxX - 10, y: frame.minY + 10)
             } else {
                 drawRow(entry, frame, image, board)
@@ -78,16 +81,15 @@ final class FileCanvas: Surface, NSDraggingSource {
         if entry.symbolic {
             "↗".paint(iconRect.offsetBy(dx: -3, dy: 6), font: .boldSystemFont(ofSize: 11), color: .secondaryLabelColor)
         }
-        let start = iconRect.maxX + 9
+        let slot = board.nameRect(frame)
         let badges = column || board.width < 310
-        let nameEnd = badges ? frame.maxX - 17 : floor(board.width * 0.56) - 9
-        let showPath = board.pane?.combinedResults == true && !board.ancestor && !board.compact && board.mode != .columns
-        let titleHeight = showPath ? frame.height - 14 : frame.height
-        entry.name.paint(NSRect(x: start, y: frame.minY, width: nameEnd - start - 9, height: titleHeight),
-                         font: .systemFont(ofSize: column ? 12.5 : 13.5))
-        if showPath {
+        let nameEnd = slot.maxX + 9
+        if board.pane?.windowHost?.inlineName.paintEditor(for: entry, in: board) != true {
+            entry.name.paint(slot, font: board.nameFont)
+        }
+        if board.showsParent {
             let parent = Directory.parentTitle(entry.url, inside: board.pane?.tab.scope == nil ? board.location : nil)
-            parent.paint(NSRect(x: start, y: frame.maxY - 16, width: nameEnd - start - 9, height: 15),
+            parent.paint(NSRect(x: slot.minX, y: frame.maxY - 16, width: slot.width, height: 15),
                          font: .systemFont(ofSize: 10.5), color: .secondaryLabelColor)
         }
         paintTag(entry, x: nameEnd, y: frame.midY)
@@ -114,6 +116,9 @@ final class FileCanvas: Surface, NSDraggingSource {
 
     override func mouseDown(with event: NSEvent) {
         guard let board, let pane = board.pane else { return }
+        let alreadyActive = pane.isActive
+        pane.windowHost?.inlineName.cancelPending()
+        renameCandidate = nil
         pane.activate()
         let point = convert(event.locationInWindow, from: nil)
         let index = board.index(point)
@@ -129,6 +134,14 @@ final class FileCanvas: Surface, NSDraggingSource {
             pane.open(entry)
             return
         }
+        // 按下之前就必须是该栏唯一选中的项目。分栏的上级列会自动高亮沿途的目录，
+        // 只有当前打开的那一级才允许再次点名称改名，更高层仍可单击导航。
+        if alreadyActive && event.clickCount == 1 && !pane.inTrash && !pane.reading &&
+            event.modifierFlags.intersection([.command, .shift, .option, .control]).isEmpty &&
+            board.selected.count == 1 && board.selected.contains(index) && board.hitsName(point, at: index) &&
+            (!board.ancestor || entry.url.path == pane.tab.location.path) {
+            renameCandidate = entry.url
+        }
         dragOrigin = point
         let modifiers = event.modifierFlags.intersection([.command, .shift])
         if modifiers.isEmpty && board.selected.contains(index) && board.selected.count > 1 {
@@ -138,9 +151,16 @@ final class FileCanvas: Surface, NSDraggingSource {
     }
 
     override func mouseUp(with event: NSEvent) {
-        defer { dragOrigin = nil; delayedSelection = nil }
-        guard dragOrigin != nil, let board, let pane = board.pane else { return }
+        defer { dragOrigin = nil; delayedSelection = nil; renameCandidate = nil }
+        guard let origin = dragOrigin, let board, let pane = board.pane else { return }
         if let delayedSelection { board.select(delayedSelection) }
+        let point = convert(event.locationInWindow, from: nil)
+        if let file = renameCandidate, let index = board.index(point), board.items[index].url == file,
+           board.hitsName(point, at: index), hypot(point.x - origin.x, point.y - origin.y) <= 4,
+           event.modifierFlags.intersection([.command, .shift, .option, .control]).isEmpty {
+            pane.windowHost?.inlineName.schedule(file, on: board)
+            return
+        }
         guard board.mode == .columns, board.selected.count == 1, let entry = board.selectedItem,
               event.modifierFlags.intersection([.shift, .command]).isEmpty else { return }
         if pane.inTrash { return }
@@ -150,6 +170,7 @@ final class FileCanvas: Surface, NSDraggingSource {
 
     override func rightMouseDown(with event: NSEvent) {
         guard let board, let pane = board.pane else { return }
+        pane.windowHost?.inlineName.cancelPending()
         pane.activate()
         let index = board.index(convert(event.locationInWindow, from: nil))
         if let index {
@@ -174,6 +195,8 @@ final class FileCanvas: Surface, NSDraggingSource {
         guard hypot(p.x - origin.x, p.y - origin.y) > 4 else { return }
         dragOrigin = nil
         delayedSelection = nil
+        renameCandidate = nil
+        board.pane?.windowHost?.inlineName.cancelPending()
         let dragging = board.selectedURLs.enumerated().map { i, url -> NSDraggingItem in
             let item = NSDraggingItem(pasteboardWriter: url as NSURL)
             let shift = CGFloat(min(4, i)) * 3

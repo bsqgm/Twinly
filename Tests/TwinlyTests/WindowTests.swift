@@ -76,6 +76,14 @@ final class WindowTests: XCTestCase {
         try draw(host.root)
         try await Task.sleep(nanoseconds: 650_000_000)
         try draw(host.root, name: "Twinly-Light")
+        // 仅渲染窗口内容视图的编辑状态，图片不包含用户文件和实际访达窗口。
+        host.renameSelection()
+        XCTAssertTrue(host.inlineName.board === host.left.board)
+        if let input = host.inlineName.field.currentEditor() as? NSTextView {
+            XCTAssertEqual(input.selectedRange(), NSRange(location: 0, length: ("设计规范" as NSString).length))
+        }
+        try draw(host.root, name: "Twinly-Rename")
+        host.inlineName.cancel()
         XCTAssertNotNil(host.left.availableBytes)
         XCTAssertNotNil(host.locationMenu(left).item(withTitle: "上移"))
         XCTAssertNotNil(host.itemMenu(host.left.board.selectedURLs, in: left).item(withTitle: "设置标签")?.submenu)
@@ -261,6 +269,140 @@ final class WindowTests: XCTestCase {
         try await waitFor { !host.running && !pane.reading && pane.board.items.count == 1 }
         XCTAssertNil(Identity(a))
         XCTAssertNotNil(Identity(b))
+    }
+
+
+    /// 用鼠标事件直接调用画布响应函数，不向窗口服务器投递事件，也不移动鼠标或抓取桌面。
+    @MainActor
+    private func click(_ view: NSView, at point: NSPoint, count: Int = 1, flags: NSEvent.ModifierFlags = []) throws {
+        let window = try XCTUnwrap(view.window)
+        let location = view.convert(point, to: nil)
+        for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+            let event = try XCTUnwrap(NSEvent.mouseEvent(with: type, location: location, modifierFlags: flags,
+                                                       timestamp: ProcessInfo.processInfo.systemUptime,
+                                                       windowNumber: window.windowNumber, context: nil, eventNumber: 1,
+                                                       clickCount: count, pressure: type == .leftMouseDown ? 1 : 0))
+            if type == .leftMouseDown { view.mouseDown(with: event) }
+            else { view.mouseUp(with: event) }
+        }
+    }
+
+    @MainActor
+    func testRenameAndFinderNavigationInWindow() async throws {
+        _ = NSApplication.shared
+        let fm = FileManager.default
+        let id = "TwinlyInline-" + UUID().uuidString
+        let temp = fm.temporaryDirectory.appendingPathComponent(id, isDirectory: true)
+        // 把两级上级分栏也留在本次创建的目录树内。
+        let root = temp.appendingPathComponent("工作室/设计", isDirectory: true)
+        let suite = try XCTUnwrap(UserDefaults(suiteName: id))
+        let folder = root.appendingPathComponent("交付.2026", isDirectory: true)
+        try fm.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer {
+            suite.removePersistentDomain(forName: id)
+            try? fm.removeItem(at: temp)
+        }
+        let a = root.appendingPathComponent("设计图.初稿.txt"), b = root.appendingPathComponent("占用.txt")
+        let destination = root.appendingPathComponent("最终稿.txt")
+        try Data([11]).write(to: a)
+        try Data([12]).write(to: b)
+        let host = TwinlyWindow(leftURL: root, rightURL: folder, preferences: suite, isolated: true)
+        let window = try XCTUnwrap(host.window)
+        defer { window.close() }
+        let pane = host.left, board = pane.board, edit = host.inlineName
+        window.setContentSize(NSSize(width: 1220, height: 740))
+        host.start()
+        try await waitFor { !pane.reading && !host.right.reading && board.items.count == 3 }
+        host.root.layoutSubtreeIfNeeded()
+        let item = try XCTUnwrap(board.items.firstIndex { $0.name == a.lastPathComponent })
+        let row = board.cell(item), label = board.nameRect(row)
+        let name = NSPoint(x: label.minX + 10, y: label.midY)
+        let icon = NSPoint(x: row.minX + 15, y: row.midY)
+        XCTAssertTrue(board.hitsName(name, at: item))
+        XCTAssertFalse(board.hitsName(icon, at: item))
+        XCTAssertFalse(board.hitsName(NSPoint(x: row.maxX - 9, y: row.midY), at: item))
+
+        // 第一次选中、再点图标都不会进入编辑。慢点名称才出现原地编辑框。
+        try click(board.canvas, at: name)
+        XCTAssertEqual(board.selectedItem?.name, a.lastPathComponent)
+        try click(board.canvas, at: icon)
+        let interval = UInt64((NSEvent.doubleClickInterval + 0.08) * 1_000_000_000)
+        try await Task.sleep(nanoseconds: interval)
+        XCTAssertNil(edit.board)
+        try click(board.canvas, at: name)
+        XCTAssertNil(edit.board)
+        try await waitFor { edit.board === board }
+        XCTAssertTrue(edit.field.superview === board.canvas)
+        XCTAssertTrue(row.contains(edit.field.frame))
+        XCTAssertNil(window.attachedSheet)
+        // 目录更新不能使刚输入的名称消失。非法输入和同名冲突留在原处，不触发文件任务或警告框。
+        pane.scheduleRefresh()
+        try await Task.sleep(nanoseconds: 360_000_000)
+        XCTAssertTrue(edit.board === board)
+        edit.commit("../错误")
+        XCTAssertTrue(edit.invalid)
+        edit.commit(b.lastPathComponent)
+        XCTAssertTrue(edit.invalid)
+        XCTAssertFalse(host.running)
+        XCTAssertTrue(edit.board === board)
+        XCTAssertNil(window.attachedSheet)
+        XCTAssertEqual(try Data(contentsOf: b), Data([12]))
+        let text = NSTextView(frame: .zero)
+        text.string = destination.lastPathComponent
+        XCTAssertTrue(edit.control(edit.field, textView: text, doCommandBy: #selector(NSResponder.insertNewline(_:))))
+        try await waitFor { !host.running && !pane.reading && board.selectedItem?.name == destination.lastPathComponent }
+        XCTAssertNil(edit.board)
+        XCTAssertEqual(try Data(contentsOf: destination), Data([11]))
+        XCTAssertNil(Identity(a))
+        XCTAssertEqual(host.undoSteps.steps.count, 1)
+        host.undoMove()
+        try await waitFor { !host.running && !pane.reading && board.selectedItem?.name == a.lastPathComponent }
+        XCTAssertNil(Identity(destination))
+        XCTAssertEqual(try Data(contentsOf: a), Data([11]))
+
+        // F2 与右键菜单走同一入口，切换视图后编辑框仍位于对应名称区域。
+        for view in [ViewMode.grid, .columns, .list] {
+            pane.changeMode(view)
+            host.root.layoutSubtreeIfNeeded()
+            host.renameSelection()
+            XCTAssertTrue(edit.board === board)
+            let index = try XCTUnwrap(board.selected.first)
+            XCTAssertTrue(board.nameRect(board.cell(index)).intersects(edit.field.frame))
+            XCTAssertTrue(edit.control(edit.field, textView: text, doCommandBy: #selector(NSResponder.cancelOperation(_:))))
+            XCTAssertNil(edit.board)
+            XCTAssertFalse(host.running)
+        }
+        XCTAssertNotNil(host.itemMenu(board.selectedURLs, in: root).item(withTitle: "重命名"))
+        XCTAssertTrue(host.undoSteps.steps.isEmpty)
+
+        // 已选中的文件夹上快速双击应直接进入。迟到的定时任务不能落在新目录中的同一行。
+        let dir = try XCTUnwrap(board.items.firstIndex { $0.name == folder.lastPathComponent })
+        board.select(dir)
+        let title = board.nameRect(board.cell(dir))
+        let point = NSPoint(x: title.minX + 8, y: title.midY)
+        try click(board.canvas, at: point)
+        try click(board.canvas, at: point, count: 2)
+        try await waitFor { !pane.reading && pane.tab.location.lastPathComponent == folder.lastPathComponent }
+        try await Task.sleep(nanoseconds: interval)
+        XCTAssertNil(edit.board)
+
+        // 主动发送 Finder 选择后保留原标签页，重复定位只更新已有标签页，不运行任何文件。
+        let previous = pane.tab
+        host.showFromFinder([a, b, a])
+        try await waitFor { !pane.reading && board.selected.count == 2 }
+        XCTAssertTrue(pane.book.items.contains { $0 === previous })
+        XCTAssertEqual(Set(board.selectedURLs.map(\.lastPathComponent)), [a.lastPathComponent, b.lastPathComponent])
+        XCTAssertEqual(host.right.tab.location.path, folder.standardizedFileURL.path)
+        let count = pane.book.items.count
+        host.showFromFinder([b])
+        try await waitFor { !pane.reading && board.selected.count == 1 && board.selectedItem?.name == b.lastPathComponent }
+        XCTAssertEqual(pane.book.items.count, count)
+        XCTAssertTrue(host.undoSteps.steps.isEmpty)
+        XCTAssertTrue(host.recentFiles.urls.isEmpty)
+        // 地址栏区分单击和拖动后，普通点击依然复制目录而非当前选中的文件。
+        host.root.layoutSubtreeIfNeeded()
+        try click(pane.address, at: NSPoint(x: 12, y: 22))
+        XCTAssertEqual(host.pasteboard.string(forType: .string), pane.tab.location.path)
     }
 
     @MainActor

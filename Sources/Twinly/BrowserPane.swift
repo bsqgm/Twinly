@@ -141,12 +141,22 @@ final class BrowserPane: Surface {
         }
     }
 
+    private var editingName: Bool { windowHost?.inlineName.board?.pane === self }
+
+    /// 编辑时暂存目录变动，以免别的应用写入文件时突然打断输入。编辑结束只需一次合并刷新。
+    func resumeAfterRename() {
+        if refreshAfterRead && !loading && spring == nil {
+            refreshAfterRead = false
+            scheduleRefresh()
+        }
+    }
+
     /// 文件监视事件不会抢占正在进行的导航。连续写入只触发一次合并后的刷新。
     func scheduleRefresh() {
         refreshTask?.cancel()
         let task = DispatchWorkItem { [weak self] in
             guard let self else { return }
-            if self.loading || self.spring != nil { self.refreshAfterRead = true }
+            if self.loading || self.spring != nil || self.editingName { self.refreshAfterRead = true }
             else { self.reload() }
         }
         refreshTask = task
@@ -155,7 +165,7 @@ final class BrowserPane: Surface {
 
     /// 用户正在切换目录时，文件操作的自动刷新不能把画面拉回上一个目录。
     func refreshAfterJob(selecting url: URL?) {
-        if loading || spring != nil { refreshAfterRead = true }
+        if loading || spring != nil || editingName { refreshAfterRead = true }
         else { reload(selecting: url) }
     }
 
@@ -166,6 +176,7 @@ final class BrowserPane: Surface {
 
     private func read(_ url: URL, via: BrowserTab.Navigation = .visit, selecting: URL? = nil,
                       refreshing: Bool = false, newTab: Bool = false) {
+        if editingName { windowHost?.inlineName.cancel(refocus: false) }
         serial += 1
         let generation = serial
         let hidden = windowHost?.hiddenFiles ?? false
@@ -243,7 +254,8 @@ final class BrowserPane: Surface {
                         self.availableBytes = listing.available
                         self.notice = listing.note.isEmpty && listing.skipped > 0
                             ? "\(listing.skipped) 个目录未能统计" : listing.note
-                        self.showRows(reveal: selecting != nil || (!refreshing && !newTab))
+                        self.showRows(reveal: selecting != nil || self.tab.revealAfterLoad || (!refreshing && !newTab))
+                        self.tab.revealAfterLoad = false
                         self.loadParents()
                         if collection == nil {
                             self.observe(url, generation: generation)

@@ -33,6 +33,8 @@ final class BrowserTab {
     var ascending = true
     var pinned = false
     var selection: Set<URL> = []
+    // 从 Finder 传入而尚未读出的标签页在第一次显示时滚到对应文件。
+    var revealAfterLoad = false
     var query = ""
     var filter = SearchFilter()
     var scope: CollectionScope?
@@ -68,6 +70,7 @@ final class BrowserTab {
         // 从子目录回到父目录时自动选中原文件夹，便于接着浏览相邻目录。
         selection = location.deletingLastPathComponent().standardizedFileURL.path == next.path ? [location] : []
         location = next
+        revealAfterLoad = false
         query = ""
         scope = nil
         filter = SearchFilter()

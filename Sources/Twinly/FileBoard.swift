@@ -124,6 +124,8 @@ final class FileBoard: Surface {
     required init?(coder: NSCoder) { fatalError("仅使用代码创建") }
 
     func display(_ rows: [Entry], at directory: URL, mode: ViewMode, selection: Set<URL>, offset: CGFloat) {
+        // 重建布局时决不能让旧输入框留在另一行上。目录监视触发的刷新在编辑期间会被延后。
+        if let editor = pane?.windowHost?.inlineName, editor.board === self { editor.cancel(refocus: false) }
         location = directory
         items = rows
         self.mode = mode
@@ -155,6 +157,7 @@ final class FileBoard: Surface {
         let lines = (items.count + countAcross - 1) / countAcross
         let height = CGFloat(lines) * strideY + 2 * inset
         canvas.place(0, 0, width, max(scroll.contentSize.height, height))
+        pane?.windowHost?.inlineName.layout(in: self)
         canvas.needsDisplay = true
     }
 

@@ -1,7 +1,7 @@
 import AppKit
 
 /// 面包屑和编辑框共用同一块区域。点击路径尾部直接复制，点击上级目录独立导航。
-final class PathBar: Surface, NSTextFieldDelegate {
+final class PathBar: Surface, NSTextFieldDelegate, NSDraggingSource {
     weak var pane: BrowserPane?
     private let field = NSTextField()
     private let star = ToolButton("star", "收藏当前文件夹", size: 15)
@@ -11,9 +11,14 @@ final class PathBar: Surface, NSTextFieldDelegate {
     private var segments: [(rect: NSRect, url: URL, arrow: Bool)] = []
     private var locationRect = NSRect.zero
     private var editing = false
+    private var pressedPath: (folder: URL, point: NSPoint)?
+    private var receiving = false {
+        didSet { if oldValue != receiving { needsDisplay = true } }
+    }
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
+        registerForDraggedTypes([.fileURL])
         install(field, star, copyPath, sort)
         field.isHidden = true
         field.delegate = self
@@ -50,7 +55,7 @@ final class PathBar: Surface, NSTextFieldDelegate {
         star.toolTip = saved ? "取消收藏" : "收藏当前文件夹"
         star.setAccessibilityLabel(star.toolTip)
         for (index, item) in modes.enumerated() { item.selected = pane.tab.view.rawValue == index }
-        toolTip = pane.tab.scope == nil ? pane.tab.location.path + "　点当前目录或空白处复制" : "点按返回原目录"
+        toolTip = pane.tab.scope == nil ? pane.tab.location.path + "　点按复制路径，拖出当前文件夹，拖入项目在此栏定位" : "点按返回原目录"
         needsLayout = true
         needsDisplay = true
     }
@@ -77,6 +82,14 @@ final class PathBar: Surface, NSTextFieldDelegate {
         guard let pane else { return }
         if editing {
             locationRect.insetBy(dx: -2, dy: -2).paint(Palette.accent.withAlphaComponent(0.4), radius: 8)
+            return
+        }
+        if receiving {
+            locationRect.paint(Palette.accent, radius: 7)
+            locationRect.insetBy(dx: 1.5, dy: 1.5).paint(.controlBackgroundColor, radius: 6)
+            let label = NSRect(x: locationRect.minX + 9, y: locationRect.minY,
+                               width: max(0, locationRect.width - (copyPath.isHidden ? 42 : 66)), height: locationRect.height)
+            "在此栏显示".paint(label, font: .systemFont(ofSize: 12.5, weight: .semibold), color: Palette.accent)
             return
         }
         locationRect.paint(Palette.line, radius: 7)
@@ -148,6 +161,7 @@ final class PathBar: Surface, NSTextFieldDelegate {
     }
 
     override func mouseDown(with event: NSEvent) {
+        pressedPath = nil
         guard let pane else { return }
         let point = convert(event.locationInWindow, from: nil)
         guard locationRect.contains(point) else { pane.activate(); return }
@@ -160,7 +174,67 @@ final class PathBar: Surface, NSTextFieldDelegate {
                 return
             }
         }
+        // 松手时才执行点击，避免用户把当前位置拖给系统面板时意外覆写剪贴板。
+        pane.activate()
+        pressedPath = (pane.tab.location, point)
+    }
+
+    override func mouseUp(with event: NSEvent) {
+        defer { pressedPath = nil }
+        guard let pressedPath, let pane, pane.tab.scope == nil, pane.tab.location == pressedPath.folder,
+              locationRect.contains(convert(event.locationInWindow, from: nil)) else { return }
         edit(copy: true)
+    }
+
+    override func mouseDragged(with event: NSEvent) {
+        guard let path = pressedPath, pane?.tab.location == path.folder, pane?.tab.scope == nil else { return }
+        let point = convert(event.locationInWindow, from: nil)
+        guard hypot(point.x - path.point.x, point.y - path.point.y) > 4 else { return }
+        pressedPath = nil
+        let item = NSDraggingItem(pasteboardWriter: path.folder as NSURL)
+        let icon = NSWorkspace.shared.icon(forFile: path.folder.path)
+        item.setDraggingFrame(NSRect(x: point.x - 16, y: point.y - 16, width: 32, height: 32), contents: icon)
+        beginDraggingSession(with: [item], event: event, source: self)
+    }
+
+    func draggingSession(_ session: NSDraggingSession, sourceOperationMaskFor context: NSDraggingContext) -> NSDragOperation {
+        // 在 Twinly 内只能借此定位目录，避免把整棵目录无意复制到文件区。对外也从不允许移动。
+        context == .withinApplication ? .link : [.copy, .link]
+    }
+
+    /// 文件区接收复制或移动，地址栏只负责定位。即使拖入多个项目也不提交任何文件操作。
+    private func navigationOperation(_ sender: NSDraggingInfo) -> NSDragOperation {
+        guard !editing, locationRect.contains(convert(sender.draggingLocation, from: nil)),
+              sender.draggingPasteboard.canReadObject(forClasses: [NSURL.self],
+                                                      options: [.urlReadingFileURLsOnly: true]) else { return [] }
+        let offered = sender.draggingSourceOperationMask
+        if offered.contains(.link) { return .link }
+        if offered.contains(.generic) { return .generic }
+        return offered.contains(.copy) ? .copy : []
+    }
+
+    override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation { draggingUpdated(sender) }
+
+    override func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation {
+        let operation = navigationOperation(sender)
+        receiving = !operation.isEmpty
+        return operation
+    }
+
+    override func draggingExited(_ sender: NSDraggingInfo?) { receiving = false }
+    override func draggingEnded(_ sender: NSDraggingInfo) { receiving = false }
+
+    override func prepareForDragOperation(_ sender: NSDraggingInfo) -> Bool {
+        !navigationOperation(sender).isEmpty
+    }
+
+    override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
+        defer { receiving = false }
+        guard let pane, let host = pane.windowHost, !navigationOperation(sender).isEmpty else { return false }
+        let urls = Clipboard.urls(sender.draggingPasteboard)
+        guard !urls.isEmpty else { return false }
+        host.showFromFinder(urls, in: pane)
+        return true
     }
 
     override func otherMouseDown(with event: NSEvent) {

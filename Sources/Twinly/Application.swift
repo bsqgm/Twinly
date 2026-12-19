@@ -4,6 +4,8 @@ import AppKit
 @MainActor
 final class TwinlyApp: NSObject, NSApplicationDelegate {
     private var controller: TwinlyWindow?
+    // Dock 的打开事件可能早于 applicationDidFinishLaunching。等主窗口建立后统一交给导航层。
+    private var pendingLocations: [URL] = []
 
     static func main() {
         let app = NSApplication.shared
@@ -16,10 +18,24 @@ final class TwinlyApp: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         let host = TwinlyWindow()
         controller = host
+        NSApp.servicesProvider = self
         NSApp.mainMenu = makeMenu(host)
         host.showWindow(nil)
         host.start()
         NSApp.activate(ignoringOtherApps: true)
+        if !pendingLocations.isEmpty {
+            host.showFromFinder(pendingLocations)
+            pendingLocations.removeAll()
+        }
+    }
+
+    func application(_ application: NSApplication, open urls: [URL]) {
+        receiveLocations(urls)
+    }
+
+    func receiveLocations(_ urls: [URL]) {
+        if let controller { controller.showFromFinder(urls) }
+        else { pendingLocations.append(contentsOf: urls.filter { $0.isFileURL }) }
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
@@ -60,7 +76,7 @@ final class TwinlyApp: NSObject, NSApplicationDelegate {
         file.divider()
         key(file, "新建文件夹…", "n", [.command, .shift]) { host.newFolder() }
         key(file, "打开", "o") { host.active.openSelected() }
-        file.add("重命名…") { if let item = host.active.board.selectedItem { host.rename(item.url) } }
+        file.add("重命名") { host.renameSelection() }
         key(file, "复制完整路径", "c", [.command, .shift]) { host.copyPaths() }
         file.add("快速查看") { host.quickLook() }
         file.add("移到废纸篓…") { host.trashSelected() }
@@ -131,6 +147,16 @@ extension TwinlyWindow {
             return false
         }
         guard e.window === window else { return false }
+        // 等待慢点时任何新输入都应取消计时。编辑框外的点击先交还文本焦点，再由原控件处理。
+        inlineName.cancelPending()
+        if e.type == .leftMouseDown || e.type == .rightMouseDown || e.type == .otherMouseDown {
+            if let target = inlineName.board {
+                let input = inlineName.field
+                if !input.bounds.contains(input.convert(e.locationInWindow, from: nil)) {
+                    window.makeFirstResponder(target.canvas)
+                }
+            }
+        }
         if e.type == .otherMouseDown || e.type == .otherMouseUp {
             guard e.buttonNumber == 3 || e.buttonNumber == 4 else { return false }
             if e.type == .otherMouseUp {
@@ -168,7 +194,7 @@ extension TwinlyWindow {
         case 53:
             if active.isSearching { active.clearSearch() }
             else { board.select(nil) }
-        case 120: if let item = board.selectedItem { rename(item.url) }
+        case 120: renameSelection()
         case 118: active.address.edit()
         case 96, 97:
             if dual && !active.inTrash && other.canWriteHere && !board.selectedURLs.isEmpty { run(.transfer(board.selectedURLs, to: other.tab.location, move: key == 97)) }

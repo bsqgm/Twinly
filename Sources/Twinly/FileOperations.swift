@@ -60,7 +60,7 @@ struct JobResult {
 
 enum FileJob {
     case folder(URL, String)
-    case rename(URL, String)
+    case rename(URL, String, expected: Identity? = nil)
     case transfer([URL], to: URL, move: Bool)
     case trash([URL])
     case undo([Relocation])
@@ -162,8 +162,10 @@ enum FileJob {
                 try fm.createDirectory(at: url, withIntermediateDirectories: false)
                 result.created(url)
             }
-        case .rename(let old, let name):
+        case .rename(let old, let name, let expected):
             attempt(old) {
+                // 编辑框打开后，同一路径可能已被其他应用替换。队列真正执行时再次核验身份。
+                if let expected, Identity(old) != expected { throw FileIssue("原项目已移走或被替换，未重命名。") }
                 let dest = try Self.child(name, under: old.deletingLastPathComponent(), directory: old.hasDirectoryPath)
                 if old.lastPathComponent == name { return }
                 try Self.requireFree(dest)

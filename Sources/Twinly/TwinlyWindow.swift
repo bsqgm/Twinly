@@ -32,6 +32,8 @@ final class TwinlyWindow: NSWindowController, NSWindowDelegate {
     var coloredFiles = Set<URL>()
     var trashIndex = TrashIndex()
     var filterSheet: FilterSheet?
+    let inlineName = InlineRename()
+    let finderQueue = DispatchQueue(label: "io.github.bsqgm.Twinly.finder", qos: .userInitiated)
 
     init(leftURL: URL = Directory.home, rightURL: URL = Directory.applications,
          preferences: UserDefaults = .standard, isolated: Bool = false) {
@@ -97,7 +99,7 @@ final class TwinlyWindow: NSWindowController, NSWindowDelegate {
         right.start()
         activate(left)
         if !isolated && monitor == nil {
-            monitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .otherMouseDown, .otherMouseUp]) { [weak self] event in
+            monitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .leftMouseDown, .rightMouseDown, .otherMouseDown, .otherMouseUp, .scrollWheel]) { [weak self] event in
                 guard let self else { return event }
                 return self.route(event) ? nil : event
             }
@@ -124,7 +126,12 @@ final class TwinlyWindow: NSWindowController, NSWindowDelegate {
         return true
     }
 
+    func windowDidResignKey(_ notification: Notification) {
+        inlineName.cancelPending()
+    }
+
     func windowWillClose(_ notification: Notification) {
+        inlineName.cancel(refocus: false)
         savePins()
         left.stopReading()
         right.stopReading()
@@ -137,6 +144,7 @@ final class TwinlyWindow: NSWindowController, NSWindowDelegate {
 
     func activate(_ pane: BrowserPane) {
         if active !== pane {
+            inlineName.cancelPending()
             active.stopFinding()
             active.address.stopEditing()
             active = pane
@@ -256,10 +264,13 @@ final class TwinlyWindow: NSWindowController, NSWindowDelegate {
         点标签图标设置颜色，侧栏可按颜色浏览。
         ⌘T 新建标签页，⇧⌘T 恢复刚关闭的标签页。
         ⇧⌘C 复制路径，⌘C 复制文件，⌘V 粘贴。
-        ⇧⌘N 新建文件夹，F2 重命名，⌘⌫ 移到废纸篓。
+        选中后稍等再点文件名，或按 F2 原地改名。
+        回车确认，Esc 取消。⇧⌘N 新建文件夹，⌘⌫ 移到废纸篓。
         ⌘Z 撤销，右键废纸篓项目可选还原位置。
         拖到另一栏默认复制，按住 Shift 松手移动。
         悬停在文件夹上临时展开，按 Esc 取消拖放。
+        访达中选中项目，点“服务 → 在 Twinly 中显示”。
+        打开或存储面板中可按 ⇧⌘G，粘贴目录路径并回车。
         """
         alert.addButton(withTitle: "完成")
         alert.beginSheetModal(for: window)

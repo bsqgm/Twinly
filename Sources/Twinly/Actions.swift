@@ -16,15 +16,24 @@ extension TwinlyWindow {
                 guard let self else { return }
                 self.running = false
                 self.undoSteps.finish(job, result: result, undoing: undoing)
+                // 失焦提交后用户可能已点到下一行，此时不能把选中项抢回改名后的文件。
+                var followOutput = true
+                if case .rename(let source, _, _) = job {
+                    followOutput = requestingPane.board.selected.count == 1 &&
+                        requestingPane.board.selectedItem?.url.path == source.path && !requestingPane.isSearching
+                }
                 self.trackChanges(job, result)
                 for pane in [self.left, self.right] {
-                    let shouldSelect = pane === requestingPane && pane.tab === requestingTab && !pane.combinedResults
+                    let shouldSelect = followOutput && pane === requestingPane && pane.tab === requestingTab && !pane.combinedResults
                     let first = result.produced.first { $0.deletingLastPathComponent().standardizedFileURL.path == pane.tab.location.path }
                     pane.refreshAfterJob(selecting: shouldSelect ? first : nil)
                 }
                 self.updateChrome()
                 if result.failures.isEmpty {
                     self.announce("已完成\(job.action)")
+                } else if case .rename = job {
+                    // 元数据检查完成后仍可能发生同名竞争、权限变动或断开磁盘，改名失败也不弹框。
+                    self.announce(result.failures.first ?? "未能重命名")
                 } else {
                     let summary = result.failures.prefix(5).joined(separator: "\n")
                     self.announce("有 \(result.failures.count) 项未完成")
@@ -35,7 +44,7 @@ extension TwinlyWindow {
         }
     }
 
-    func prompt(_ title: String, initial: String, omitExtension: Bool = false, accept: @escaping (String) -> Void) {
+    func prompt(_ title: String, initial: String, accept: @escaping (String) -> Void) {
         guard let window, window.attachedSheet == nil else { return }
         let alert = NSAlert()
         alert.messageText = title
@@ -50,9 +59,6 @@ extension TwinlyWindow {
             if response == .alertFirstButtonReturn { accept(input.stringValue) }
         }
         input.selectText(nil)
-        if omitExtension, let editor = input.currentEditor() as? NSTextView {
-            editor.setSelectedRange(NSRange(location: 0, length: ((initial as NSString).deletingPathExtension as NSString).length))
-        }
     }
 
     func newFolder(in parent: URL? = nil) {
@@ -61,11 +67,22 @@ extension TwinlyWindow {
         prompt("新建文件夹", initial: "未命名文件夹") { [weak self] name in self?.run(.folder(dest, name)) }
     }
 
+    func renameSelection() {
+        guard active.board.selected.count == 1, let file = active.board.selectedItem else {
+            announce("请只选择一个要重命名的项目")
+            return
+        }
+        rename(file.url)
+    }
+
+    /// F2、文件菜单和右键菜单都定位到实际展示该项目的画布，包括分栏视图的上级目录。
     func rename(_ file: URL) {
         guard !active.inTrash else { announce("请先还原项目"); return }
-        prompt("重命名", initial: file.lastPathComponent, omitExtension: !file.hasDirectoryPath) { [weak self] name in
-            if name != file.lastPathComponent { self?.run(.rename(file, name)) }
-        }
+        guard !running && !active.reading else { announce("请等当前操作完成"); return }
+        guard let target = ([active.board] + active.parents).first(where: {
+            $0.selected.count == 1 && $0.selectedItem?.url.path == file.path && !$0.isHidden
+        }) else { announce("请重新选择项目"); return }
+        inlineName.begin(file, on: target)
     }
 
     func trashSelected(_ items: [URL]? = nil) {
@@ -239,7 +256,7 @@ extension TwinlyWindow {
             }
             if first.hasDirectoryPath { locationActions(menu, url: first) }
             else { menu.add("快速查看", icon: "eye") { [weak self] in self?.quickLook() } }
-            menu.add("重命名…", icon: "pencil") { [weak self] in self?.rename(first) }
+            menu.add("重命名", icon: "pencil") { [weak self] in self?.rename(first) }
             menu.divider()
         }
         if !files.isEmpty {
