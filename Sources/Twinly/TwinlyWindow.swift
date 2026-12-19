@@ -1,0 +1,261 @@
+import AppKit
+import Quartz
+
+/// 仅在应用内协调两栏。窗口尺寸、收藏及显示偏好属于当前用户，访问记录不写入磁盘。
+final class TwinlyWindow: NSWindowController, NSWindowDelegate {
+    private(set) var left: BrowserPane
+    private(set) var right: BrowserPane
+    var active: BrowserPane
+    var other: BrowserPane { active === left ? right : left }
+    let root = WindowContent()
+    let defaults: UserDefaults
+    var dual = true
+    var sidebarVisible = true
+    var infoVisible = false
+    var ageColors = true
+    var compact = false
+    var hiddenFiles = false
+    var running = false
+    var visits = Visits()
+    var favorites = Favorites()
+    var volumes: [URL] = []
+    var lastMoves: [Relocation] = []
+    var cutStamp: Int?
+    var look: LookPanel?
+    private var noticeToken = 0
+    private var monitor: Any?
+    private let isolated: Bool
+
+    init(leftURL: URL = Directory.home, rightURL: URL = Directory.applications,
+         preferences: UserDefaults = .standard, isolated: Bool = false) {
+        self.isolated = isolated
+        self.defaults = preferences
+        let primary = BrowserPane(start: leftURL, mode: .list)
+        left = primary
+        active = primary
+        right = BrowserPane(start: rightURL, mode: .grid)
+        let display = NSScreen.main?.visibleFrame.size ?? NSSize(width: 1440, height: 900)
+        let size = NSSize(width: min(1420, max(920, display.width * 0.94)), height: min(940, max(560, display.height * 0.90)))
+        let window = NSWindow(contentRect: NSRect(origin: .zero, size: size),
+                              styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
+                              backing: .buffered, defer: false)
+        super.init(window: window)
+        window.title = "Twinly"
+        window.titleVisibility = .hidden
+        window.titlebarAppearsTransparent = true
+        window.titlebarSeparatorStyle = .none
+        window.isReleasedWhenClosed = false
+        window.minSize = NSSize(width: 940, height: 540)
+        window.delegate = self
+        window.center()
+        if !isolated { window.setFrameAutosaveName("Twinly.Main") }
+        if let data = defaults.data(forKey: "favorites"), let saved = try? JSONDecoder().decode(Favorites.self, from: data) {
+            favorites = saved
+        }
+        ageColors = !defaults.bool(forKey: "plainTime")
+        compact = defaults.bool(forKey: "compact")
+        let theme = defaults.string(forKey: "theme")
+        if theme == "light" { window.appearance = NSAppearance(named: .aqua) }
+        if theme == "dark" { window.appearance = NSAppearance(named: .darkAqua) }
+        left.windowHost = self
+        right.windowHost = self
+        root.configure(self)
+        window.contentView = root
+        root.needsLayout = true
+        root.layoutSubtreeIfNeeded()
+        if !isolated {
+            let center = NSWorkspace.shared.notificationCenter
+            for name in [NSWorkspace.didMountNotification, NSWorkspace.didUnmountNotification, NSWorkspace.didRenameVolumeNotification] {
+                center.addObserver(self, selector: #selector(volumesChanged), name: name, object: nil)
+            }
+            volumesChanged()
+        }
+        updateChrome()
+    }
+
+    required init?(coder: NSCoder) { fatalError("仅使用代码创建") }
+
+    func start() {
+        left.start()
+        right.start()
+        activate(left)
+        if !isolated && monitor == nil {
+            monitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .otherMouseDown, .otherMouseUp]) { [weak self] event in
+                guard let self else { return event }
+                return self.route(event) ? nil : event
+            }
+        }
+    }
+
+    @objc private func volumesChanged() {
+        volumes = FileManager.default.mountedVolumeURLs(includingResourceValuesForKeys: nil, options: [.skipHiddenVolumes]) ?? []
+        root.sidebar.update()
+    }
+
+    func windowShouldClose(_ sender: NSWindow) -> Bool {
+        if running { announce("正在处理文件，完成后再关闭"); return false }
+        return true
+    }
+
+    func windowWillClose(_ notification: Notification) {
+        if let monitor { NSEvent.removeMonitor(monitor); self.monitor = nil }
+        NSWorkspace.shared.notificationCenter.removeObserver(self)
+        look?.close()
+        look = nil
+    }
+
+    func activate(_ pane: BrowserPane) {
+        if active !== pane {
+            active.stopFinding()
+            active.address.stopEditing()
+            active = pane
+            visits.record(pane.tab.location)
+            root.needsLayout = true
+        }
+        window?.makeFirstResponder(pane.board.canvas)
+        updateChrome()
+    }
+
+    func updateChrome() {
+        window?.title = "\(Directory.title(active.tab.location)) — Twinly"
+        for pane in [left, right] {
+            pane.tabs.needsDisplay = true
+            pane.board.canvas.needsDisplay = true
+            pane.parents.forEach { $0.canvas.needsDisplay = true }
+            pane.address.refresh()
+        }
+        root.sidebar.update()
+        root.bar.refresh()
+        selectionChanged()
+    }
+
+    func selectionChanged() {
+        root.bar.updateSelection()
+        root.info.needsDisplay = true
+        if let look, look.isVisible, let item = active.board.selectedItem {
+            look.display(item.url)
+        }
+    }
+
+    func moveTab(from source: BrowserPane, index: Int, into target: BrowserPane?, at position: Int) {
+        let dest = target ?? (source === left ? right : left)
+        if source === dest {
+            source.changeTabs { source.book.move(index, to: dest.book, insertion: position) }
+        } else {
+            dual = true
+            source.changeTabs { source.book.move(index, to: dest.book, insertion: position) }
+            dest.start()
+            activate(dest)
+        }
+        root.needsLayout = true
+    }
+
+    func swapSides() {
+        let original = left
+        left = right
+        right = original
+        root.ratio = 1 - root.ratio
+        root.needsLayout = true
+        updateChrome()
+    }
+
+    func toggleSidebar() { sidebarVisible.toggle(); root.needsLayout = true; updateChrome() }
+    func toggleDual() { dual.toggle(); root.needsLayout = true; updateChrome() }
+    func toggleInfo() { infoVisible.toggle(); root.needsLayout = true; updateChrome() }
+    func enableHidden() { if !hiddenFiles { toggleHidden() } }
+    func toggleHidden() {
+        hiddenFiles.toggle()
+        left.reload()
+        right.reload()
+    }
+
+    func cycleAppearance() {
+        let dark = root.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+        window?.appearance = NSAppearance(named: dark ? .aqua : .darkAqua)
+        defaults.set(dark ? "light" : "dark", forKey: "theme")
+        updateChrome()
+    }
+
+    func announce(_ text: String) {
+        noticeToken += 1
+        let current = noticeToken
+        root.notice.message = text
+        root.needsLayout = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.9) { [weak self] in
+            guard let self, current == self.noticeToken, !self.running else { return }
+            self.root.notice.message = ""
+        }
+    }
+
+    func report(_ title: String, _ message: String) {
+        guard let window, window.attachedSheet == nil, !isolated else { announce(title); return }
+        let alert = NSAlert()
+        alert.messageText = title
+        alert.informativeText = message
+        alert.alertStyle = .warning
+        alert.addButton(withTitle: "好")
+        alert.beginSheetModal(for: window)
+    }
+
+    func quickLook() {
+        if let look, look.isVisible { look.close(); return }
+        guard let url = active.board.selectedItem?.url else { return }
+        let panel = look ?? LookPanel()
+        look = panel
+        panel.display(url)
+        panel.center()
+        panel.makeKeyAndOrderFront(nil)
+    }
+
+    func help() {
+        guard let window else { return }
+        let alert = NSAlert()
+        alert.messageText = "Twinly · 常用操作"
+        alert.informativeText = """
+        双击空白处返回上级目录，鼠标侧键后退、前进。
+        点击地址栏复制并全选路径，⌘L 编辑路径。
+        点星标收藏；拖到侧栏分组里可以整理收藏。
+        右键标签页固定，拖动排序或跨栏移动。
+
+        直接键入名称定位文件，↑ ↓ 切换，回车打开。
+        空格预览，Tab 切换窗格，⌘1 / 2 / 3 切换视图。
+        ⌘F 搜索，⇧⌘. 显示隐藏文件，⌘R 刷新。
+        ⌘T 新建标签页，⇧⌘T 恢复刚关闭的标签页。
+        ⇧⌘C 复制路径，⌘C 复制文件，⌘V 粘贴。
+        ⇧⌘N 新建文件夹，F2 重命名，⌘⌫ 移到废纸篓。
+        拖到另一栏默认复制，按住 Shift 松手移动。
+        悬停在文件夹上临时展开，按 Esc 取消拖放。
+        """
+        alert.addButton(withTitle: "完成")
+        alert.beginSheetModal(for: window)
+    }
+}
+
+/// 快速查看采用系统 Quick Look，切换选择时复用同一面板。关闭后不再持有文件预览。
+final class LookPanel: NSPanel {
+    private let preview = QLPreviewView(frame: .zero, style: .normal)
+    private var shown: URL?
+
+    init() {
+        super.init(contentRect: NSRect(x: 0, y: 0, width: 760, height: 540),
+                   styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: false)
+        isReleasedWhenClosed = false
+        isFloatingPanel = true
+        preview?.shouldCloseWithWindow = false
+        preview?.autostarts = false
+        contentView = preview
+    }
+
+    func display(_ url: URL) {
+        guard shown != url else { return }
+        title = url.lastPathComponent
+        shown = url
+        preview?.previewItem = url as NSURL
+    }
+
+    override func close() {
+        preview?.previewItem = nil
+        shown = nil
+        super.close()
+    }
+}

@@ -1,0 +1,193 @@
+import AppKit
+
+/// 面包屑和编辑框共用同一块区域。点击路径尾部直接复制，点击上级目录独立导航。
+final class PathBar: Surface, NSTextFieldDelegate {
+    weak var pane: BrowserPane?
+    private let field = NSTextField()
+    private let star = ToolButton("star", "收藏当前文件夹", size: 15)
+    private let copyPath = ToolButton("doc.on.doc", "复制当前路径", size: 14)
+    private let sort = ToolButton("line.3.horizontal.decrease", "排序与显示", size: 16)
+    private let modes = ViewMode.allCases.map { ToolButton($0.symbol, $0.title, size: 15) }
+    private var segments: [(rect: NSRect, url: URL, arrow: Bool)] = []
+    private var locationRect = NSRect.zero
+    private var editing = false
+
+    override init(frame frameRect: NSRect) {
+        super.init(frame: frameRect)
+        install(field, star, copyPath, sort)
+        field.isHidden = true
+        field.delegate = self
+        field.focusRingType = .none
+        field.font = .systemFont(ofSize: 13)
+        field.bezelStyle = .roundedBezel
+        field.setAccessibilityLabel("输入目录或文件路径")
+        field.placeholderString = "输入目录或文件路径"
+        star.invoke = { [weak self] in
+            guard let pane = self?.pane else { return }
+            pane.activate()
+            pane.windowHost?.toggleFavorite(pane.tab.location)
+        }
+        copyPath.invoke = { [weak self] in self?.copyCurrent() }
+        sort.menuForClick = { [weak self] in self?.sortMenu() ?? NSMenu() }
+        for (i, button) in modes.enumerated() {
+            addSubview(button)
+            button.invoke = { [weak self] in
+                guard let mode = ViewMode(rawValue: i) else { return }
+                self?.pane?.changeMode(mode)
+            }
+        }
+    }
+
+    required init?(coder: NSCoder) { fatalError("仅使用代码创建") }
+
+    func refresh() {
+        guard let pane else { return }
+        let saved = pane.windowHost?.favorites.contains(pane.tab.location) == true
+        star.image = symbol(saved ? "star.fill" : "star", size: 15)
+        star.primaryColor = saved ? .systemOrange : .secondaryLabelColor
+        star.toolTip = saved ? "取消收藏" : "收藏当前文件夹"
+        star.setAccessibilityLabel(star.toolTip)
+        for (index, item) in modes.enumerated() { item.selected = pane.tab.view.rawValue == index }
+        toolTip = pane.tab.location.path + "　点当前目录或空白处复制"
+        needsLayout = true
+        needsDisplay = true
+    }
+
+    override func layout() {
+        super.layout()
+        let w = bounds.width
+        let step: CGFloat = w < 405 ? 23 : 29
+        sort.place(w - 31, 9, 24, 28)
+        for (i, button) in modes.enumerated() {
+            button.place(w - 38 - CGFloat(3 - i) * step, 10, step - 1, 26)
+        }
+        locationRect = NSRect(x: 10, y: 8, width: max(65, w - 57 - 3 * step), height: 30)
+        field.frame = locationRect
+        star.isHidden = editing
+        copyPath.isHidden = editing || locationRect.width < 180
+        star.place(locationRect.maxX - 27, 11, 23, 24)
+        copyPath.place(locationRect.maxX - 52, 11, 23, 24)
+        needsDisplay = true
+    }
+
+    override func draw(_ dirtyRect: NSRect) {
+        NSRect(x: 0, y: bounds.height - 1, width: bounds.width, height: 1).paint(Palette.line)
+        guard let pane else { return }
+        if editing {
+            locationRect.insetBy(dx: -2, dy: -2).paint(Palette.accent.withAlphaComponent(0.4), radius: 8)
+            return
+        }
+        locationRect.paint(Palette.line, radius: 7)
+        locationRect.insetBy(dx: 1, dy: 1).paint(.controlBackgroundColor, radius: 6)
+        // 从当前目录向前分配宽度，保证深层路径也能看见当前目录。
+        let here = pane.tab.location
+        var path = Directory.ancestors(here)
+        if let home = path.firstIndex(where: { $0.path == Directory.home.path }) { path = Array(path[home...]) }
+        let limit = locationRect.width - (copyPath.isHidden ? 36 : 62)
+        var parts: [(URL, CGFloat)] = []
+        var used: CGFloat = 0
+        for url in path.reversed() {
+            let natural = ceil((Directory.title(url) as NSString).size(withAttributes: [.font: NSFont.systemFont(ofSize: 13, weight: .medium)]).width) + 12
+            let width = min(max(23, limit), min(150, natural))
+            if !parts.isEmpty && used + 14 + width > limit { break }
+            parts.insert((url, width), at: 0)
+            used += width + (parts.count > 1 ? 14 : 0)
+        }
+        var x = locationRect.minX + 6
+        segments.removeAll(keepingCapacity: true)
+        for (url, width) in parts {
+            let current = url.path == here.path
+            let rect = NSRect(x: x, y: locationRect.minY, width: width, height: locationRect.height)
+            segments.append((rect, url, false))
+            Directory.title(url).paint(rect.insetBy(dx: 3, dy: 0), font: .systemFont(ofSize: 12.5, weight: current ? .semibold : .regular),
+                                       color: current ? .labelColor : .secondaryLabelColor, align: .center)
+            x += width
+            if !current {
+                let arrow = NSRect(x: x, y: rect.minY, width: 14, height: rect.height)
+                "›".paint(arrow, font: .systemFont(ofSize: 17), color: .secondaryLabelColor, align: .center)
+                segments.append((arrow, url, true))
+                x += 14
+            }
+        }
+    }
+
+    private func copyCurrent() {
+        guard let pane else { return }
+        pane.activate()
+        Clipboard.text([pane.tab.location.path])
+        pane.windowHost?.announce("已复制路径")
+    }
+
+    func edit(copy: Bool = false) {
+        guard let pane else { return }
+        if copy { copyCurrent() } else { pane.activate() }
+        editing = true
+        field.stringValue = pane.tab.location.path
+        field.isHidden = false
+        needsLayout = true
+        needsDisplay = true
+        window?.makeFirstResponder(field)
+        field.selectText(nil)
+    }
+
+    func stopEditing() {
+        guard editing else { return }
+        editing = false
+        field.isHidden = true
+        needsLayout = true
+        needsDisplay = true
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        guard let pane else { return }
+        let point = convert(event.locationInWindow, from: nil)
+        guard locationRect.contains(point) else { pane.activate(); return }
+        if let part = segments.first(where: { $0.rect.contains(point) }) {
+            if part.arrow { pane.showChildren(of: part.url, from: self, at: point); return }
+            if part.url.path != pane.tab.location.path {
+                if event.modifierFlags.contains(.command) { pane.addTab(part.url) }
+                else { pane.go(part.url) }
+                return
+            }
+        }
+        edit(copy: true)
+    }
+
+    override func rightMouseDown(with event: NSEvent) {
+        guard let pane else { return }
+        pane.activate()
+        let point = convert(event.locationInWindow, from: nil)
+        let url = segments.first { $0.rect.contains(point) }?.url ?? pane.tab.location
+        if let menu = pane.windowHost?.locationMenu(url) { present(menu, event: event) }
+    }
+
+    func controlTextDidEndEditing(_ obj: Notification) { stopEditing() }
+    func control(_ control: NSControl, textView: NSTextView, doCommandBy commandSelector: Selector) -> Bool {
+        if commandSelector == #selector(NSResponder.insertNewline(_:)) {
+            let value = field.stringValue
+            stopEditing()
+            pane?.resolve(value)
+            return true
+        }
+        if commandSelector == #selector(NSResponder.cancelOperation(_:)) {
+            stopEditing(); pane?.activate()
+            return true
+        }
+        return false
+    }
+
+    private func sortMenu() -> NSMenu {
+        let menu = NSMenu()
+        guard let pane else { return menu }
+        pane.activate()
+        for key in Order.allCases {
+            menu.add(key.title, checked: pane.tab.order == key) { [weak pane] in pane?.sort(key) }
+        }
+        menu.divider()
+        menu.add("升序", checked: pane.tab.ascending) { [weak pane] in pane?.setAscending(true) }
+        menu.add("降序", checked: !pane.tab.ascending) { [weak pane] in pane?.setAscending(false) }
+        menu.divider()
+        menu.add("显示隐藏文件", checked: pane.windowHost?.hiddenFiles == true) { [weak pane] in pane?.windowHost?.toggleHidden() }
+        return menu
+    }
+}

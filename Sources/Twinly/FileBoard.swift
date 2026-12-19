@@ -1,0 +1,209 @@
+import AppKit
+import ImageIO
+
+/// 仅按可视区域解码缩略图。使用有成本上限的内存缓存，不在用户文件夹建立缩略图数据库。
+@MainActor
+final class Thumbnails {
+    static let shared = Thumbnails()
+    private let cache = NSCache<NSString, NSImage>()
+    private var waiting: [String: [() -> Void]] = [:]
+    private let queue = OperationQueue()
+    private let formats = Set(["jpg", "jpeg", "heic", "png", "gif", "webp", "tif", "tiff", "avif", "bmp"])
+
+    private init() {
+        queue.maxConcurrentOperationCount = 3
+        queue.qualityOfService = .userInitiated
+        cache.totalCostLimit = 80 * 1024 * 1024
+        cache.countLimit = 650
+    }
+
+    func image(for entry: Entry, large: Bool, ready: @escaping () -> Void) -> NSImage {
+        let url = entry.url
+        let stamp = "\(entry.modified?.timeIntervalSince1970 ?? 0):\(entry.bytes ?? 0):\(url.path)"
+        let key = "preview:" + stamp
+        let iconKey = ("icon:" + stamp) as NSString
+        let icon: NSImage
+        if let saved = cache.object(forKey: iconKey) { icon = saved }
+        else {
+            icon = NSWorkspace.shared.icon(forFile: url.path)
+            cache.setObject(icon, forKey: iconKey, cost: 65536)
+        }
+        guard large, !entry.folder, formats.contains(url.pathExtension.lowercased()) else { return icon }
+        if let preview = cache.object(forKey: key as NSString) { return preview }
+        if waiting[key] != nil {
+            if (waiting[key]?.count ?? 0) < 6 { waiting[key]?.append(ready) }
+            return icon
+        }
+        // 只取图片第一帧，限制解码边长。云端尚未下载的照片只显示图标。
+        waiting[key] = [ready]
+        queue.addOperation { [weak self] in
+            let thumbnail = Self.decode(url)
+            DispatchQueue.main.async {
+                guard let self else { return }
+                let photo = thumbnail.map { NSImage(cgImage: $0, size: .zero) } ?? icon
+                let cost = thumbnail.map { $0.bytesPerRow * $0.height } ?? 65536
+                self.cache.setObject(photo, forKey: key as NSString, cost: cost)
+                self.waiting.removeValue(forKey: key)?.forEach { $0() }
+            }
+        }
+        return icon
+    }
+
+    private nonisolated static func decode(_ url: URL) -> CGImage? {
+        if let state = try? url.resourceValues(forKeys: [.ubiquitousItemDownloadingStatusKey]),
+           state.ubiquitousItemDownloadingStatus == .notDownloaded { return nil }
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceThumbnailMaxPixelSize: 480,
+            kCGImageSourceShouldCacheImmediately: true
+        ]
+        return CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
+    }
+}
+
+/// 列表、图标和分栏的末级列表共用一个原生滚动视图。只绘制脏矩形内的行，
+/// 不为每个目录项保留视图或解码图片，大文件夹的视图数量与窗口大小有关。
+final class FileBoard: Surface {
+    weak var pane: BrowserPane?
+    let scroll = NSScrollView()
+    let canvas = FileCanvas()
+    private(set) var location = Directory.home
+    private(set) var items: [Entry] = []
+    var mode: ViewMode = .list
+    var ancestor = false
+    var selected = IndexSet() { didSet { canvas.needsDisplay = true } }
+    var anchor: Int?
+    var lead: Int?
+    var dropIndex: Int? { didSet { if oldValue != dropIndex { canvas.needsDisplay = true } } }
+    var gridWidth: CGFloat = 140
+    var compact = false
+    var countAcross: Int {
+        mode == .grid ? max(1, Int((width - 8) / (gridWidth + 10))) : 1
+    }
+    var width: CGFloat { max(1, scroll.contentSize.width) }
+    var strideY: CGFloat {
+        switch mode {
+        case .list: return compact ? 29 : 38
+        case .columns: return 32
+        case .grid: return floor((width - 10) / CGFloat(countAcross) * 0.71) + 30
+        }
+    }
+    var inset: CGFloat { mode == .grid ? 8 : 4 }
+    var selectedURLs: [URL] { selected.compactMap { items.indices.contains($0) ? items[$0].url : nil } }
+    var selectedItem: Entry? {
+        guard let index = lead ?? selected.first, items.indices.contains(index) else { return nil }
+        return items[index]
+    }
+
+    override init(frame frameRect: NSRect) {
+        super.init(frame: frameRect)
+        scroll.hasVerticalScroller = true
+        scroll.autohidesScrollers = true
+        scroll.drawsBackground = false
+        scroll.documentView = canvas
+        canvas.board = self
+        scroll.contentView.postsBoundsChangedNotifications = true
+        addSubview(scroll)
+        setAccessibilityRole(.group)
+    }
+    required init?(coder: NSCoder) { fatalError("仅使用代码创建") }
+
+    func display(_ rows: [Entry], at directory: URL, mode: ViewMode, selection: Set<URL>, offset: CGFloat) {
+        location = directory
+        items = rows
+        self.mode = mode
+        let paths = Set(selection.map(\.path))
+        selected = IndexSet(rows.indices.filter { paths.contains(rows[$0].url.path) })
+        anchor = selected.first
+        lead = selected.last
+        dropIndex = nil
+        resizeDocument()
+        scrollTo(offset)
+        canvas.needsDisplay = true
+        canvas.setAccessibilityLabel("\(Directory.title(directory))，\(rows.count) 个项目")
+    }
+
+    override func layout() {
+        super.layout()
+        scroll.frame = bounds
+        resizeDocument()
+    }
+
+    private func resizeDocument() {
+        let lines = (items.count + countAcross - 1) / countAcross
+        let height = CGFloat(lines) * strideY + 2 * inset
+        canvas.place(0, 0, width, max(scroll.contentSize.height, height))
+        canvas.needsDisplay = true
+    }
+
+    func scrollTo(_ value: CGFloat) {
+        let maxY = max(0, canvas.bounds.height - scroll.contentSize.height)
+        scroll.contentView.scroll(to: NSPoint(x: 0, y: min(maxY, max(0, value))))
+        scroll.reflectScrolledClipView(scroll.contentView)
+    }
+
+    func cell(_ index: Int) -> NSRect {
+        let across = countAcross
+        let itemWidth = (width - 2 * inset) / CGFloat(across)
+        return NSRect(x: inset + CGFloat(index % across) * itemWidth,
+                      y: inset + CGFloat(index / across) * strideY,
+                      width: itemWidth, height: strideY).insetBy(dx: mode == .grid ? 5 : 2, dy: mode == .grid ? 5 : 1)
+    }
+
+    func index(_ point: NSPoint) -> Int? {
+        guard point.x >= inset, point.y >= inset, width > 2 * inset else { return nil }
+        let across = countAcross
+        let col = Int((point.x - inset) / ((width - 2 * inset) / CGFloat(across)))
+        let row = Int((point.y - inset) / strideY)
+        let i = row * across + col
+        guard col < across, items.indices.contains(i), cell(i).contains(point) else { return nil }
+        return i
+    }
+
+    func visibleIndices(_ rect: NSRect) -> Range<Int> {
+        let lower = max(0, Int(floor((rect.minY - inset) / strideY))) * countAcross
+        let upper = max(0, Int(ceil((rect.maxY - inset) / strideY))) * countAcross
+        return min(items.count, lower)..<min(items.count, max(lower, upper))
+    }
+
+    func reveal(_ index: Int) {
+        if items.indices.contains(index) { canvas.scrollToVisible(cell(index)) }
+    }
+
+    func select(_ index: Int?, modifiers: NSEvent.ModifierFlags = [], reveal: Bool = false) {
+        guard let index, items.indices.contains(index) else {
+            selected.removeAll()
+            anchor = nil
+            lead = nil
+            pane?.selectionChanged(self)
+            return
+        }
+        if modifiers.contains(.shift), let anchor {
+            selected = IndexSet(integersIn: min(anchor, index)...max(anchor, index))
+        } else if modifiers.contains(.command) {
+            if selected.contains(index) { selected.remove(index) } else { selected.insert(index) }
+            anchor = index
+        } else {
+            selected = IndexSet(integer: index)
+            anchor = index
+        }
+        lead = selected.contains(index) ? index : selected.last
+        if reveal { self.reveal(index) }
+        pane?.selectionChanged(self)
+    }
+
+    func moveSelection(_ step: Int, extend: Bool) {
+        guard !items.isEmpty else { return }
+        let target = lead.map { max(0, min(items.count - 1, $0 + step)) } ?? (step >= 0 ? 0 : items.count - 1)
+        select(target, modifiers: extend ? [.shift] : [], reveal: true)
+    }
+
+    func selectAll() {
+        selected = IndexSet(integersIn: items.indices)
+        anchor = selected.first
+        lead = selected.last
+        pane?.selectionChanged(self)
+    }
+}

@@ -1,0 +1,173 @@
+import AppKit
+import UniformTypeIdentifiers
+
+/// 标签栏由本进程的私有拖动类型排序。文件拖放始终走文件 URL，避免把移动标签误当成移动目录。
+final class TabStrip: Surface, NSDraggingSource {
+    private static let kind = NSPasteboard.PasteboardType("io.github.bsqgm.Twinly.tab")
+    weak var pane: BrowserPane?
+    private let plus = ToolButton("plus", "新建标签页")
+    private let menuButton = ToolButton("chevron.down", "所有标签页和最近关闭的标签页", size: 13)
+    private var dragged: Int?
+    private var origin: NSPoint?
+    private var boundary: Int?
+    private var cells: [(Int, NSRect)] = []
+
+    override init(frame frameRect: NSRect) {
+        super.init(frame: frameRect)
+        registerForDraggedTypes([Self.kind])
+        install(plus, menuButton)
+        plus.invoke = { [weak self] in
+            guard let pane = self?.pane else { return }
+            pane.addTab(pane.tab.location)
+        }
+        menuButton.menuForClick = { [weak self] in
+            self?.pane?.activate()
+            return self?.makeMenu(nil) ?? NSMenu()
+        }
+        setAccessibilityLabel("标签页")
+    }
+    required init?(coder: NSCoder) { fatalError("仅使用代码创建") }
+
+    override func layout() {
+        super.layout()
+        guard let book = pane?.book else { return }
+        let usable = max(70, bounds.width - 69)
+        let count = min(book.items.count, max(1, Int(usable / 105)))
+        let width = min(166, floor(usable / CGFloat(count)))
+        // 使当前标签始终可见。空间不够时可通过右侧下拉菜单选择其他标签。
+        let start = max(0, book.selected - count + 1)
+        cells = (start..<(start + count)).map { index in
+            (index, NSRect(x: CGFloat(index - start) * width, y: 0, width: width, height: bounds.height))
+        }
+        plus.place(CGFloat(count) * width + 3, 5, 27, bounds.height - 10)
+        menuButton.place(bounds.width - 32, 5, 26, bounds.height - 10)
+        needsDisplay = true
+    }
+
+    override func draw(_ dirtyRect: NSRect) {
+        guard let pane else { return }
+        bounds.paint(.windowBackgroundColor)
+        NSRect(x: 0, y: bounds.height - 1, width: bounds.width, height: 1).paint(Palette.line)
+        for (index, rect) in cells where pane.book.items.indices.contains(index) {
+            let tab = pane.book.items[index]
+            let active = pane.book.selected == index
+            if active {
+                rect.paint(.controlBackgroundColor)
+                if pane.isActive { NSRect(x: rect.minX, y: 0, width: rect.width, height: 2).paint(Palette.accent) }
+            }
+            NSRect(x: rect.maxX - 1, y: 0, width: 1, height: rect.height).paint(Palette.line)
+            drawIcon(NSWorkspace.shared.icon(for: .folder), in: NSRect(x: rect.minX + 11, y: rect.midY - 10, width: 20, height: 20))
+            Directory.title(tab.location).paint(NSRect(x: rect.minX + 37, y: 0, width: rect.width - 62, height: rect.height),
+                                               font: .systemFont(ofSize: 12.5, weight: active ? .semibold : .regular),
+                                               color: active ? .labelColor : .secondaryLabelColor)
+            if tab.pinned {
+                drawIcon(symbol("pin.fill", size: 11), in: NSRect(x: rect.maxX - 21, y: rect.midY - 6, width: 12, height: 12))
+            } else {
+                "×".paint(NSRect(x: rect.maxX - 23, y: 0, width: 19, height: rect.height),
+                          font: .systemFont(ofSize: 15), color: .secondaryLabelColor, align: .center)
+            }
+            if let boundary {
+                let edge = boundary == index ? rect.minX : (boundary == index + 1 ? rect.maxX - 2 : -1)
+                if edge >= 0 { NSRect(x: edge, y: 1, width: 2, height: rect.height - 2).paint(Palette.accent) }
+            }
+        }
+    }
+
+    private func makeMenu(_ tabIndex: Int?) -> NSMenu {
+        let menu = NSMenu()
+        guard let pane else { return menu }
+        let book = pane.book
+        let index = tabIndex ?? book.selected
+        if tabIndex == nil {
+            for (i, tab) in book.items.enumerated() {
+                let item = menu.add(Directory.title(tab.location), icon: tab.pinned ? "pin" : "folder", checked: book.selected == i) { [weak pane] in
+                    pane?.selectTab(i)
+                }
+                item.toolTip = tab.location.path
+            }
+            menu.divider()
+        }
+        let tab = book.items[index]
+        menu.add(tab.pinned ? "取消固定" : "固定标签页", icon: tab.pinned ? "pin.slash" : "pin") { [weak self] in
+            book.togglePin(index)
+            self?.needsLayout = true
+        }
+        menu.add("复制标签页", icon: "plus.square.on.square") { [weak pane] in
+            pane?.changeTabs { book.add(tab.copyTab()) }
+        }
+        menu.add("移到另一栏", icon: "rectangle.split.2x1") { [weak pane] in
+            guard let pane else { return }
+            pane.windowHost?.moveTab(from: pane, index: index, into: nil, at: Int.max)
+        }
+        menu.add("复制路径", icon: "doc.on.doc") { Clipboard.text([tab.location.path]) }
+        menu.divider()
+        menu.add("关闭标签页", enabled: !tab.pinned) { [weak pane] in pane?.closeTab(index) }
+        let name = book.lastClosed.map { "恢复「\(Directory.title($0))」" } ?? "恢复关闭的标签页"
+        menu.add(name, icon: "arrow.counterclockwise", enabled: book.lastClosed != nil) { [weak pane] in pane?.reopen() }
+        return menu
+    }
+
+    private func cell(_ event: NSEvent) -> (Int, NSRect)? {
+        let point = convert(event.locationInWindow, from: nil)
+        return cells.first { $0.1.contains(point) }
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        guard let pane else { return }
+        pane.activate()
+        origin = nil
+        guard let (i, rect) = cell(event) else {
+            if event.clickCount == 2 { pane.addTab(pane.tab.location) }
+            return
+        }
+        let point = convert(event.locationInWindow, from: nil)
+        if point.x > rect.maxX - 24 && !pane.book.items[i].pinned { pane.closeTab(i); return }
+        dragged = i
+        origin = point
+        pane.selectTab(i)
+    }
+
+    override func otherMouseDown(with event: NSEvent) {
+        if event.buttonNumber == 2, let (i, _) = cell(event) { pane?.closeTab(i) }
+        else { super.otherMouseDown(with: event) }
+    }
+
+    override func rightMouseDown(with event: NSEvent) {
+        pane?.activate()
+        present(makeMenu(cell(event)?.0), event: event)
+    }
+
+    override func mouseDragged(with event: NSEvent) {
+        guard let origin, let index = dragged, let pane else { return }
+        let point = convert(event.locationInWindow, from: nil)
+        guard hypot(point.x - origin.x, point.y - origin.y) > 5 else { return }
+        self.origin = nil
+        let data = NSPasteboardItem()
+        data.setString(String(index), forType: Self.kind)
+        let item = NSDraggingItem(pasteboardWriter: data)
+        item.setDraggingFrame(NSRect(x: point.x, y: point.y, width: 32, height: 32),
+                              contents: NSWorkspace.shared.icon(forFile: pane.tab.location.path))
+        beginDraggingSession(with: [item], event: event, source: self)
+    }
+
+    func draggingSession(_ session: NSDraggingSession, sourceOperationMaskFor context: NSDraggingContext) -> NSDragOperation {
+        context == .withinApplication ? .move : []
+    }
+
+    override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation { draggingUpdated(sender) }
+    override func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation {
+        guard sender.draggingSource is TabStrip else { return [] }
+        let x = convert(sender.draggingLocation, from: nil).x
+        boundary = cells.first { x < $0.1.midX }?.0 ?? cells.last.map { $0.0 + 1 }
+        needsDisplay = true
+        return .move
+    }
+    override func draggingExited(_ sender: NSDraggingInfo?) { boundary = nil; needsDisplay = true }
+    override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
+        defer { boundary = nil; needsDisplay = true }
+        guard let source = sender.draggingSource as? TabStrip, let from = source.pane, let i = source.dragged,
+              let pane, let boundary else { return false }
+        pane.windowHost?.moveTab(from: from, index: i, into: pane, at: boundary)
+        return true
+    }
+}

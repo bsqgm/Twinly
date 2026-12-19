@@ -1,0 +1,48 @@
+name: Twinly 手动构建
+on:
+  workflow_dispatch:
+    inputs:
+      package:
+        description: 测试通过后打包通用磁盘映像
+        required: true
+        type: boolean
+        default: false
+
+# 只允许人工启动。构建机只需读取当前私有仓库，不能回写或发布。
+permissions:
+  contents: read
+
+jobs:
+  mac:
+    name: macOS 原生验证
+    runs-on: macos-15
+    timeout-minutes: 3
+    steps:
+      - name: 读取源码
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: 校验存档及 Swift 类型
+        run: |
+          echo "cd2aae81a0c22c910e92da18e334593b1668e9a64f66572c37eff997c770cccd  Prototype/Luma.html" | shasum -a 256 -c -
+          plutil -lint Resources/Info.plist
+          swift --version
+          xcrun swiftc -typecheck -parse-as-library -swift-version 5 -target arm64-apple-macosx13.0 -module-name Twinly Sources/Twinly/*.swift
+      - name: 运行离线测试
+        env:
+          TWINLY_PREVIEWS: ${{ github.workspace }}/dist
+        run: swift test -j 3
+      - name: 生成通用安装包
+        if: inputs.package
+        run: bash Scripts/package.sh
+      - name: 保存私有构建产物
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: Twinly-macOS
+          path: |
+            dist/*.dmg
+            dist/*.sha256
+            dist/*.png
+          if-no-files-found: ignore
+          retention-days: 7

@@ -1,0 +1,164 @@
+import Foundation
+import Darwin
+
+struct Entry: Equatable {
+    let url: URL
+    let name: String
+    let folder: Bool
+    let symbolic: Bool
+    let modified: Date?
+    let bytes: Int64?
+    let tag: Int
+
+    /// “文件年龄”统一使用修改时间，不把创建日期或访问时间混进来。
+    func age(now: Date = Date()) -> (text: String, band: Int) {
+        guard let modified else { return ("—", 3) }
+        let minutes = max(0, Int(now.timeIntervalSince(modified) / 60))
+        switch minutes {
+        case 0: return ("刚刚", 0)
+        case 1..<60: return ("\(minutes) 分钟前", 0)
+        case 60..<1440: return ("\(minutes / 60) 小时前", 0)
+        case 1440..<10080: return ("\(minutes / 1440) 天前", 1)
+        case 10080..<43200: return ("\(minutes / 10080) 周前", 2)
+        default:
+            let formatter = DateFormatter()
+            formatter.dateFormat = "yyyy/MM/dd"
+            return (formatter.string(from: modified), 3)
+        }
+    }
+
+    var sizeText: String {
+        guard let bytes else { return "—" }
+        return ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
+    }
+}
+
+enum Directory {
+    static let home = FileManager.default.homeDirectoryForCurrentUser
+    static let applications = URL(fileURLWithPath: "/Applications", isDirectory: true)
+    static let root = URL(fileURLWithPath: "/", isDirectory: true)
+    static let shortcuts: [(String, String, URL)] = [
+        ("个人", "house", home), ("桌面", "menubar.dock.rectangle", home.appendingPathComponent("Desktop", isDirectory: true)),
+        ("下载", "arrow.down.circle", home.appendingPathComponent("Downloads", isDirectory: true)),
+        ("文稿", "doc.text", home.appendingPathComponent("Documents", isDirectory: true)),
+        ("图片", "photo", home.appendingPathComponent("Pictures", isDirectory: true)),
+        ("应用程序", "square.grid.2x2", applications)
+    ]
+
+    static func title(_ url: URL) -> String {
+        if url.path == "/" { return FileManager.default.displayName(atPath: "/") }
+        return shortcuts.first { $0.2.path == url.path }?.0 ?? url.lastPathComponent
+    }
+
+    static func ancestors(_ url: URL) -> [URL] {
+        var result: [URL] = []
+        var cursor = url.standardizedFileURL
+        while true {
+            result.append(cursor)
+            let up = cursor.deletingLastPathComponent()
+            if cursor.path == "/" || up.path == cursor.path { break }
+            cursor = up
+        }
+        return result.reversed()
+    }
+
+    /// 只读取当前层。预取展示字段，避免在主线程的绘制、滚动、排序期间重复查询磁盘。
+    static func read(_ directory: URL, hidden: Bool, cancelled: () -> Bool = { false }) throws -> [Entry] {
+        let keys: Set<URLResourceKey> = [
+            .isDirectoryKey, .isPackageKey, .isSymbolicLinkKey,
+            .contentModificationDateKey, .fileSizeKey, .labelNumberKey
+        ]
+        let urls = try FileManager.default.contentsOfDirectory(
+            at: directory, includingPropertiesForKeys: Array(keys),
+            options: hidden ? [] : [.skipsHiddenFiles])
+        var result: [Entry] = []
+        result.reserveCapacity(urls.count)
+        for url in urls {
+            if cancelled() { throw CancellationError() }
+            let values = try? url.resourceValues(forKeys: keys)
+            let link = values?.isSymbolicLink == true
+            var folder = values?.isDirectory == true && values?.isPackage != true
+            // 链接只用于判断是否能进入，复制、移动、重命名时仍传递原始链接路径。
+            if link {
+                let target = try? url.resolvingSymlinksInPath().resourceValues(forKeys: [.isDirectoryKey, .isPackageKey])
+                folder = target?.isDirectory == true && target?.isPackage != true
+            }
+            let clean = URL(fileURLWithPath: url.path, isDirectory: folder)
+            result.append(Entry(url: clean, name: clean.lastPathComponent, folder: folder,
+                                symbolic: link, modified: values?.contentModificationDate,
+                                bytes: folder ? nil : values?.fileSize.map { Int64($0) },
+                                tag: values?.labelNumber ?? 0))
+        }
+        return result
+    }
+
+    static func sorted(_ rows: [Entry], order: Order, ascending: Bool) -> [Entry] {
+        rows.sorted { a, b in
+            if a.folder != b.folder { return a.folder }
+            if order == .modified && a.modified != b.modified {
+                let l = a.modified ?? .distantPast, r = b.modified ?? .distantPast
+                return ascending ? l < r : l > r
+            }
+            if order == .size && a.bytes != b.bytes {
+                let l = a.bytes ?? -1, r = b.bytes ?? -1
+                return ascending ? l < r : l > r
+            }
+            let cmp = a.name.localizedStandardCompare(b.name)
+            return ascending ? cmp == .orderedAscending : cmp == .orderedDescending
+        }
+    }
+
+    static func filter(_ rows: [Entry], by text: String) -> [Entry] {
+        text.isEmpty ? rows : rows.filter { $0.name.localizedStandardContains(text) }
+    }
+
+    /// 文件名快速定位优先匹配前缀，随后才匹配名称中部。保留原始行号，不改变筛选与排序。
+    static func matches(_ text: String, in rows: [Entry]) -> [Int] {
+        guard !text.isEmpty else { return [] }
+        var first: [Int] = [], rest: [Int] = []
+        for (i, row) in rows.enumerated() {
+            guard let range = row.name.range(of: text, options: [.caseInsensitive, .widthInsensitive, .diacriticInsensitive]) else { continue }
+            if range.lowerBound == row.name.startIndex { first.append(i) } else { rest.append(i) }
+        }
+        return first + rest
+    }
+
+    /// 支持本地绝对路径、相对路径、~ 和 file URL。粘贴文件路径只定位该文件，不执行它。
+    static func resolve(_ value: String, from current: URL) throws -> (folder: URL, file: URL?) {
+        var text = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        if text.count >= 2, (text.first == "\"" && text.last == "\"") || (text.first == "'" && text.last == "'") {
+            text = String(text.dropFirst().dropLast())
+        }
+        guard !text.isEmpty else { throw FileIssue("请输入文件夹或文件路径。") }
+        let url: URL
+        if text.lowercased().hasPrefix("file:"), let path = URL(string: text), path.isFileURL {
+            url = path.standardizedFileURL
+        } else {
+            let path = (text as NSString).expandingTildeInPath
+            url = URL(fileURLWithPath: path, relativeTo: current).absoluteURL.standardizedFileURL
+        }
+        var directory: ObjCBool = false
+        guard FileManager.default.fileExists(atPath: url.path, isDirectory: &directory)
+        else { throw FileIssue("路径不存在或没有读取权限。") }
+        if directory.boolValue { return (URL(fileURLWithPath: url.path, isDirectory: true), nil) }
+        return (url.deletingLastPathComponent(), url)
+    }
+}
+
+/// 只监听当前显示的目录。一个系统事件可能对应多次写入，调用方负责短时间合并。
+/// 取消处理器在队列不再使用文件描述符后执行，避免复用描述符造成错误刷新。
+final class DirectoryWatch {
+    private let source: DispatchSourceFileSystemObject
+
+    init?(_ url: URL, changed: @escaping () -> Void) {
+        let fd = open(url.path, O_EVTONLY)
+        guard fd >= 0 else { return nil }
+        source = DispatchSource.makeFileSystemObjectSource(
+            fileDescriptor: fd, eventMask: [.write, .rename, .delete, .attrib, .revoke], queue: .main)
+        source.setEventHandler(handler: changed)
+        source.setCancelHandler { close(fd) }
+        source.resume()
+    }
+
+    deinit { source.cancel() }
+}
