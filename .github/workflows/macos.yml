@@ -27,7 +27,8 @@ jobs:
           echo "cd2aae81a0c22c910e92da18e334593b1668e9a64f66572c37eff997c770cccd  Prototype/Luma.html" | shasum -a 256 -c -
           plutil -lint Resources/Info.plist
           swift --version
-          xcrun swiftc -typecheck -parse-as-library -swift-version 5 -target arm64-apple-macosx13.0 -module-name Twinly Sources/Twinly/*.swift
+          # 单次前端调用检查整个模块，避免每个源文件重复载入 macOS SDK。
+          xcrun swiftc -typecheck -whole-module-optimization -parse-as-library -swift-version 5 -target arm64-apple-macosx13.0 -module-name Twinly Sources/Twinly/*.swift
       - name: 运行离线测试
         env:
           TWINLY_PREVIEWS: ${{ github.workspace }}/dist

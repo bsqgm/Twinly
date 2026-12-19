@@ -26,7 +26,7 @@ final class IndexLookup: NSObject {
             return
         }
         NotificationCenter.default.addObserver(self, selector: #selector(ready(_:)),
-                                               name: NSMetadataQuery.didFinishGatheringNotification, object: query)
+                                               name: .NSMetadataQueryDidFinishGathering, object: query)
         let item = DispatchWorkItem { [weak self] in self?.finish(note: "索引仍在更新，已显示部分结果") }
         timeout = item
         DispatchQueue.main.asyncAfter(deadline: .now() + 12, execute: item)
