@@ -18,6 +18,7 @@ final class BrowserPane: Surface {
     let busy = NSProgressIndicator()
     private let worker = OperationQueue()
     private var serial = 0
+    private var pathRequest = 0
     private var lookup: IndexLookup?
     let stopButton = ToolButton("stop.circle", "停止读取并返回普通目录")
     var availableBytes: Int64?
@@ -130,18 +131,25 @@ final class BrowserPane: Surface {
     }
 
     func resolve(_ text: String) {
+        pathRequest += 1
+        let request = pathRequest
         let base = tab.location
         let generation = serial
         activate()
         worker.addOperation { [weak self] in
             let result = Result { try Directory.resolve(text, from: base) }
             DispatchQueue.main.async {
-                guard let self, generation == self.serial else { return }
+                guard let self, generation == self.serial, request == self.pathRequest else { return }
                 switch result {
                 case .success(let path):
                     if path.file?.lastPathComponent.hasPrefix(".") == true { self.windowHost?.enableHidden() }
                     self.go(path.folder, selecting: path.file)
-                case .failure(let error): self.windowHost?.report("无法前往该位置", error.localizedDescription)
+                case .failure(let error):
+                    // 保留输入供直接修正，切栏或开始其他编辑后不再夺回焦点。
+                    guard self.isActive, self.window?.attachedSheet == nil,
+                          self.window?.firstResponder === self.board.canvas else { return }
+                    self.address.retryEditing(text)
+                    self.windowHost?.announce(error.localizedDescription)
                 }
             }
         }

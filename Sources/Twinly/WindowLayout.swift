@@ -12,7 +12,6 @@ final class TopBar: Surface, NSSearchFieldDelegate {
     private let copy = ToolButton("doc.on.doc", "复制所选项目")
     private let trash = ToolButton("trash", "移到废纸篓")
     private let tagButton = ToolButton("tag", "设置或移除颜色标签")
-    private let filterButton = ToolButton("line.3.horizontal.decrease.circle", "筛选与子目录搜索")
     private let preview = ToolButton("eye", "快速查看")
     private let more = ToolButton("ellipsis", "更多操作")
     private let dual = ToolButton("rectangle.split.2x1", "单栏或双栏")
@@ -24,7 +23,7 @@ final class TopBar: Surface, NSSearchFieldDelegate {
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
-        install(sidebar, back, forward, up, history, create, copy, trash, tagButton, preview, more, dual, info, search, filterButton)
+        install(sidebar, back, forward, up, history, create, copy, trash, tagButton, preview, more, dual, info, search)
         search.placeholderString = "搜索当前目录"
         search.delegate = self
         search.sendsSearchStringImmediately = true
@@ -44,7 +43,6 @@ final class TopBar: Surface, NSSearchFieldDelegate {
             guard let host = self?.host else { return NSMenu() }
             return host.labelMenu(host.active.board.selectedURLs)
         }
-        filterButton.invoke = { [weak self] in self?.host?.showFilters() }
         preview.invoke = { [weak self] in self?.host?.quickLook() }
         more.menuForClick = { [weak self] in self?.host?.optionsMenu() ?? NSMenu() }
         dual.invoke = { [weak self] in self?.host?.toggleDual() }
@@ -54,9 +52,11 @@ final class TopBar: Surface, NSSearchFieldDelegate {
 
     @objc func updateShortcutHints() {
         guard let host else { return }
+        host.left.address.refresh()
+        host.right.address.refresh()
         let links: [(ToolButton, ShortcutAction)] = [
             (sidebar, .sidebar), (back, .back), (forward, .forward), (up, .up),
-            (create, .newFolder), (copy, .copy), (filterButton, .filter), (preview, .preview),
+            (create, .newFolder), (copy, .copy), (preview, .preview),
             (dual, .dual), (info, .info)
         ]
         for (button, action) in links {
@@ -71,7 +71,6 @@ final class TopBar: Surface, NSSearchFieldDelegate {
         guard let host else { return }
         let pane = host.active
         back.isEnabled = pane.tab.scope != nil || !pane.tab.back.isEmpty
-        filterButton.selected = pane.tab.filter.enabled
         search.placeholderString = pane.tab.scope != nil ? "搜索" + pane.tab.title : (pane.tab.filter.deep ? "搜索此目录和子目录" : "搜索当前目录")
         forward.isEnabled = !pane.tab.forward.isEmpty
         up.isEnabled = pane.tab.scope != nil || pane.tab.location.path != "/"
@@ -117,9 +116,8 @@ final class TopBar: Surface, NSSearchFieldDelegate {
         }
         info.place(w - 44, center - 15, 31, 30)
         dual.place(w - 80, center - 15, 31, 30)
-        filterButton.place(w - 116, center - 15, 30, 30)
-        let searchWidth = max(86, min(256, min(w * 0.21, w - 134 - x)))
-        search.place(w - 126 - searchWidth, center - 14, searchWidth, 28)
+        let searchWidth = max(86, min(256, min(w * 0.21, w - 98 - x)))
+        search.place(w - 90 - searchWidth, center - 14, searchWidth, 28)
     }
 
     override func draw(_ dirtyRect: NSRect) {

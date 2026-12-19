@@ -123,18 +123,20 @@ extension TwinlyWindow {
         } else { run(step.job, undoing: true) }
     }
 
-    func copyPaths(_ urls: [URL]? = nil, namesOnly: Bool = false) {
+    @discardableResult
+    func copyPaths(_ urls: [URL]? = nil, namesOnly: Bool = false) -> Bool {
         var list = urls ?? active.board.selectedURLs
         if list.isEmpty {
-            guard active.tab.scope == nil else { announce("请先选择要复制的项目"); return }
+            guard active.tab.scope == nil else { announce("请先选择要复制的项目"); return false }
             list = [active.tab.location]
         }
         guard Clipboard.text(list.map { namesOnly ? $0.lastPathComponent : $0.path }, into: pasteboard) else {
             announce("无法写入剪贴板")
-            return
+            return false
         }
         cutStamp = nil
         announce(namesOnly ? "已复制名称" : "已复制路径")
+        return true
     }
 
     func copySelection(_ items: [URL]? = nil, cut: Bool) {

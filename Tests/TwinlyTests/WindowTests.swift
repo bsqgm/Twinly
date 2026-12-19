@@ -225,6 +225,27 @@ final class WindowTests: XCTestCase {
         host.left.changeMode(.list)
         host.root.layoutSubtreeIfNeeded()
 
+        // 第一次点击不能抢先导航或覆盖剪贴板，第二次点击应选中整条路径。
+        for pane in [host.right, host.left] {
+            let bar = pane.address
+            let stamp = host.pasteboard.changeCount
+            let point = bar.convert(NSPoint(x: 26, y: 25), to: nil)
+            for count in 1...2 {
+                for type: NSEvent.EventType in [.leftMouseDown, .leftMouseUp] {
+                    let event = try XCTUnwrap(NSEvent.mouseEvent(with: type, location: point, modifierFlags: [],
+                        timestamp: Double(count) / 10, windowNumber: window.windowNumber, context: nil,
+                        eventNumber: count, clickCount: count, pressure: 1))
+                    if type == .leftMouseDown { bar.mouseDown(with: event) } else { bar.mouseUp(with: event) }
+                }
+            }
+            let editor = try XCTUnwrap(window.firstResponder as? NSTextView)
+            XCTAssertFalse(bar.resolveButton.isHidden)
+            XCTAssertEqual(editor.string, pane.tab.location.path)
+            XCTAssertEqual(editor.selectedRange(), NSRange(location: 0, length: editor.string.utf16.count))
+            XCTAssertEqual(host.pasteboard.changeCount, stamp)
+            editor.doCommand(by: #selector(NSResponder.cancelOperation(_:)))
+        }
+
         // 已选中文件时，点地址栏仍复制本目录。复制所选项目路径则保留每一行的完整名称。
         host.left.address.edit(copy: true)
         XCTAssertEqual(host.pasteboard.string(forType: .string), left.path)

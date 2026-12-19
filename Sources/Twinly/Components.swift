@@ -21,7 +21,7 @@ enum Palette {
     static let tags: [NSColor] = [.clear, .systemGray, .systemGreen, .systemPurple, .systemBlue, .systemYellow, .systemRed, .systemOrange]
     static let header: CGFloat = 52
     static let tabs: CGFloat = 38
-    static let address: CGFloat = 46
+    static let address: CGFloat = 50
     static let bottom: CGFloat = 34
 }
 
