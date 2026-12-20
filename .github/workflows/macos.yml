@@ -8,7 +8,7 @@ on:
         type: boolean
         default: false
 
-# 只允许人工启动。构建机只需读取当前私有仓库，不能回写或发布。
+# 只允许人工启动。构建机只需读取当前仓库，不能回写或发布。
 permissions:
   contents: read
 
@@ -39,7 +39,7 @@ jobs:
       - name: 生成通用安装包
         if: ${{ inputs.package == true }}
         run: bash Scripts/package.sh
-      - name: 保存私有构建产物
+      - name: 保存构建产物
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
