@@ -1069,11 +1069,14 @@ function modal(name,body,cls=''){
  dialog.innerHTML=`<div class="line"><h2 class="cut">${esc(name)}</h2>${stretch}${tool('x','关闭','dismiss','',17)}</div>`+body
  if(!dialog.open)dialog.showModal()
 }
+function previewCloseKeys(){
+ return [...new Set([keyHint('空格'),keyHint('⌘ W'),'⌘W','Esc'].filter(Boolean))]
+}
 function quick(){
  const f=last()
  if(!f)return notify('请先选择文件')
  const size=folder(f)?visible(f.id).length+' 个项目':sizeText(f.size)
- modal(f.name,preview(f)+`<div class="line">${tool('chevron-left','上一项','prev')}${tool('chevron-right','下一项','next')}${stretch}<span style="font-size:13px;color:var(--muted)">${size}　·　${ageText(f.age)}　${f.pic!=null?'':'模拟文件　'}空格关闭</span></div>`,'quick')
+ modal(f.name,preview(f)+`<div class="line">${tool('chevron-left','上一项','prev')}${tool('chevron-right','下一项','next')}${stretch}<span style="font-size:13px;color:var(--muted)">${size}　·　${ageText(f.age)}　${f.pic!=null?'':'模拟文件　'}${esc(previewCloseKeys().join(' / '))} 关闭</span></div>`,'quick')
 }
 function editName(create){
  const f=last(), t=tab()
@@ -1138,7 +1141,7 @@ const guideRows=[
  ["复制与移动", "将已复制的文件移到此处", "⌥ ⌘ V", "", "", false],
  ["复制与移动", "复制到另一栏", "F5", "在双栏视图中使用", "", false],
  ["复制与移动", "移动到另一栏", "F6", "在双栏视图中使用", "", false],
- ["视图与布局", "快速预览", "空格", "预览时用方向键切换文件", "", true],
+ ["视图与布局", "快速预览", "空格", "用方向键切换文件，按 Esc 或 ⌘W 关闭预览", "", true],
  ["视图与布局", "切换单栏与双栏", "⇧ ⌘ D", "", "", false],
  ["视图与布局", "显示或隐藏侧栏", "⌥ ⌘ S", "", "", false],
  ["视图与布局", "列表视图", "⌘ 1", "", "", false],
@@ -1155,7 +1158,7 @@ const guideRows=[
  ["搜索与定位", "按颜色浏览文件", "", "", "点按侧栏中的颜色标签", false],
  ["窗口与标签页", "切换左右窗格", "Tab", "", "", true],
  ["窗口与标签页", "新建标签页", "⌘ T", "", "", true],
- ["窗口与标签页", "关闭当前标签页", "⌘ W", "", "", false],
+ ["窗口与标签页", "关闭当前标签页", "⌘ W", "有快速预览时先关闭预览", "", false],
  ["窗口与标签页", "恢复刚关闭的标签页", "⇧ ⌘ T", "", "", false],
  ["窗口与标签页", "固定标签页", "", "下次启动时自动恢复", "右键点按标签页", false],
  ["窗口与标签页", "调整顺序或跨栏移动", "", "", "拖动标签页", false],
@@ -1343,6 +1346,7 @@ function guideCommand(e,t){
  if(!row)return [...customKeys.keys()].some(r=>bindings(r,r[2]).includes(chord))
  const key=row[2]
  const action=guideActions[key]
+ if(e.repeat&&(key==='⌘ W'||action==='preview'))return true
  if(action)execute(action)
  else if(key==='⌘ F')$('#search').select()
  else if(key==='⌘ A'){t.sel=contents(t).map(f=>f.id);refreshSelection()}
@@ -1716,9 +1720,14 @@ document.addEventListener('keydown',e=>{
  if(e.isComposing||composing||app.classList.contains('hidden'))return
  const k=e.key.toLowerCase(),mod=e.metaKey||e.ctrlKey,t=tab()
  if(dialog.open){
- if(dialog.classList.contains('quick')&&[' ','arrowleft','arrowright'].includes(k)){
- e.preventDefault()
- if(k===' ')dialog.close();else execute(k==='arrowleft'?'prev':'next')
+ if(dialog.classList.contains('quick')){
+ if(k==='escape'||previewCloseKeys().includes(eventChord(e).replaceAll(' ',''))){
+  e.preventDefault()
+  if(!e.repeat)dialog.close()
+ }else if(['arrowleft','arrowright','arrowup','arrowdown'].includes(k)){
+  e.preventDefault()
+  execute(k==='arrowleft'||k==='arrowup'?'prev':'next')
+ }
  }
  return
  }

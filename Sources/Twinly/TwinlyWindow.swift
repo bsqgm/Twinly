@@ -350,6 +350,16 @@ final class LookPanel: NSPanel {
         preview?.previewItem = url as NSURL
     }
 
+    /// 面板可用标准 ⌘W 关闭，并同时接受自定义的预览和关闭快捷键。
+    func handleClose(_ event: NSEvent, shortcuts: ShortcutSettings) -> Bool {
+        guard event.type == .keyDown else { return false }
+        let action = shortcuts.action(for: event)
+        guard event.keyCode == 53 || action == .preview || action == .closeTab ||
+                KeyChord(event: event)?.keys == ["⌘", "W"] else { return false }
+        if !event.isARepeat { close() }
+        return true
+    }
+
     override func close() {
         preview?.previewItem = nil
         shown = nil

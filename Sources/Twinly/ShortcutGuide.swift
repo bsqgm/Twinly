@@ -67,7 +67,7 @@ struct Shortcut {
         .init(.transfer, "复制到另一栏", "F5", action: .copyAcross, note: "在双栏视图中使用"),
         .init(.transfer, "移动到另一栏", "F6", action: .moveAcross, note: "在双栏视图中使用"),
 
-        .init(.views, "快速预览", "空格", action: .preview, note: "预览时用方向键切换文件", common: true),
+        .init(.views, "快速预览", "空格", action: .preview, note: "用方向键切换文件，按 Esc 或 ⌘W 关闭预览", common: true),
         .init(.views, "切换单栏与双栏", "⇧ ⌘ D", action: .dual),
         .init(.views, "显示或隐藏侧栏", "⌥ ⌘ S", action: .sidebar),
         .init(.views, "列表视图", "⌘ 1", action: .list),
@@ -86,7 +86,7 @@ struct Shortcut {
 
         .init(.tabs, "切换左右窗格", "Tab", action: .pane, common: true),
         .init(.tabs, "新建标签页", "⌘ T", action: .newTab, common: true),
-        .init(.tabs, "关闭当前标签页", "⌘ W", action: .closeTab),
+        .init(.tabs, "关闭当前标签页", "⌘ W", action: .closeTab, note: "有快速预览时先关闭预览"),
         .init(.tabs, "恢复刚关闭的标签页", "⇧ ⌘ T", action: .reopen),
         .init(.tabs, "固定标签页", note: "下次启动时自动恢复", gesture: "右键点按标签页"),
         .init(.tabs, "调整顺序或跨栏移动", gesture: "拖动标签页"),

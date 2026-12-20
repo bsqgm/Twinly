@@ -133,11 +133,12 @@ final class TwinlyApp: NSObject, NSApplicationDelegate {
         let file = group("文件")
         shortcuts.bind(.newWindow, to: file.add("新建窗口") { [weak self] in self?.browsers.create() })
         key(file, "新建标签页", .newTab)
-        shortcuts.bind(.closeTab, to: file.add("关闭标签页") { [weak self, weak initial] in
+        shortcuts.bind(.closeTab, to: file.add("关闭预览或标签页") { [weak self, weak initial] in
+            if let panel = NSApp.keyWindow as? LookPanel { panel.close(); return }
             if let key = NSApp.keyWindow, key === self?.settings?.window { key.performClose(nil); return }
             guard let host = initial ?? self?.browsers.front, NSApp.keyWindow === host.window,
                   host.window?.attachedSheet == nil else { return }
-            host.active.closeTab(host.active.book.selected)
+            host.performShortcut(.closeTab)
         })
         key(file, "恢复关闭的标签页", .reopen)
         file.divider()
@@ -196,15 +197,21 @@ private final class ShortcutMenu: NSMenu {
     ]
 
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        MainActor.assumeIsolated { handleKeyEquivalent(event) }
+    }
+
+    @MainActor
+    private func handleKeyEquivalent(_ event: NSEvent) -> Bool {
+        // 部分快速预览内容自带文本视图，优先交给实际收到事件的预览窗口。
+        if let panel = (event.window ?? NSApp.keyWindow) as? LookPanel, let shortcuts,
+           panel.handleClose(event, shortcuts: shortcuts) { return true }
         if NSApp.keyWindow?.firstResponder is NSTextView, let shortcuts {
             if let chord = KeyChord(event: event),
                let edit = Self.editActions.first(where: { $0.1.entry.keys == chord.keys }) {
                 return NSApp.sendAction(NSSelectorFromString(edit.2), to: nil, from: self)
             }
-            if MainActor.assumeIsolated({ () -> Bool in
-                guard let action = shortcuts.action(for: event) else { return false }
-                return shortcuts.overrides[action] != nil || [.trash, .rename, .moveHere, .copyAcross, .moveAcross].contains(action)
-            }) {
+            if let action = shortcuts.action(for: event),
+               shortcuts.overrides[action] != nil || [.trash, .rename, .moveHere, .copyAcross, .moveAcross].contains(action) {
                 return false
             }
         }
@@ -226,9 +233,9 @@ extension TwinlyWindow {
     func route(_ e: NSEvent) -> Bool {
         guard let window, window.attachedSheet == nil else { return false }
         // 鼠标事件不能读取 keyCode。先按事件类型分流，兼容带前进、后退侧键的鼠标。
-        if let look, e.window === look, e.type == .keyDown {
+        if e.type == .keyDown, let look, (e.window ?? NSApp.keyWindow) === look {
+            if look.handleClose(e, shortcuts: shortcuts) { return true }
             let key = Int(e.keyCode)
-            if key == 53 || shortcuts.action(for: e) == .preview { look.close(); return true }
             if (123...126).contains(key) {
                 active.board.moveSelection(key == 123 || key == 126 ? -1 : 1, extend: false)
                 return true
@@ -320,7 +327,10 @@ extension TwinlyWindow {
             else { active.board.select(nil) }
         case .pane: if dual { activate(other) }
         case .newTab: active.addTab(active.tab.location)
-        case .closeTab: active.closeTab(active.book.selected)
+        case .closeTab:
+            // 点回文件列表后，仍可先关闭本窗口浮在上方的预览。
+            if let look, look.isVisible { look.close() }
+            else { active.closeTab(active.book.selected) }
         case .reopen: active.reopen()
         case .newWindow: browsers?.create()
         case .favorite: if active.tab.scope == nil { toggleFavorite(active.tab.location) }
