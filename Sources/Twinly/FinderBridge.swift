@@ -88,6 +88,8 @@ extension TwinlyWindow {
             let locations = FinderLocation.resolve(urls)
             DispatchQueue.main.async {
                 guard let self, let destination, self.window != nil else { return }
+                // 窗口关闭后控制器可能尚未释放，旧请求不应再改变已保存的标签。
+                if let browsers = self.browsers, !browsers.all.contains(where: { $0 === self }) { return }
                 guard !locations.isEmpty else { self.announce("找不到可显示的本地文件或文件夹"); return }
                 guard self.window?.attachedSheet == nil, self.inlineName.board == nil else {
                     self.announce("请先结束当前编辑，再从 Finder 发送项目")

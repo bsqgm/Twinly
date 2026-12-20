@@ -78,24 +78,31 @@ final class BrowserTab {
         scrollY = 0
     }
 
-    /// 只有用户主动固定的标签可以跨启动保存。记录浏览方式，不保存筛选文字、选中文件或访问历史。
-    struct Pin: Codable, Equatable {
+    /// 固定页和窗口恢复共用相同的最小记录，不保存搜索、选中文件或访问历史。
+    /// scope 可缺省，兼容旧版只保存真实目录的固定页。
+    struct SavedPage: Codable, Equatable {
         var location: URL
         var view: ViewMode
         var order: Order
         var ascending: Bool
         var iconSize: Double
+        var scope: CollectionScope?
     }
 
-    var pin: Pin? {
-        guard pinned else { return nil }
-        return Pin(location: location, view: view, order: order, ascending: ascending, iconSize: iconSize)
+    var savedPage: SavedPage {
+        SavedPage(location: location, view: view, order: order, ascending: ascending, iconSize: iconSize, scope: scope)
     }
 
-    convenience init?(restoring saved: Pin) {
-        guard saved.location.isFileURL, saved.location.path.hasPrefix("/") else { return nil }
-        self.init(saved.location, view: saved.view)
-        pinned = true
+    var pin: SavedPage? { pinned ? savedPage : nil }
+
+    convenience init?(restoring saved: SavedPage, pinned: Bool = true) {
+        let url = saved.location
+        guard url.isFileURL, url.path.hasPrefix("/"), !url.path.contains("\0"),
+              (url.host ?? "").isEmpty || url.host?.lowercased() == "localhost" else { return nil }
+        if case .color(let value) = saved.scope, !Labels.order.contains(value) { return nil }
+        self.init(url, view: saved.view)
+        self.pinned = pinned
+        scope = saved.scope
         order = saved.order
         ascending = saved.ascending
         iconSize = min(240, max(83, saved.iconSize))
@@ -136,14 +143,20 @@ final class TabBook {
 
     init(_ tab: BrowserTab) { items = [tab] }
 
-    var pins: [BrowserTab.Pin] { items.compactMap(\.pin) }
+    var pins: [BrowserTab.SavedPage] { items.compactMap(\.pin) }
 
-    /// 启动时只读取当前页，其余固定页在首次选中时读取，避免逐个唤醒外接磁盘。
-    func restore(_ pins: [BrowserTab.Pin]) {
-        let valid = pins.compactMap { BrowserTab(restoring: $0) }
-        guard !valid.isEmpty else { return }
-        items = valid
-        selected = 0
+    /// 保留同目录的不同标签。无效记录只影响本页，不提前读取后台页的磁盘。
+    func restore(_ pins: [BrowserTab.SavedPage], ordinary: [BrowserTab.SavedPage] = [], selected index: Int = 0) {
+        var restored: [BrowserTab] = []
+        var target = 0
+        for (i, page) in (pins + ordinary).enumerated() {
+            guard let tab = BrowserTab(restoring: page, pinned: i < pins.count) else { continue }
+            if i == index { target = restored.count }
+            restored.append(tab)
+        }
+        guard !restored.isEmpty else { return }
+        items = restored
+        selected = target
     }
 
     func relocate(from old: URL, to new: URL) {

@@ -1,8 +1,16 @@
 import AppKit
 import Quartz
 
-/// 只接管标题区空白和品牌上的双击，单击拖动、搜索框和窗口按钮仍由系统处理。
 final class BrowserWindow: NSWindow {
+    private(set) var normalFrame: NSRect?
+
+    override func zoom(_ sender: Any?) {
+        // 系统只在当前窗口的生命周期内记住还原尺寸，退出时还需要保存这份位置。
+        if frame != screen?.visibleFrame { normalFrame = frame }
+        super.zoom(sender)
+    }
+
+    /// 只接管标题区空白和品牌上的双击，单击拖动、搜索框和窗口按钮仍由系统处理。
     func isTitleBackground(_ point: NSPoint) -> Bool {
         guard let root = contentView as? WindowContent else { return false }
         let local = root.convert(point, from: nil)
@@ -82,7 +90,8 @@ final class TwinlyWindow: NSWindowController, NSWindowDelegate {
     let finderQueue = DispatchQueue(label: "io.github.bsqgm.Twinly.finder", qos: .userInitiated)
 
     init(leftURL: URL = Directory.home, rightURL: URL = Directory.documents,
-         preferences: UserDefaults = .standard, isolated: Bool = false, owner: BrowserWindows? = nil) {
+         preferences: UserDefaults = .standard, isolated: Bool = false, owner: BrowserWindows? = nil,
+         restoring session: WindowSession? = nil) {
         self.isolated = isolated
         browsers = owner
         files = owner?.files ?? WindowFiles(preferences)
@@ -114,9 +123,11 @@ final class TwinlyWindow: NSWindowController, NSWindowDelegate {
         window.delegate = self
         window.center()
         let firstWindow = owner?.all.isEmpty ?? true
-        if !isolated && firstWindow { window.setFrameAutosaveName("Twinly.Main") }
-        if firstWindow, let data = defaults.data(forKey: "pinnedTabs"),
-           let pins = try? JSONDecoder().decode([[BrowserTab.Pin]].self, from: data), pins.count == 2 {
+        if firstWindow && !isolated && session == nil { window.setFrameAutosaveName("Twinly.Main") }
+        if let session {
+            session.restore(into: self)
+        } else if firstWindow, let data = defaults.data(forKey: "pinnedTabs"),
+           let pins = try? JSONDecoder().decode([[BrowserTab.SavedPage]].self, from: data), pins.count == 2 {
             left.book.restore(pins[0])
             right.book.restore(pins[1])
         }
@@ -146,7 +157,7 @@ final class TwinlyWindow: NSWindowController, NSWindowDelegate {
     func start() {
         left.start()
         right.start()
-        activate(left)
+        activate(active)
         if !isolated && monitor == nil {
             monitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .leftMouseDown, .rightMouseDown, .otherMouseDown, .otherMouseUp, .scrollWheel]) { [weak self] event in
                 guard let self else { return event }
@@ -166,7 +177,7 @@ final class TwinlyWindow: NSWindowController, NSWindowDelegate {
         Self.storePins([left.book.pins, right.book.pins], in: defaults)
     }
 
-    static func storePins(_ pins: [[BrowserTab.Pin]], in defaults: UserDefaults) {
+    static func storePins(_ pins: [[BrowserTab.SavedPage]], in defaults: UserDefaults) {
         if pins.allSatisfy({ $0.isEmpty }) {
             defaults.removeObject(forKey: "pinnedTabs")
         } else if let bytes = try? JSONEncoder().encode(pins) {

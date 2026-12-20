@@ -9,6 +9,7 @@ final class IntegrationSettings: NSWindowController {
     let viewer = NSSwitch(frame: .zero)
     let desktop = NSSwitch(frame: .zero)
     let login = NSSwitch(frame: .zero)
+    let restoreWindows = NSSwitch(frame: .zero)
     let destination = NSPopUpButton(frame: .zero, pullsDown: false)
     let reuse = NSButton(checkboxWithTitle: "优先复用已打开的文件夹标签页", target: nil, action: nil)
     private let access = NSButton(title: "允许辅助功能…", target: nil, action: nil)
@@ -21,13 +22,23 @@ final class IntegrationSettings: NSWindowController {
 
     init(integration: SystemIntegration) {
         self.integration = integration
-        let content = SettingsSurface(frame: NSRect(x: 0, y: 0, width: 580, height: 550))
+        let content = SettingsSurface(frame: NSRect(x: 0, y: 0, width: 580, height: 670))
         let panel = NSWindow(contentRect: content.bounds, styleMask: [.titled, .closable, .miniaturizable],
                              backing: .buffered, defer: false)
         super.init(window: panel)
         panel.isReleasedWhenClosed = false
         panel.title = "Twinly 设置"
-        panel.contentView = content
+        // 保留说明文字和点击区域的原始高度，小屏或更换显示器后可滚动到最后一项。
+        let scroll = NSScrollView(frame: content.bounds)
+        scroll.hasVerticalScroller = true
+        scroll.autohidesScrollers = true
+        scroll.drawsBackground = false
+        scroll.documentView = content
+        panel.contentView = scroll
+        if let visible = NSScreen.main?.visibleFrame {
+            let height = min(content.bounds.height, panel.contentRect(forFrameRect: visible).height)
+            panel.setContentSize(NSSize(width: content.bounds.width, height: height))
+        }
         panel.center()
 
         let inset: CGFloat = 40
@@ -77,8 +88,14 @@ final class IntegrationSettings: NSWindowController {
             button.action = #selector(authorize(_:))
         }
 
-        label("从其他应用打开", 24, 344, size: 14, bold: true)
-        label("外部文件夹的打开位置", inset, 394, width: 220)
+        label("窗口", 24, 344, size: 14, bold: true)
+        toggle(restoreWindows, "重新打开时恢复上次的窗口和标签页", 390)
+        let restoreNote = "仅在本机保存目录和布局，关闭后清除记录，固定标签页保留。"
+        restoreWindows.setAccessibilityHelp(restoreNote)
+        note(NSTextField(wrappingLabelWithString: restoreNote), inset, 415, textWidth, 21)
+
+        label("从其他应用打开", 24, 464, size: 14, bold: true)
+        label("外部文件夹的打开位置", inset, 514, width: 220)
         destination.addItems(withTitles: ExternalOpen.Destination.allCases.map(\.title))
         destination.setAccessibilityLabel("外部文件夹的打开位置")
         destination.target = self
@@ -86,9 +103,9 @@ final class IntegrationSettings: NSWindowController {
         reuse.target = self
         reuse.action = #selector(changeReuse)
         content.install(destination, reuse)
-        destination.place(right - 269, 388, 269, 34)
-        reuse.place(inset, 432, 475, 25)
-        note(footnote, 26, 491, 528, 49)
+        destination.place(right - 269, 508, 269, 34)
+        reuse.place(inset, 552, 475, 25)
+        note(footnote, 26, 611, 528, 49)
         integration.changed = { [weak self] in self?.refresh() }
         refresh()
     }
@@ -124,10 +141,11 @@ final class IntegrationSettings: NSWindowController {
         login.state = status == .enabled || pending ? .on : .off
         loginSettings.isHidden = !pending
         loginNote.stringValue = pending ? "需在系统设置中允许 Twinly 登录时启动。" : "由 macOS 管理登录项，随时可以关闭。"
+        restoreWindows.state = options.restoreWindows ? .on : .off
         destination.selectItem(at: ExternalOpen.Destination.allCases.firstIndex(of: options.destination) ?? 0)
         reuse.state = options.reuse ? .on : .off
         if !available {
-            footnote.stringValue = "请从已安装的 Twinly.app 启用系统集成。打开位置和标签页偏好仍可单独设置。"
+            footnote.stringValue = "请从已安装的 Twinly.app 启用系统集成。窗口恢复、打开位置和标签页偏好仍可单独设置。"
         } else if !integration.message.isEmpty {
             footnote.stringValue = integration.message
         } else {
@@ -140,6 +158,7 @@ final class IntegrationSettings: NSWindowController {
         if sender === viewer { integration.setViewer(enabled) }
         else if sender === desktop { integration.setDesktop(enabled) }
         else if sender === login { integration.setLogin(enabled) }
+        else if sender === restoreWindows { integration.options.restoreWindows = enabled }
     }
 
     @objc private func authorize(_ sender: NSButton) {
@@ -157,11 +176,13 @@ final class IntegrationSettings: NSWindowController {
     @objc private func changeReuse() { integration.options.reuse = reuse.state == .on }
 }
 
-/// 窗口尺寸固定，分组背景与现有文件窗口使用同一套配色。分隔线不参与控件命中测试。
+/// 分组背景与现有文件窗口使用同一套配色。分隔线不参与控件命中测试。
 private final class SettingsSurface: Surface {
     override func draw(_ dirtyRect: NSRect) {
         bounds.paint(.windowBackgroundColor)
-        for rect in [NSRect(x: 24, y: 54, width: 532, height: 270), NSRect(x: 24, y: 376, width: 532, height: 98)] {
+        for rect in [NSRect(x: 24, y: 54, width: 532, height: 270),
+                     NSRect(x: 24, y: 376, width: 532, height: 68),
+                     NSRect(x: 24, y: 496, width: 532, height: 98)] {
             rect.paint(Palette.line, radius: 12)
             rect.insetBy(dx: 1, dy: 1).paint(.controlBackgroundColor, radius: 11)
         }

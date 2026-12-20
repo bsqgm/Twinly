@@ -110,7 +110,7 @@ final class NavigationTests: XCTestCase {
         XCTAssertEqual(files.count, 4)
     }
 
-    func testOnlyPinnedLocationsPersist() throws {
+    func testPinStorageExcludesOrdinaryPages() throws {
         let a = BrowserTab(folder("工程"), view: .columns)
         let book = TabBook(a)
         a.order = .modified
@@ -123,7 +123,7 @@ final class NavigationTests: XCTestCase {
         book.add(BrowserTab(folder("普通页")))
         let data = try JSONEncoder().encode(book.pins)
         let restored = TabBook(BrowserTab(folder("初始目录")))
-        restored.restore(try JSONDecoder().decode([BrowserTab.Pin].self, from: data))
+        restored.restore(try JSONDecoder().decode([BrowserTab.SavedPage].self, from: data))
         XCTAssertEqual(restored.items.count, 1)
         XCTAssertEqual(restored.current.pin, a.pin)
         XCTAssertTrue(restored.current.query.isEmpty)

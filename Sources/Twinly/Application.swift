@@ -50,7 +50,7 @@ final class TwinlyApp: NSObject, NSApplicationDelegate {
             launch?.paramDescriptor(forKeyword: AEKeyword(keyAEPropData))?.enumCodeValue == OSType(keyAELaunchedAsLogInItem)
         if pending.isEmpty {
             // 登录启动时先在后台等待，用户主动点击 Dock 才显示窗口。
-            if !login { browsers.create() }
+            if !login { browsers.reopen() }
         } else {
             for (urls, reveal) in pending { browsers.receive(urls, reveal: reveal) }
             pending.removeAll()
@@ -91,7 +91,7 @@ final class TwinlyApp: NSObject, NSApplicationDelegate {
             browsers.front?.announce("文件操作完成后可退出")
             return .terminateCancel
         }
-        if !browsers.all.isEmpty { browsers.savePins() }
+        browsers.prepareForTermination()
         return .terminateNow
     }
 

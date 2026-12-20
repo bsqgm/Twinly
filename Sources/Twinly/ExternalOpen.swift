@@ -16,6 +16,15 @@ struct ExternalOpen {
     }
 
     let defaults: UserDefaults
+    /// 首次使用默认恢复。关闭后立即清除已有的窗口记录，固定页使用独立的偏好键。
+    var restoreWindows: Bool {
+        get { !defaults.bool(forKey: "startWithDefaultFolders") }
+        nonmutating set {
+            defaults.set(!newValue, forKey: "startWithDefaultFolders")
+            if !newValue { defaults.removeObject(forKey: WindowSession.key) }
+        }
+    }
+
     var destination: Destination {
         get { defaults.string(forKey: "externalDestination").flatMap(Destination.init(rawValue:)) ?? .newTab }
         nonmutating set { defaults.set(newValue.rawValue, forKey: "externalDestination") }

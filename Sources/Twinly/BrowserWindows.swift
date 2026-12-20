@@ -29,7 +29,8 @@ final class BrowserWindows {
     let files: WindowFiles
     private(set) var all: [TwinlyWindow] = []
     private weak var lastMain: TwinlyWindow?
-    private var closedPins: [[BrowserTab.Pin]] = [[], []]
+    private var closedPins: [[BrowserTab.SavedPage]] = [[], []]
+    private var terminating = false
     private let isolated: Bool
     private let initial: (left: URL, right: URL)
     private let queue = DispatchQueue(label: "io.github.bsqgm.Twinly.external", qos: .userInitiated)
@@ -44,12 +45,17 @@ final class BrowserWindows {
         files = WindowFiles(defaults)
     }
 
-    /// 新窗口在起始标签里直接显示请求，省掉多余的个人目录页。只在会话的首个窗口恢复上次的固定页。
+    /// ⌘N 和外部请求保持自己的起点，只有普通启动与无窗口时点程序坞才恢复完整会话。
     @discardableResult
     func create(locations: [FinderLocation] = []) -> TwinlyWindow {
+        makeWindow(locations: locations, session: nil)
+    }
+
+    @discardableResult
+    private func makeWindow(locations: [FinderLocation], session: WindowSession?, foreground: Bool = true) -> TwinlyWindow {
         let host = TwinlyWindow(leftURL: locations.first?.folder ?? initial.left, rightURL: initial.right,
-                                preferences: options.defaults, isolated: isolated, owner: self)
-        if !isolated, let parent = front?.window {
+                                preferences: options.defaults, isolated: isolated, owner: self, restoring: session)
+        if session == nil, !isolated, let parent = front?.window {
             let origin = NSPoint(x: parent.frame.minX + 24, y: parent.frame.maxY - 24)
             host.window?.cascadeTopLeft(from: origin)
         }
@@ -60,7 +66,8 @@ final class BrowserWindows {
             book.showFinderLocations(locations, reuse: !book.current.pinned || options.reuse)
             host.hiddenFiles = locations.contains { $0.needsHidden }
         }
-        present(host)
+        if foreground { present(host) }
+        else if !isolated { host.window?.orderFront(nil) }
         host.start()
         return host
     }
@@ -78,7 +85,15 @@ final class BrowserWindows {
     }
 
     func reopen() {
-        if let front { present(front) } else { create() }
+        if let front { present(front); return }
+        guard options.restoreWindows, let data = options.defaults.data(forKey: WindowSession.key),
+              let saved = try? JSONDecoder().decode([WindowSession].self, from: data), !saved.isEmpty else {
+            create()
+            return
+        }
+        for (index, session) in saved.enumerated() {
+            makeWindow(locations: [], session: session, foreground: index == saved.count - 1)
+        }
     }
 
     /// 解析网络卷和本地元数据均在同一串行队列，避免主线程等待，也让冷启动期间的请求依次到达。
@@ -123,18 +138,41 @@ final class BrowserWindows {
         front.displayLocations(locations, in: front.active, reuse: reuse, navigate: destination == .currentPane)
     }
 
-    /// 关闭某个窗口不能让其他窗口保存时丢掉它的固定页。最后一个窗口关闭后，下一次打开重新从偏好恢复。
+    /// 在退出已获准时保存，避免退出过程中逐一关闭窗口把多窗口记录覆盖成最后一扇。
+    func prepareForTermination() {
+        guard !terminating else { return }
+        saveWindows()
+        savePins()
+        terminating = true
+    }
+
+    private func saveWindows() {
+        guard options.restoreWindows, let front else { return }
+        // 最后恢复前台窗口，其他窗口不抢焦点。已主动关闭的窗口仅保留固定页。
+        let ordered = all.filter { $0 !== front } + [front]
+        let sessions = ordered.map { WindowSession($0, extraPins: $0 === front ? closedPins : [[], []]) }
+        if let data = try? JSONEncoder().encode(sessions) {
+            options.defaults.set(data, forKey: WindowSession.key)
+        }
+    }
+
+    /// 关掉最后一扇窗口后可能继续在后台运行。移除控制器前记住最后一次浏览的位置。
     func closed(_ host: TwinlyWindow) {
         guard let index = all.firstIndex(where: { $0 === host }) else { return }
-        closedPins[0].append(contentsOf: host.left.book.pins)
-        closedPins[1].append(contentsOf: host.right.book.pins)
+        if all.count == 1 && !terminating { saveWindows() }
+        savePins()
         all.remove(at: index)
         if lastMain === host { lastMain = nil }
-        savePins()
-        if all.isEmpty { closedPins = [[], []] }
+        if all.isEmpty {
+            closedPins = [[], []]
+        } else {
+            closedPins[0].append(contentsOf: host.left.book.pins)
+            closedPins[1].append(contentsOf: host.right.book.pins)
+        }
     }
 
     func savePins() {
+        guard !terminating, !all.isEmpty else { return }
         let pins = [all.flatMap { $0.left.book.pins } + closedPins[0],
                     all.flatMap { $0.right.book.pins } + closedPins[1]]
         TwinlyWindow.storePins(pins, in: options.defaults)

@@ -95,7 +95,7 @@ final class ExternalWindowTests: XCTestCase {
         other.window?.close()
         host.savePins()
         let saved = try XCTUnwrap(suite.data(forKey: "pinnedTabs"))
-        let pins = try JSONDecoder().decode([[BrowserTab.Pin]].self, from: saved)
+        let pins = try JSONDecoder().decode([[BrowserTab.SavedPage]].self, from: saved)
         XCTAssertEqual(pins.first?.first?.location.lastPathComponent, folders[3].lastPathComponent)
         XCTAssertEqual(ExternalOpen(defaults: suite).destination, .newWindow)
     }
@@ -120,6 +120,16 @@ final class ExternalWindowTests: XCTestCase {
         XCTAssertFalse(settings.login.isEnabled)
         XCTAssertFalse(settings.desktop.isEnabled)
         XCTAssertEqual(integration.desktopStatus, .off)
+        XCTAssertTrue(settings.restoreWindows.isEnabled)
+        XCTAssertEqual(settings.restoreWindows.state, .on)
+        settings.restoreWindows.state = .off
+        XCTAssertTrue(settings.restoreWindows.sendAction(settings.restoreWindows.action, to: settings.restoreWindows.target))
+        XCTAssertFalse(ExternalOpen(defaults: suite).restoreWindows)
+        settings.refresh()
+        XCTAssertEqual(settings.restoreWindows.state, .off)
+        settings.restoreWindows.state = .on
+        XCTAssertTrue(settings.restoreWindows.sendAction(settings.restoreWindows.action, to: settings.restoreWindows.target))
+        XCTAssertTrue(integration.options.restoreWindows)
         settings.destination.selectItem(at: 2)
         XCTAssertTrue(settings.destination.sendAction(settings.destination.action, to: settings.destination.target))
         XCTAssertEqual(integration.options.destination, .newWindow)
@@ -135,9 +145,23 @@ final class ExternalWindowTests: XCTestCase {
         integration.options.destination = .newTab
         integration.options.reuse = true
         settings.refresh()
-        let view = try XCTUnwrap(settings.window?.contentView)
+        let window = try XCTUnwrap(settings.window)
+        let scroll = try XCTUnwrap(window.contentView as? NSScrollView)
+        let view = try XCTUnwrap(scroll.documentView)
         view.layoutSubtreeIfNeeded()
         for control in view.subviews { XCTAssertTrue(view.bounds.contains(control.frame)) }
+        XCTAssertGreaterThan(settings.restoreWindows.frame.minY, settings.login.frame.maxY)
+        XCTAssertLessThan(settings.restoreWindows.frame.maxY, settings.destination.frame.minY)
+        XCTAssertEqual(settings.restoreWindows.frame.maxX, settings.login.frame.maxX)
+        // 模拟矮屏可用高度。滚动后仍能操作最后一个开关，再恢复完整视图供绘制。
+        let size = scroll.frame.size
+        window.setContentSize(NSSize(width: size.width, height: 380))
+        scroll.layoutSubtreeIfNeeded()
+        XCTAssertLessThan(scroll.contentSize.height, view.bounds.height)
+        view.scrollToVisible(settings.reuse.frame)
+        XCTAssertTrue(view.visibleRect.contains(settings.reuse.frame))
+        window.setContentSize(size)
+        view.scroll(.zero)
         // 比较实际控件边界，避免系统按钮样式变化时相邻点击区域相贴。
         let buttons = view.subviews.compactMap { $0 as? NSButton }
         let access = try XCTUnwrap(buttons.first { $0.title == "允许辅助功能…" })

@@ -893,7 +893,7 @@ function go(id,t=tab(),record=true){
 }
 function windowLights(){
  return `<div class="lights line">
- <button class="red" data-act="hide" title="收起窗口">×</button><button class="amber" data-act="hide" title="最小化">−</button><button class="green" data-act="maximize" title="${app.classList.contains('maximized')?'还原窗口':'最大化窗口'}">+</button></div>`
+ <button class="red" data-act="closeWindow" title="关闭窗口">×</button><button class="amber" data-act="hide" title="最小化">−</button><button class="green" data-act="maximize" title="${app.classList.contains('maximized')?'还原窗口':'最大化窗口'}">+</button></div>`
 }
 function sidebar(){
  const groups=[
@@ -1105,7 +1105,7 @@ function preferences(){
  showList(content,$('header [data-act="more"]'))
 }
 function demoOptions(){
- modal('演示选项',`<p>当前为交互原型。文件操作只影响演示数据，刷新即可还原。内置目录的收藏、顺序和分组保留在本机浏览器，点击「还原演示」可以重置。</p>
+ modal('演示选项',`<p>当前为交互原型。文件操作只影响演示数据，刷新即可还原。浏览器会保留收藏、分组、固定标签页和窗口恢复偏好。点击「还原演示」会清空这些记录和上次窗口，恢复默认设置。</p>
  <label class="line" style="gap:7px;margin:12px 0"><input type="checkbox" id="sizes" ${sizes?'checked':''}>统计文件夹大小</label>
  <label class="line" style="gap:7px;margin:12px 0"><input type="checkbox" id="dense" ${dense?'checked':''}>紧凑列表</label>
  <label class="line" style="gap:7px"><input type="checkbox" id="color" ${tint?'checked':''}>按修改时间着色</label>
@@ -1172,7 +1172,7 @@ const guideRows=[
  ["系统与访达", "跳转到指定目录", "⇧ ⌘ G", "在打开或存储面板中使用，再粘贴路径并回车", "", false],
  ["系统与访达", "从程序坞打开文件夹", "", "", "拖到 Twinly 图标上", false]
 ]
-// 快捷键和系统选项只在本页演示，刷新后回到默认值。
+// 窗口恢复偏好保存在浏览器，其他系统选项和快捷键只在当前页演示。
 const customKeys=new Map(), systemDemo={viewer:false,desktop:false,login:false,reuse:true,destination:0}
 function systemSettings(){
  const check=(key,title)=>`<label class="systemOption">${key==='reuse'?'':title}<input type="checkbox" ${key==='reuse'?'':'role="switch"'} data-setting="${key}" ${systemDemo[key]?'checked':''}>${key==='reuse'?title:''}</label>`
@@ -1185,6 +1185,9 @@ function systemSettings(){
  <div class="permissionButtons"><button class="btn" id="allowAccess"></button><button class="btn" id="allowInput"></button><button class="btn" id="retryAccess">重新检查</button></div></div>
  <div class="settingRow">${check('login','登录时自动启动')}
  <div class="line"><p class="fill" id="loginNote"></p><button class="btn" id="loginSettings">查看登录项…</button></div></div></div>
+ <h3>窗口</h3><div class="systemGroup"><div class="settingRow">
+ ${check('restoreWindow','重新打开时恢复上次的窗口和标签页')}
+ <p>仅在本机保存内置示例目录和布局，关闭后清除窗口记录，固定标签页保留。</p></div></div>
  <h3>从其他应用打开</h3><div class="systemGroup"><div class="settingRow">
  <label class="systemOption">外部文件夹的打开位置<select id="destination">${['在当前窗口新建标签页','在当前活动窗格打开','在新窗口打开'].map((v,i)=>`<option ${i===systemDemo.destination?'selected':''}>${v}</option>`).join('')}</select></label>
  <br>${check('reuse','优先复用已打开的文件夹标签页')}</div></div>
@@ -1211,6 +1214,7 @@ function systemSettings(){
  $('#loginSettings').onclick=()=>{systemDemo.pending=false;refreshSettings()}
  for(const box of $$('[data-setting]'))box.onchange=()=>{
   systemDemo[box.dataset.setting]=box.checked
+  if(box.dataset.setting==='restoreWindow')setWindowRestore(box.checked)
   if(box.dataset.setting==='login')systemDemo.pending=box.checked
   refreshSettings()
  }
@@ -1407,12 +1411,21 @@ function menu(mode,el,ev){
 function execute(action,el,ev){
  const [a,arg]=action.split(':'),i=Number(arg),p=panes[active],t=tab(),f=last()
  switch(a){
+ case 'closeWindow':closedWindow=saveWindow();app.classList.add('hidden');break
  case 'hide':app.classList.add('hidden');break
- case 'restore':app.classList.remove('hidden');break
+ case 'restore':
+ app.classList.remove('hidden')
+ if(closedWindow!==undefined){
+  restoreWindow(closedWindow);closedWindow=undefined;render()
+ }
+ focusFiles();break
  case 'maximize':app.classList.toggle('maximized');chromeUI();break
  case 'dismiss':dialog.close();break
  case 'theme':followSystem=false;document.documentElement.classList.toggle('dark');chromeUI();break
- case 'reset':try{localStorage.removeItem(pinStorage);localStorage.removeItem(groupStorage)}catch{}location.reload();break
+ case 'reset':
+ resettingDemo=true
+ try{for(const key of [windowStorage,fixedStorage,restorePreference,pinStorage,groupStorage])localStorage.removeItem(key)}catch{}
+ location.reload();break
  case 'side':side=!side;render();break
  case 'group':folded.has(i)?folded.delete(i):folded.add(i);chromeUI();break
  case 'dual':dual=!dual;render();break
@@ -1751,7 +1764,11 @@ document.addEventListener('keydown',e=>{
 })
 window.addEventListener('resize',()=>{
  if((lastWidth>820)!==(innerWidth>820)){
- dual=side=!mobile();render()
+ if(mobile()){
+  wideLayout={dual,side,inspector}
+  dual=side=inspector=false
+ }else ({dual,side,inspector}=wideLayout)
+ render()
  }
  lastWidth=innerWidth;popup.hidden=true
 })
@@ -2726,6 +2743,80 @@ document.addEventListener('dragleave',e=>{
 window.addEventListener('blur',()=>{resetSeek();cleanupDrag()})
 
 
+// 本页只模拟一个窗口。内置目录编号随示例数据版本更新，绝不序列化整个工作区。
+const windowStorage='twinly-prototype.window.1',restorePreference='twinly-prototype.restore-window'
+const fixedStorage='twinly-prototype.fixed-tabs.1'
+const windowFolders=new Set(Object.keys(files).filter(id=>folder(file(id))))
+let closedWindow,resettingDemo=false,wideLayout={dual:true,side:true,inspector:false}
+function windowPane(value,index){
+ // 对读写两端使用同一白名单，排除新增目录、搜索、选中项、历史和关闭的标签。
+ const tabs=[]
+ let selected=0
+ if(Array.isArray(value?.tabs))value.tabs.forEach((t,i)=>{
+  if(!windowFolders.has(t?.id)||!folder(file(t.id))||t.id!=='trash'&&!live(t.id))return
+  if(i===value.index)selected=tabs.length
+  tabs.push({id:t.id,view:[0,1,2].includes(t.view)?t.view:0,
+   sort:['name','age','size'].includes(t.sort)?t.sort:'',asc:t.asc!==false,
+   scale:[1,2,3,4,5].includes(t.scale)?t.scale:3,fixed:t.fixed===true})
+ })
+ if(!tabs.length)tabs.push({id:index?'docs':'home',view:index})
+ return {tabs,index:selected}
+}
+// 固定页独立保存。完整窗口有效时只用窗口中的标签，避免把固定页再追加一次。
+function fixedWindow(list){
+ if(!Array.isArray(list)||list.length!==2)return null
+ return {panes:list.map(p=>({tabs:Array.isArray(p?.tabs)?p.tabs.filter(t=>t?.fixed===true):[],index:0}))}
+}
+function saveWindow(){
+ if(resettingDemo)return null
+ if(closedWindow!==undefined)return closedWindow
+ const list=panes.map(windowPane),fixed=fixedWindow(list)
+ try{
+  if(fixed.panes.some(p=>p.tabs.length))localStorage.setItem(fixedStorage,JSON.stringify(fixed.panes))
+  else localStorage.removeItem(fixedStorage)
+ }catch{}
+ if(!systemDemo.restoreWindow)return fixed
+ const layout=mobile()?wideLayout:{dual,side,inspector}
+ const state={panes:list,active,split,...layout,maximized:app.classList.contains('maximized')}
+ try{localStorage.setItem(windowStorage,JSON.stringify(state))}catch{}
+ return state
+}
+function restoreWindow(state){
+ if(!Array.isArray(state?.panes)||state.panes.length!==2)state=null
+ panes=state?state.panes.map(windowPane):initial()
+ if(state)for(const p of panes)p.tabs=p.tabs.map(t=>Object.assign(newTab(t.id,t.view),t))
+ active=state?.active===1?1:0
+ split=Number.isFinite(state?.split)?Math.max(30,Math.min(70,state.split)):51
+ wideLayout={dual:state?.dual!==false,side:state?.side!==false,inspector:state?.inspector===true}
+ dual=!mobile()&&wideLayout.dual
+ side=!mobile()&&wideLayout.side
+ inspector=!mobile()&&wideLayout.inspector
+ app.classList.toggle('maximized',state?.maximized===true)
+}
+function setWindowRestore(enabled){
+ try{
+  if(enabled)localStorage.removeItem(restorePreference)
+  else{
+   localStorage.removeItem(windowStorage)
+   localStorage.setItem(restorePreference,'off')
+  }
+ }catch{notify('浏览器无法保存设置，本次打开期间仍可使用。')}
+ saveWindow()
+}
+function readWindow(){
+ systemDemo.restoreWindow=true
+ try{
+  systemDemo.restoreWindow=localStorage.getItem(restorePreference)!=='off'
+  if(systemDemo.restoreWindow){
+   const state=JSON.parse(localStorage.getItem(windowStorage))
+   if(Array.isArray(state?.panes)&&state.panes.length===2)return state
+  }
+ }catch{/* 完整记录损坏时继续尝试固定页。 */}
+ try{return fixedWindow(JSON.parse(localStorage.getItem(fixedStorage)))}catch{return null}
+}
+restoreWindow(readWindow())
+window.addEventListener('pagehide',saveWindow)
+document.addEventListener('visibilitychange',()=>{if(document.hidden)saveWindow()})
 render();focusFiles()
 
 </script>
