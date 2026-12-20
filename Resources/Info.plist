@@ -8,8 +8,8 @@
     <key>CFBundleIdentifier</key><string>io.github.bsqgm.Twinly</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleIconFile</key><string>Twinly.icns</string>
-    <key>CFBundleVersion</key><string>2</string>
-    <key>CFBundleShortVersionString</key><string>0.2.0</string>
+    <key>CFBundleVersion</key><string>3</string>
+    <key>CFBundleShortVersionString</key><string>0.2.1</string>
     <!-- 仅作为文件夹的备选查看器，允许将目录拖到程序坞。文档的默认打开程序不变。 -->
     <key>CFBundleDocumentTypes</key>
     <array>
