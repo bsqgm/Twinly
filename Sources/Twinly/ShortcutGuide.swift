@@ -51,6 +51,7 @@ struct Shortcut {
         .init(.navigation, "刷新目录", "⌘ R", action: .reload),
 
         .init(.files, "新建文件夹", "⇧ ⌘ N", action: .newFolder, common: true),
+        .init(.files, "新建文件", "⌥ ⌘ N", action: .newFile, note: "回车创建，Esc 取消。可在设置中更改默认模板", common: true),
         .init(.files, "重命名", "F2", action: .rename, note: "选中后稍等再点名称。回车确认，Esc 取消", common: true),
         .init(.files, "全选", "⌘ A", action: .selectAll),
         .init(.files, "选择多个不连续的项目", gesture: "按住 ⌘ 逐个点按"),
@@ -303,7 +304,8 @@ final class ShortcutGuide: NSPanel, NSSearchFieldDelegate {
         reset.isHidden = !entries.isEmpty
         scroll.isHidden = entries.isEmpty
         list.subviews.forEach { $0.removeFromSuperview() }
-        let height: CGFloat = 46
+        // 常用操作和文件管理各有九行，保持整组可见，跨分类搜索仍可滚动。
+        let height = max(40, min(46, floor(scroll.bounds.height / CGFloat(max(1, entries.count)))))
         list.place(0, 0, scroll.bounds.width, max(scroll.bounds.height, height * CGFloat(entries.count)))
         scroll.tile()
         list.setFrameSize(NSSize(width: scroll.contentSize.width, height: list.frame.height))
@@ -416,7 +418,7 @@ final class ShortcutRow: ToolButton {
             let color: NSColor = custom ? .controlAccentColor : .secondaryLabelColor
             let icon = symbol(isEnabled ? "pencil" : "lock.fill", size: 13)
             drawIcon(icon?.withSymbolConfiguration(.init(paletteColors: [color])),
-                     in: NSRect(x: right - 14, y: 16, width: 14, height: 14))
+                     in: NSRect(x: right - 14, y: bounds.midY - 7, width: 14, height: 14))
             right -= 25
             if item.keys.isEmpty {
                 "未设置".paint(NSRect(x: right - 62, y: 0, width: 62, height: bounds.height),
@@ -434,7 +436,7 @@ final class ShortcutRow: ToolButton {
         for key in item.keys.reversed() {
             let font = NSFont.systemFont(ofSize: key.count == 1 ? 14 : 12, weight: .medium)
             let width = max(27, ceil((key as NSString).size(withAttributes: [.font: font]).width) + 16)
-            let cap = NSRect(x: right - width, y: 11, width: width, height: 25)
+            let cap = NSRect(x: right - width, y: floor(bounds.midY) - 12, width: width, height: 25)
             cap.paint(custom ? Palette.accent.withAlphaComponent(0.4) : .separatorColor, radius: 6)
             let face = NSRect(x: cap.minX + 1, y: cap.minY + 1, width: width - 2, height: 22)
             face.paint(.controlBackgroundColor, radius: 5)
@@ -444,10 +446,10 @@ final class ShortcutRow: ToolButton {
         }
         let width = right - inset - 12
         let detail = !item.note.isEmpty
-        item.title.paint(NSRect(x: inset, y: detail ? 4 : 0, width: width, height: detail ? 21 : bounds.height),
+        item.title.paint(NSRect(x: inset, y: detail ? bounds.midY - 19 : 0, width: width, height: detail ? 21 : bounds.height),
                          font: .systemFont(ofSize: 13.5, weight: .medium))
         if detail {
-            item.note.paint(NSRect(x: inset, y: 24, width: width, height: 17),
+            item.note.paint(NSRect(x: inset, y: bounds.midY + 1, width: width, height: 17),
                             font: .systemFont(ofSize: 11.5), color: .secondaryLabelColor)
         }
     }

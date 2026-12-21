@@ -1,4 +1,5 @@
 import AppKit
+import UniformTypeIdentifiers
 
 extension FileBoard {
     // 文字绘制、鼠标命中和编辑框使用同一块区域。标题下方的路径、日期和标签圆点均不启动重命名。
@@ -41,6 +42,8 @@ final class InlineRename: NSObject, NSTextFieldDelegate {
     private(set) var original: URL?
     private(set) var invalid = false
     private var identity: Identity?
+    private(set) var draft: NewItem?
+    private var previousOffset: CGFloat = 0
     private var pending: DispatchWorkItem?
     private var revision = 0
 
@@ -103,11 +106,30 @@ final class InlineRename: NSObject, NSTextFieldDelegate {
         guard let id = Identity(file) else { host.announce("项目已移走或无法访问"); return }
         pane.stopFinding()
         target.reveal(index)
-        board = target
         original = file
         identity = id
+        start(on: target, window: window, name: file.lastPathComponent, folder: target.items[index].folder)
+    }
+
+    /// 新建草稿只占一个显示位置。它不进入目录清单或选择集，不能被拖走、复制或删除。
+    func beginCreation(_ item: NewItem, name: String, on target: FileBoard) {
+        cancelPending()
+        guard board == nil, let window = target.window else { return }
+        target.pane?.stopFinding()
+        previousOffset = target.scroll.contentView.bounds.minY
+        draft = item
+        start(on: target, window: window, name: name, folder: item.folder)
+    }
+
+    private func start(on target: FileBoard, window: NSWindow, name: String, folder: Bool) {
+        board = target
+        if draft != nil {
+            target.resizeDocument()
+            target.canvas.scrollToVisible(target.cell(target.items.count))
+        }
         invalid = false
-        field.stringValue = file.lastPathComponent
+        field.setAccessibilityLabel(draft?.action ?? "重命名")
+        field.stringValue = name
         field.font = target.nameFont
         field.alignment = target.mode == .grid ? .center : .left
         target.canvas.addSubview(field)
@@ -117,14 +139,18 @@ final class InlineRename: NSObject, NSTextFieldDelegate {
         window.makeFirstResponder(field)
         if field.currentEditor() == nil { field.selectText(nil) }
         if let editor = field.currentEditor() as? NSTextView {
-            editor.setSelectedRange(Self.initialSelection(file.lastPathComponent, folder: target.items[index].folder))
+            editor.setSelectedRange(Self.initialSelection(name, folder: folder))
         }
         field.delegate = self
         target.canvas.needsDisplay = true
     }
 
     func layout(in target: FileBoard) {
-        guard target === board, let index = target.selected.first, target.items.indices.contains(index) else { return }
+        guard target === board else { return }
+        let index: Int
+        if draft != nil { index = target.items.count }
+        else if let selected = target.selected.first, target.items.indices.contains(selected) { index = selected }
+        else { return }
         let slot = target.nameRect(target.cell(index))
         let height = ceil(target.nameFont.ascender - target.nameFont.descender + target.nameFont.leading) + 2
         field.place(slot.minX - 1, slot.midY - height / 2, max(24, slot.width + 2), height)
@@ -134,9 +160,27 @@ final class InlineRename: NSObject, NSTextFieldDelegate {
     /// 由父画布绘制焦点边框，不遮住图标和相邻项目。输入内容、光标和输入法候选由系统文本框管理。
     func paintEditor(for item: Entry, in target: FileBoard) -> Bool {
         guard target === board, item.url.path == original?.path else { return false }
+        paintBorder()
+        return true
+    }
+
+    func paintDraft(in target: FileBoard) {
+        guard target === board, let draft else { return }
+        let cell = target.cell(target.items.count)
+        cell.paint(Palette.selected, radius: 6)
+        let type = draft.template.flatMap { UTType(filenameExtension: $0.ext) }
+        let icon = NSWorkspace.shared.icon(for: draft.folder ? .folder : (type ?? .data))
+        let side: CGFloat = target.mode == .columns || target.compact ? 20 : 25
+        let rect = target.mode == .grid
+            ? NSRect(x: cell.minX + 4, y: cell.minY + 4, width: cell.width - 8, height: cell.height - 29)
+            : NSRect(x: cell.minX + 9, y: cell.midY - side / 2, width: side, height: side)
+        drawIcon(icon, in: rect)
+        paintBorder()
+    }
+
+    private func paintBorder() {
         field.frame.insetBy(dx: -3, dy: -2).paint(invalid ? .systemRed : Palette.accent, radius: 4)
         field.frame.insetBy(dx: -1.5, dy: -0.5).paint(.textBackgroundColor, radius: 3)
-        return true
     }
 
     func controlTextDidChange(_ obj: Notification) {
@@ -169,24 +213,31 @@ final class InlineRename: NSObject, NSTextFieldDelegate {
 
     /// 失焦时不从新控件抢回键盘。键入无效名称按回车时保留输入，提示错误后可以继续修改。
     func commit(_ name: String, refocus: Bool = true) {
-        guard let target = board, let host = target.pane?.windowHost, let file = original, let id = identity else { return }
-        if name == file.lastPathComponent { close(refocus: refocus); return }
+        guard let target = board, let host = target.pane?.windowHost else { return }
         do {
+            if let draft {
+                guard !host.running, target.pane?.canWriteHere == true else { throw FileIssue("当前目录暂不可用") }
+                _ = try draft.destination(name)
+                close(refocus: refocus)
+                host.create(draft, named: name)
+                return
+            }
+            guard let file = original, let id = identity else { return }
+            if name == file.lastPathComponent { close(refocus: refocus); return }
             let destination = try FileJob.child(name, under: file.deletingLastPathComponent(), directory: file.hasDirectoryPath)
             guard target.selected.count == 1, target.selectedItem?.url.path == file.path,
                   Identity(file) == id else { throw FileIssue("原项目已移走或被替换，未重命名") }
             guard !host.running else { throw FileIssue("请等当前文件操作完成") }
             guard Identity(destination) == nil else { throw FileIssue("名称已被占用，请换一个名称") }
+            close(refocus: refocus)
+            host.run(.rename(file, name, expected: id))
         } catch {
             host.announce(error.localizedDescription)
             if refocus {
                 invalid = true
                 target.canvas.needsDisplay = true
             } else { close(refocus: false) }
-            return
         }
-        close(refocus: refocus)
-        host.run(.rename(file, name, expected: id))
     }
 
     private func close(refocus: Bool) {
@@ -199,6 +250,11 @@ final class InlineRename: NSObject, NSTextFieldDelegate {
         field.delegate = nil
         if field.currentEditor() != nil { _ = field.abortEditing() }
         field.removeFromSuperview()
+        if draft != nil {
+            draft = nil
+            target.resizeDocument()
+            target.scrollTo(previousOffset)
+        }
         if refocus { target.window?.makeFirstResponder(target.canvas) }
         target.canvas.needsDisplay = true
         target.pane?.resumeAfterRename()

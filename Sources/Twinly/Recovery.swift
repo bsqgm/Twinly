@@ -11,9 +11,14 @@ struct Creation {
 
     init?(_ url: URL) {
         var info = stat()
-        guard let id = Identity(url), lstat(url.path, &info) == 0 else { return nil }
+        guard lstat(url.path, &info) == 0 else { return nil }
+        self.init(url, info: info)
+    }
+
+    /// 写入新文件时直接沿用已打开文件的元数据，避免按路径重读时将同名替换项记入撤销。
+    init(_ url: URL, info: stat) {
         self.url = url
-        identity = id
+        identity = Identity(info: info)
         length = info.st_size
         modified = info.st_mtimespec
     }

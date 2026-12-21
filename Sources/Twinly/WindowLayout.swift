@@ -1,5 +1,17 @@
 import AppKit
 
+/// 与其他工具按钮共用悬停和禁用状态，箭头提示这里可展开多个新建选项。
+private final class CreationButton: ToolButton {
+    override func draw(_ dirtyRect: NSRect) {
+        super.draw(dirtyRect)
+        let tint = NSImage.SymbolConfiguration(paletteColors: [isEnabled ? .labelColor : .disabledControlTextColor])
+        drawIcon(symbol("plus", size: 15)?.withSymbolConfiguration(tint),
+                 in: NSRect(x: bounds.midX - 12, y: bounds.midY - 7, width: 14, height: 14))
+        drawIcon(symbol("chevron.down", size: 9)?.withSymbolConfiguration(tint),
+                 in: NSRect(x: bounds.midX + 4, y: bounds.midY - 4, width: 8, height: 8))
+    }
+}
+
 final class TopBar: Surface, NSSearchFieldDelegate {
     weak var host: TwinlyWindow?
     let search = NSSearchField()
@@ -8,7 +20,7 @@ final class TopBar: Surface, NSSearchFieldDelegate {
     private let forward = ToolButton("chevron.right", "前进", size: 15)
     private let up = ToolButton("arrow.up", "上一级")
     private let history = ToolButton("clock.arrow.circlepath", "最近访问的文件夹")
-    private let create = ToolButton("folder.badge.plus", "新建文件夹")
+    private let create = CreationButton(nil, "新建文件夹、文件或从模板新建")
     private let copy = ToolButton("doc.on.doc", "复制所选项目")
     private let trash = ToolButton("trash", "移到废纸篓")
     private let tagButton = ToolButton("tag", "设置或移除颜色标签")
@@ -33,7 +45,7 @@ final class TopBar: Surface, NSSearchFieldDelegate {
         forward.invoke = { [weak self] in self?.host?.active.forward() }
         up.invoke = { [weak self] in self?.host?.active.up() }
         history.menuForClick = { [weak self] in self?.host?.historyMenu() ?? NSMenu() }
-        create.invoke = { [weak self] in self?.host?.newFolder() }
+        create.menuForClick = { [weak self] in self?.host?.creationMenu() ?? NSMenu() }
         copy.invoke = { [weak self] in self?.host?.copySelection(cut: false) }
         trash.invoke = { [weak self] in
             guard let host = self?.host else { return }
@@ -56,7 +68,7 @@ final class TopBar: Surface, NSSearchFieldDelegate {
         host.right.address.refresh()
         let links: [(ToolButton, ShortcutAction)] = [
             (sidebar, .sidebar), (back, .back), (forward, .forward), (up, .up),
-            (create, .newFolder), (copy, .copy), (preview, .preview),
+            (copy, .copy), (preview, .preview),
             (dual, .dual), (info, .info)
         ]
         for (button, action) in links {

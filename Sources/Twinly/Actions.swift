@@ -22,6 +22,13 @@ extension TwinlyWindow {
                     followOutput = requestingPane.board.selected.count == 1 &&
                         requestingPane.board.selectedItem?.url.path == source.path && !requestingPane.isSearching
                 }
+                if case .create = job, let output = result.produced.first,
+                   requestingPane.tab === requestingTab, requestingTab.scope == nil, !requestingPane.reading,
+                   output.deletingLastPathComponent().standardizedFileURL.path == requestingTab.location.path {
+                    // 新文件可能不满足当前筛选。只清除发起创建的目录的筛选，失败时保留现场。
+                    requestingTab.filter = SearchFilter()
+                    if output.lastPathComponent.hasPrefix(".") { self.hiddenFiles = true }
+                }
                 self.trackChanges(job, result)
                 // 其他窗口也可能正查看刚被移动的文件夹，不能继续监视旧路径或错用旧的撤销状态。
                 for peer in self.peers where peer !== self {
@@ -66,12 +73,6 @@ extension TwinlyWindow {
             if response == .alertFirstButtonReturn { accept(input.stringValue) }
         }
         input.selectText(nil)
-    }
-
-    func newFolder(in parent: URL? = nil) {
-        guard active.canWriteHere else { announce("请先打开一个可写入的目录"); return }
-        let dest = parent ?? active.tab.location
-        prompt("新建文件夹", initial: "未命名文件夹") { [weak self] name in self?.run(.folder(dest, name)) }
     }
 
     func renameSelection() {
@@ -275,7 +276,7 @@ extension TwinlyWindow {
             menu.add("复制", icon: "doc.on.doc") { [weak self] in self?.copySelection(files, cut: false) }
             menu.add("剪切", icon: "scissors") { [weak self] in self?.copySelection(files, cut: true) }
         } else {
-            menu.add("新建文件夹…", icon: "folder.badge.plus", enabled: active.canWriteHere) { [weak self] in self?.newFolder(in: parent) }
+            addCreationItems(to: menu, in: parent)
             menu.add("筛选与子目录搜索…", icon: "line.3.horizontal.decrease.circle") { [weak self] in self?.showFilters() }
             menu.add("复制当前目录路径", icon: "link", enabled: active.tab.scope == nil) { [weak self] in self?.copyPaths([parent]) }
         }

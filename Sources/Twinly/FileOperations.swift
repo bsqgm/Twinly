@@ -17,6 +17,10 @@ struct Identity: Hashable, Codable {
         var info = stat()
         let resolved = follow ? url.resolvingSymlinksInPath() : url
         guard lstat(resolved.path, &info) == 0 else { return nil }
+        self.init(info: info)
+    }
+
+    init(info: stat) {
         device = info.st_dev
         node = info.st_ino
     }
@@ -59,7 +63,7 @@ struct JobResult {
 }
 
 enum FileJob {
-    case folder(URL, String)
+    case create(NewItem, String)
     case rename(URL, String, expected: Identity? = nil)
     case transfer([URL], to: URL, move: Bool)
     case trash([URL])
@@ -69,9 +73,13 @@ enum FileJob {
     case color([URL], Int)
     case restoreColors([Recolor])
 
+    static func folder(_ parent: URL, _ name: String) -> FileJob {
+        .create(NewItem(in: parent), name)
+    }
+
     var action: String {
         switch self {
-        case .folder: return "新建文件夹"
+        case .create(let item, _): return item.action
         case .rename: return "重命名"
         case .transfer(_, _, let move): return move ? "移动" : "复制"
         case .trash: return "移到废纸篓"
@@ -83,9 +91,12 @@ enum FileJob {
 
     /// 此入口只接受文件名。带路径的字符和特殊目录名不能作为子项提交。
     static func child(_ name: String, under parent: URL, directory: Bool) throws -> URL {
+        // 按 Unicode 标量检查路径分隔符，避免组合音标把斜杠并进一个 Swift 字符。
         guard !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-              name != ".", name != "..", !name.contains("/"), !name.contains(":"),
-              !name.contains("\0") else { throw FileIssue("请填写有效名称，不要包含斜杠或冒号。") }
+              name != ".", name != "..",
+              !name.unicodeScalars.contains(where: { $0 == "\0" || $0 == "/" || $0 == ":" }) else {
+            throw FileIssue("请填写有效名称，不要包含斜杠或冒号。")
+        }
         return parent.appendingPathComponent(name, isDirectory: directory)
     }
 
@@ -155,12 +166,11 @@ enum FileJob {
             catch { result.failures.append("\(item.lastPathComponent)　\(error.localizedDescription)") }
         }
         switch self {
-        case .folder(let parent, let name):
-            attempt(parent) {
-                let url = try Self.child(name, under: parent, directory: true)
-                try Self.requireFree(url)
-                try fm.createDirectory(at: url, withIntermediateDirectories: false)
-                result.created(url)
+        case .create(let item, let name):
+            attempt(item.parent) {
+                let receipt = try item.create(name)
+                result.produced.append(receipt.url)
+                result.creations.append(receipt)
             }
         case .rename(let old, let name, let expected):
             attempt(old) {
@@ -215,7 +225,7 @@ enum FileJob {
             for receipt in items.reversed() {
                 attempt(receipt.url) {
                     guard receipt.url.path != "/", receipt.matches() else {
-                        throw FileIssue("副本已变更、移走或被替换，已保留现状。")
+                        throw FileIssue("项目已变更、移走或被替换，已保留现状。")
                     }
                     let output = try bin.put(receipt.url)
                     result.moved.append(Relocation(receipt.url, output, trashed: true))

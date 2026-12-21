@@ -68,9 +68,9 @@ final class TwinlyApp: NSObject, NSApplicationDelegate {
         else { pending.append((files, reveal)) }
     }
 
-    func showSettings() {
+    func showSettings(templates: Bool = false) {
         if settings == nil { settings = IntegrationSettings(integration: integration) }
-        settings?.present()
+        settings?.present(templates: templates)
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
@@ -142,7 +142,11 @@ final class TwinlyApp: NSObject, NSApplicationDelegate {
         })
         key(file, "恢复关闭的标签页", .reopen)
         file.divider()
-        key(file, "新建文件夹…", .newFolder)
+        key(file, "新建文件夹", .newFolder)
+        key(file, "新建文件", .newFile)
+        file.add("从模板新建") {}.submenu = TemplateMenu { [weak self, weak initial] in
+            initial ?? self?.browsers.front
+        }
         key(file, "打开", .open)
         key(file, "重命名", .rename)
         key(file, "复制完整路径", .copyPath)
@@ -300,6 +304,7 @@ extension TwinlyWindow {
         case .path: active.address.edit()
         case .reload: active.reload()
         case .newFolder: newFolder()
+        case .newFile: newFile()
         case .rename: renameSelection()
         case .selectAll: active.board.selectAll()
         case .trash: trashSelected()

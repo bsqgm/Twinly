@@ -145,7 +145,7 @@ input[type=range]::-webkit-slider-thumb{appearance:none;width:13px;height:13px;b
 .details{margin:16px 0 0;font-size:13px;line-height:1.6}
 .details div{display:flex;justify-content:space-between;gap:10px;padding:5px 0;text-align:right;overflow-wrap:anywhere}
 .details span:first-child{color:var(--muted);white-space:nowrap}
-#popup{position:fixed;z-index:11;min-width:190px;max-width:90vw;max-height:90vh;overflow:auto;background:var(--over);border-radius:11px;padding:5px;border:1px solid var(--line);box-shadow:0 12px 42px #0918412b,0 3px 8px #151b2f15}
+#popup,.templateSubmenu{position:fixed;z-index:11;min-width:190px;max-width:90vw;max-height:90vh;overflow:auto;background:var(--over);border-radius:11px;padding:5px;border:1px solid var(--line);box-shadow:0 12px 42px #0918412b,0 3px 8px #151b2f15}
 #popup button{display:flex;justify-content:flex-start;text-align:left;width:100%;padding:7px 10px;font-size:13px;gap:12px}
 #popup button:hover:not(:disabled){background:#2479fb;color:white}
 #popup button:hover kbd{color:inherit}#popup button kbd{margin-left:20px}
@@ -389,6 +389,50 @@ dialog.integration{width:min(580px,94vw);max-height:92dvh;padding:20px 24px}
  .guideRow{flex-wrap:wrap}
  .guideRow .fill{min-width:120px}
 }
+/* 新建和重命名都在实际文件名位置编辑，三种视图使用相同的校验和焦点色。 */
+header .createMenu{gap:2px;width:40px}
+#popup button:has(+.templateSubmenu){background:var(--selected);color:var(--accent)}
+#popup .templateSubmenu{max-width:min(340px,96vw)}
+#popup .templateItem{min-width:min(236px,80vw)}
+#popup .templateItem kbd{margin-left:4px;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nameEditor{width:100%;max-width:370px;min-width:0;user-select:text;padding:2px 4px;background:var(--paper);border-radius:4px;outline:2px solid var(--accent)}
+.nameEditor[aria-invalid=true]{outline-color:#e45349}
+.tile .nameEditor{margin:7px auto 0;text-align:center}
+.preview .fileText{max-width:100%;height:100%;width:100%;overflow:auto;margin:0;padding:12px;white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.6 ui-monospace,monospace;text-align:left;color:var(--ink)}
+.settingTabs{display:flex;gap:2px;padding:3px;margin:8px auto 14px;width:fit-content;background:var(--hover);border-radius:8px}
+.settingTabs button{padding:6px 14px;font-size:13px}
+.settingTabs [aria-pressed=true]{background:var(--button);box-shadow:var(--shade)}
+.systemOption+.systemOption{margin-top:11px}
+.templateList{border:1px solid var(--line);border-radius:9px;max-height:clamp(120px,92dvh - 456px,304px);overflow:auto}
+.templateList [data-template]:has(input:not(:checked)){color:var(--muted)}
+.templateHint,#templateDetail{margin:0;font-size:12px;font-weight:400;color:var(--muted)}
+#templateDetail{margin-top:8px}
+#confirmRemove{background:#bd302a;color:white}
+.templateRow{scroll-margin-top:28px;display:grid;align-items:center;grid-template-columns:40px minmax(0,1fr) 80px 52px;padding:0 9px;gap:6px;height:33px;font-size:13px;cursor:default}
+.templateRow>*:first-child{justify-self:center}
+.templateRow input{cursor:pointer}
+.templateRow .line{gap:7px;min-width:0}
+.templateRow:hover{background:var(--hover)}
+.templateRow[draggable]{cursor:grab}
+.templateRow.above{box-shadow:inset 0 2px var(--accent)}
+.templateRow.below{box-shadow:inset 0 -2px var(--accent)}
+.templateRow[aria-selected=true]{background:var(--selected)}
+.templateHead{position:sticky;z-index:1;top:0;background:var(--bar)!important;color:var(--muted);font-size:12px;border-bottom:1px solid var(--line);height:28px}
+.templateTools{flex-wrap:wrap;gap:6px;margin-top:10px}
+.templateTools .btn{padding:0 10px}
+.templateForm label{display:block;font-size:13px;margin-top:14px}
+.templateForm .field{color:var(--ink);margin:5px 0;font:inherit}
+.templateForm textarea{min-height:110px;resize:vertical}
+.templateForm [role=alert]{color:#da4738}
+@media(max-width:490px){
+ .templateRow{grid-template-columns:30px minmax(0,1fr) 54px 46px;gap:4px;padding:0 5px;font-size:12px}
+ .templateList{max-height:clamp(100px,92dvh - 535px,240px)}
+ .templateHint{display:none}
+ .templateTools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+ .templateTools .btn{padding:0 4px}
+ .templateTools>.fill{display:none}
+}
+@media(max-width:410px){header .createMenu{width:30px}}
 </style>
 </head>
 <body>
@@ -838,13 +882,14 @@ function visible(id){
  return id==='recent'?pool.filter(f=>!folder(f)).sort((a,b)=>a.age-b.age).slice(0,25):pool.filter(f=>f.tag===+id.slice(3))
 }
 function sizeText(n){
- return n==null?'—':n<1?Math.round(n*1024)+' KB':n.toFixed(1)+' MB'
+ return n==null?'—':n<1/1024?Math.round(n*1048576)+' 字节':n<1?Math.round(n*1024)+' KB':n.toFixed(1)+' MB'
 }
 function ageText(a){
  return !a?'刚刚':a<60?a+' 分钟前':a<1440?Math.floor(a/60)+' 小时前':a<2880?'昨天':a<10080?Math.floor(a/1440)+' 天前':a<43200?Math.floor(a/10080)+' 周前':Math.floor(a/43200)+' 个月前'
 }
 const ageColor=a=>a<1440?'fresh':a<10080?'week':a<43200?'month':'old'
-const ext=f=>f.name.split('.').pop().toLowerCase()
+const ext=f=>parts(f)[1].slice(1).toLowerCase()
+const fileKind=f=>ext(f)?ext(f).toUpperCase()+' 文件':'文件'
 // 在列表和图标模式复用同一套缩略图。特殊格式用矢量绘制，缩放时仍清晰。
 function art(f,n=24){
  if(!f)return ''
@@ -852,9 +897,11 @@ function art(f,n=24){
  const type=ext(f)
  let inner='<use href="#folder"/>'
  if(!folder(f)){
- const [bg,fg,txt]=({fig:['#1e1e23','',''],psd:['#081d39','#50caff','Ps'],ai:['#351305','#ffa631','Ai'],
+ const palette={fig:['#1e1e23','',''],psd:['#081d39','#50caff','Ps'],ai:['#351305','#ffa631','Ai'],
  pdf:['#ee4e45','white','PDF'],md:['#677794','white','M↓'],zip:['#e49a30','white','ZIP'],xlsx:['#229861','white','X'],
- mov:['#925ae5','white','▶'],svg:['#ef913c','white','SVG'],png:['#3097ed','white',''],dmg:['#758699','white','DMG']})[type]||['#677794','white','•••']
+ mov:['#925ae5','white','▶'],svg:['#ef913c','white','SVG'],png:['#3097ed','white',''],dmg:['#758699','white','DMG'],
+ txt:['#63788e','white','TXT'],docx:['#2361b8','white','W'],pptx:['#c44c26','white','P'],json:['#8162c3','white','{}'],html:['#d86224','white','&lt;/&gt;']}
+ const [bg,fg,txt]=Object.hasOwn(palette,type)?palette[type]:['#677794','white','•••']
  const content=type==='fig'?`<path fill="#f24e1e" d="M16 6h-3.3a3.35 3.35 0 0 0 0 6.7H16Z"/><path fill="#ff7262" d="M16 6h3.3a3.35 3.35 0 0 1 0 6.7H16Z"/><path fill="#a259ff" d="M16 12.7h-3.3a3.35 3.35 0 0 0 0 6.7H16Z"/><circle cx="19.35" cy="16.05" r="3.35" fill="#1abcfe"/><path fill="#0acf83" d="M16 19.4h-3.3a3.35 3.35 0 1 0 3.3 3.3Z"/>`:
  type==='png'?'<circle cx="21" cy="10" r="3" fill="#ffdf66"/><path d="M2 21 10 12 19 22 24 17 30 23V30H2Z" fill="#8de0ce"/>':
  `<text x="16" y="21" text-anchor="middle" fill="${fg}" font-family="Arial" font-size="${txt.length>2?11:16}" font-weight="600">${txt}</text>`
@@ -910,7 +957,7 @@ function toolbar(){
  const t=tab(), blocked=!t.sel.length
  return (!side&&!mobile()?windowLights():'')+tool('panel-left','切换侧边栏','side','',19)+separator+
  tool('chevron-left','后退','back','',20,!t.back.length)+tool('chevron-right','前进','forward','',20,!t.forward.length)+tool('arrow-up','上一级','up','wide',19,!file(t.id).parent)+tool('history','最近访问的文件夹','history','history',18)+separator+
- tool('folder-plus','新建文件夹','new','',19,isFilter(t.id))+tool('copy','复制','copy','optional',18,blocked)+tool('trash-2','移到废纸篓','delete','wide',18,blocked)+separator+
+ `<button type="button" class="tool createMenu" title="新建文件夹、文件或从模板新建" aria-label="新建" aria-haspopup="menu" data-act="createMenu" ${canCreate(t.id)?'':'disabled'}>${icon('plus',19)}${icon('chevron-down',11)}</button>`+tool('copy','复制','copy','optional',18,blocked)+tool('trash-2','移到废纸篓','delete','wide',18,blocked)+separator+
  tool('tag','设置标签','tag','optional',18,blocked)+tool('eye',['快速查看',keyHint('空格')].filter(Boolean).join(' · '),'preview','wide',20,blocked)+tool('ellipsis','更多工具 · 拖入文件即可暂存','more')+stretch+
  `<label class="finder">${icon('search',16)}<input type="search" id="search" placeholder="搜索" aria-label="搜索当前文件夹" autocomplete="off" value="${esc(t.query)}"><kbd>${esc(keyHint('⌘ F'))}</kbd></label>`+
  tool('columns-2',dual?'切换为单栏':'切换为双栏','dual',dual?'on':'',19)+tool('panel-right','显示简介','info',inspector?'on':'',19)
@@ -951,12 +998,13 @@ function paneHTML(i){
  <div class="scroller">${renderView(t)}</div><footer>${footer(t)}</footer></section>`
 }
 function preview(f){
- return `<div class="preview">${f.pic!=null?`<img alt="${esc(f.name)}" src="${photos[f.pic]}">`:art(f,122)+`<span class="cut">${folder(f)?visible(f.id).length+' 个项目':esc(ext(f).toUpperCase())+' 文件'}</span>`}</div>`
+ if(f.text)return `<div class="preview"><pre class="fileText">${esc(f.text)}</pre></div>`
+ return `<div class="preview">${f.pic!=null?`<img alt="${esc(f.name)}" src="${photos[f.pic]}">`:art(f,122)+`<span class="cut">${folder(f)?visible(f.id).length+' 个项目':esc(fileKind(f))}</span>`}</div>`
 }
 function infoHTML(){
  const f=last()||file(tab().id)
  return `<div id="info"><h2 class="line">简介${stretch}${tool('x','关闭简介','info','',15)}</h2>${preview(f)}
- <div class="caption">${esc(f.name)}</div><div class="details">${[['种类',folder(f)?'文件夹':ext(f).toUpperCase()+' 文件'],[folder(f)?'内容':'大小',folder(f)?visible(f.id).length+' 个项目':sizeText(f.size)],['修改',ageText(f.age)],['位置',ancestors(f.parent).map(title).join(' / ')||'本机'],['标签',labels[f.tag]||'无']].map(([k,v])=>`<div><span>${k}</span><span>${esc(v)}</span></div>`).join('')}</div></div>`
+ <div class="caption">${esc(f.name)}</div><div class="details">${[['种类',folder(f)?'文件夹':fileKind(f)],[folder(f)?'内容':'大小',folder(f)?visible(f.id).length+' 个项目':sizeText(f.size)],['修改',ageText(f.age)],['位置',ancestors(f.parent).map(title).join(' / ')||'本机'],['标签',labels[f.tag]||'无']].map(([k,v])=>`<div><span>${k}</span><span>${esc(v)}</span></div>`).join('')}</div></div>`
 }
 function restoreScroll(){
  $$('section').forEach(el=>{
@@ -1035,6 +1083,7 @@ function cloneFile(id,dest){
  const f=file(id), copy=add(dest,unique(dest,f.name),0,f.size,f.tag,f.pic)
  if(f.tasks)file(copy).tasks=structuredClone(f.tasks)
  if(f.memo)file(copy).memo=f.memo
+ if(f.text)file(copy).text=f.text
  for(const ch of children(id))cloneFile(ch.id,copy)
  return copy
 }
@@ -1078,26 +1127,141 @@ function quick(){
  const size=folder(f)?visible(f.id).length+' 个项目':sizeText(f.size)
  modal(f.name,preview(f)+`<div class="line">${tool('chevron-left','上一项','prev')}${tool('chevron-right','下一项','next')}${stretch}<span style="font-size:13px;color:var(--muted)">${size}　·　${ageText(f.age)}　${f.pic!=null?'':'模拟文件　'}${esc(previewCloseKeys().join(' / '))} 关闭</span></div>`,'quick')
 }
-function editName(create){
- const f=last(), t=tab()
- if(!create&&(!f||locked(f.id)))return notify('该位置不可重命名')
- if(create&&isFilter(t.id))return notify('请在普通文件夹内创建')
- const name=create?'未命名文件夹':f.name
- modal(create?'新建文件夹':'重命名',`<form><input class="field" required maxlength="90" aria-label="名称" value="${esc(name)}"><p id="error"></p><div class="actions line"><button type="button" class="btn" data-act="dismiss">取消</button><button class="btn primary">${create?'创建':'确定'}</button></div></form>`)
- const field=$('dialog input')
- field.focus()
- field.setSelectionRange(0,!create&&!folder(f)&&name.lastIndexOf('.')>0?name.lastIndexOf('.'):name.length)
- $('dialog form').onsubmit=e=>{
- e.preventDefault()
- const value=field.value.trim(),parent=create?t.id:f.parent
- if(!value||['.','..'].includes(value)||/[\/\\:]/.test(value))return $('#error').textContent='请输入有效名称'
- if(children(parent).some(x=>(create||x!==f)&&x.name.toLowerCase()===value.toLowerCase()))return $('#error').textContent='名称已经存在'
- snapshot()
- if(create){t.filter=null;t.sel=[add(parent,value)]}
- else {f.name=value;f.age=0}
- t.query=''
- dialog.close();render();reveal();notify(create?'已创建文件夹':'已重命名',true)
+// 模板与示例文件一样只在本页内存中保存。导入引用示例位置，不读取磁盘，也不执行模板里的内容。
+const templates=[
+ ['文本文档','txt'],['Markdown','md'],['Word 文档','docx',null,.02],['Excel 表格','xlsx',null,.01],
+ ['PowerPoint 演示文稿','pptx',null,.04],['JSON','json','{}\n'],
+ ['HTML','html',`<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>未命名文档</title>
+</head>
+<body>
+
+</body>
+</html>
+`],['空白文件','']
+].map(([name,ext,text,size])=>({name,ext,text,size,enabled:true,builtin:true}))
+const createPrefs={type:templates[0],edit:true,open:false}
+const officeFormats=new Set('doc docx docm dot dotx dotm xls xlsx xlsm xlsb xlt xltx xltm ppt pptx pptm pot potx potm pps ppsx ppsm'.split(' '))
+const openable=new Set('txt md json html csv tsv rtf pdf docx xlsx pptx'.split(' '))
+const canCreate=id=>folder(file(id))&&!isFilter(id)&&live(id)
+const lowerName=name=>name.normalize().toLowerCase()
+function availableName(base,suffix,names){
+ const taken=new Set(names.map(lowerName))
+ let value=base+suffix,n=2
+ while(taken.has(lowerName(value)))value=base+' '+(n++)+suffix
+ return value
+}
+function sourceOf(template){
+ return template.source&&Object.values(files).find(f=>!folder(f)&&live(f.id)&&absolute(f.id)===template.source)
+}
+// 先展示临时编辑行，只有成功提交才生成示例项目和撤销记录。分栏右键始终绑定所点目录。
+function editName(action,parent=tab().id,template=createPrefs.type){
+ const t=tab(),rename=action==='rename',isFile=action==='newFile',original=rename?last():null
+ if(rename){
+  if(!original||locked(original.id)||!live(original.id))return notify('该位置不可重命名')
+  parent=original.parent
+ }else if(!canCreate(parent))return notify('请在普通文件夹内创建')
+ if(isFile&&template.source&&!sourceOf(template))return notify('找不到模板源文件，请重新导入')
+ const base=isFile?'未命名文件':'未命名文件夹',suffix=isFile&&template.ext?'.'+template.ext:''
+ const name=rename?original.name:availableName(base,suffix,children(parent).map(f=>f.name))
+ const draft=original||{id:'draft',name,size:isFile?0:null,age:0}
+ let input
+ function finish(cancel=false,blur=false){
+  const value=input?.value??name
+  const type=ext({name:value,size:0}),source=isFile&&sourceOf(template)
+  const office=templates.find(x=>x.builtin&&x.size&&x.ext===type)
+  let error=''
+  if(!value.trim()||['.','..'].includes(value)||/[\/:\0]/.test(value))error='请填写有效名称，不要包含斜杠或冒号。'
+  else if(children(parent).some(f=>f!==original&&lowerName(f.name)===lowerName(value)))error='名称已被占用，请换一个名称'
+  else if(isFile&&template.source&&!source)error='找不到模板源文件，请重新导入'
+  else if(isFile&&(template.source||template.size)&&type!==template.ext.toLowerCase())error='请保留模板原有的扩展名。'
+  else if(isFile&&!source&&officeFormats.has(type)&&(!office||template.text))error='请使用对应的 Office 模板或空白文件。'
+  if(!cancel&&error){
+   notify(error)
+   if(input&&!blur){input.setAttribute('aria-invalid','true');return}
+   cancel=true
+  }
+  if(input)input.onblur=null
+  if(!cancel&&(!rename||name!==value)){
+   snapshot()
+   let id
+   if(rename){original.name=value;original.age=0;id=original.id}
+   else{
+    const text=source?.text||template.text
+    const size=source?.size??office?.size??(new Blob([text||'']).size/1048576)
+    id=add(parent,value,0,isFile?size:null,null,source?.pic)
+    if(isFile&&text)file(id).text=text
+    if(parent===t.id){
+     t.filter=null
+     if(value.startsWith('.'))showHidden=true
+    }
+   }
+   if(parent===t.id||rename)t.query=''
+   t.sel=parent===t.id||rename?[id]:[]
+   if(isFile&&createPrefs.open)notify(openable.has(type)?'已创建并模拟打开「'+value+'」':'已创建，当前类型需手动打开',true)
+   else notify(rename?'已重命名':isFile?'已创建文件':'已创建文件夹',true)
+  }
+  // 失焦时先让本次点击落到原控件上，再重绘，避免切换窗格或选中其他项目的动作丢失。
+  if(blur){
+   function refresh(){
+    document.removeEventListener('click',refresh)
+    if(!input.isConnected)return
+    for(const pane of $$('section')){
+     const view=tab(+pane.dataset.pane)
+     pane.querySelector('.scroller').innerHTML=renderView(view)
+     pane.querySelector('footer').innerHTML=footer(view)
+    }
+    if(inspector)$('#info').outerHTML=infoHTML()
+    if(document.activeElement.id!=='search')chromeUI()
+    restoreScroll()
+   }
+   document.addEventListener('click',refresh,{once:true})
+   setTimeout(refresh,150)
+   return
+  }
+  render()
+  if(!cancel)reveal()
+  focusFiles()
  }
+ if(isFile&&!createPrefs.edit)return finish()
+ const box=$('section.current .scroller')
+ let row=box.querySelector('[data-file="'+draft.id+'"]')
+ if(!rename){
+  const kind=['row','tile','entry'][t.view]
+  let group=t.view===2?box.querySelector('.column[data-place="'+parent+'"]'):box.querySelector('.list,.gallery')
+  if(!group){
+   box.innerHTML=t.view===0?'<div class="list"></div>':`<div class="gallery" style="--cols:${t.scale}"></div>`
+   group=box.firstElementChild
+  }
+  group.querySelector('.empty')?.remove()
+  group.querySelectorAll('.picked').forEach(el=>el.classList.remove('picked'))
+  group.insertAdjacentHTML('beforeend',entry(draft,t,kind,true))
+  row=group.lastElementChild
+  row.removeAttribute('data-file')
+ }
+ if(!row)return
+ row.draggable=false
+ input=document.createElement('input')
+ input.className='nameEditor'
+ input.setAttribute('aria-label',rename?'重命名':isFile?'新建文件':'新建文件夹')
+ input.title='回车确认，Esc 取消'
+ input.value=name
+ row.querySelector('.cut').replaceWith(input)
+ row.scrollIntoView({block:'nearest',inline:'nearest'})
+ input.focus({preventScroll:true})
+ input.setSelectionRange(0,parts(draft)[0].length)
+ input.oninput=()=>input.removeAttribute('aria-invalid')
+ input.onkeydown=e=>{
+  e.stopPropagation()
+  if(e.isComposing||!['Enter','Tab','Escape'].includes(e.key))return
+  e.preventDefault();finish(e.key==='Escape')
+ }
+ input.onblur=()=>finish(false,true)
+ input.onclick=input.ondblclick=input.oncontextmenu=e=>e.stopPropagation()
 }
 // 显示偏好从顶部更多菜单进入，齿轮直接打开设置。
 function preferences(){
@@ -1127,6 +1291,7 @@ const guideRows=[
  ["目录导航", "复制并选中当前路径", "", "", "点按地址栏的当前目录名", false],
  ["目录导航", "刷新目录", "⌘ R", "", "", false],
  ["文件管理", "新建文件夹", "⇧ ⌘ N", "", "", true],
+ ["文件管理", "新建文件", "⌥ ⌘ N", "回车创建，Esc 取消。可在设置中更改默认模板", "", true],
  ["文件管理", "重命名", "F2", "选中后稍等再点名称。回车确认，Esc 取消", "", true],
  ["文件管理", "全选", "⌘ A", "", "", false],
  ["文件管理", "选择多个不连续的项目", "", "", "按住 ⌘ 逐个点按", false],
@@ -1177,9 +1342,132 @@ const guideRows=[
 ]
 // 窗口恢复偏好保存在浏览器，其他系统选项和快捷键只在当前页演示。
 const customKeys=new Map(), systemDemo={viewer:false,desktop:false,login:false,reuse:true,destination:0}
+function settingsTabs(files=false){
+ return `<div class="settingTabs"><button data-act="systemSettings" aria-pressed="${!files}">系统与窗口</button><button data-act="templates" aria-pressed="${files}">新建文件</button></div>`
+}
+function templateSettings(current=createPrefs.type){
+ if(!templates.some(x=>x.enabled))templates[0].enabled=true
+ if(!templates.includes(createPrefs.type)||!createPrefs.type.enabled)createPrefs.type=templates.find(x=>x.enabled)
+ if(!templates.includes(current))current=createPrefs.type
+ const choices=templates.map((x,i)=>x.enabled?`<option value="${i}" ${x===createPrefs.type?'selected':''}>${esc(x.name)}${x.ext?'　.'+esc(x.ext):''}</option>`:'').join('')
+ const single=templates.filter(x=>x.enabled).length===1
+ const list=templates.map((x,i)=>`<div class="templateRow" data-template="${i}" draggable="true" title="拖动调整顺序" role="row" tabindex="0">
+ <input type="checkbox" aria-label="启用${esc(x.name)}" ${x.enabled?'checked':''} ${x.enabled&&single?'disabled':''}>
+ <span class="line">${art({name:'示例.'+x.ext,size:0},17)}<span class="cut" title="${esc(x.name)}">${esc(x.name)}</span></span>
+ <span class="cut" title="${esc(x.ext)}">${x.ext?'.'+esc(x.ext):'无'}</span><span>${x.builtin?'内置':x.source?'导入':'自定义'}</span></div>`).join('')
+ modal('Twinly 设置',`${settingsTabs(true)}
+ <div class="systemGroup"><div class="settingRow"><label class="systemOption">默认文件类型<select id="defaultType">${choices}</select></label></div>
+ <div class="settingRow"><label class="systemOption"><input type="checkbox" id="editName" ${createPrefs.edit?'checked':''}>新建后立即编辑文件名</label>
+ <label class="systemOption"><input type="checkbox" id="autoOpen" ${createPrefs.open?'checked':''}>新建后自动打开文件</label>
+ <p>仅模拟打开常用文档。模板和内容只保留到本页关闭或刷新。</p></div></div>
+ <h3 class="line">文件模板${stretch}<span class="templateHint">勾选要显示的模板，至少保留一项。</span></h3><div class="templateList" role="table" aria-label="文件模板">
+ <div class="templateRow templateHead" role="row"><span>启用</span><span>模板名称</span><span>扩展名</span><span>来源</span></div>${list}</div>
+ <div class="line templateTools"><button class="btn" id="addTemplate">添加…</button><button class="btn" id="importTemplate">导入模板…</button>
+ <button class="btn" id="editTemplate">编辑…</button><button class="btn" id="removeTemplate">移除</button>${stretch}
+ <button class="btn" id="moveUp">上移</button><button class="btn" id="moveDown">下移</button></div>
+ <p id="templateDetail" class="cut"></p>
+ <div class="actions line"><button class="btn primary" data-act="dismiss">完成</button></div>`,'integration')
+ $('#defaultType').onchange=e=>createPrefs.type=templates[+e.target.value]
+ $('#editName').onchange=e=>createPrefs.edit=e.target.checked
+ $('#autoOpen').onchange=e=>createPrefs.open=e.target.checked
+ const rows=$$('[data-template]')
+ let dragged=null
+ function select(x){
+  current=x
+  const i=templates.indexOf(x)
+  rows.forEach((row,k)=>row.setAttribute('aria-selected',String(k===i)))
+  $('#editTemplate').disabled=$('#removeTemplate').disabled=x.builtin===true
+  $('#moveUp').disabled=i===0
+  $('#moveDown').disabled=i===rows.length-1
+  const detail=$('#templateDetail')
+  detail.title=detail.textContent=x.source||(x.builtin?'内置模板可以停用或调整顺序。':'自定义模板的初始内容会以 UTF-8 纯文本保存。')
+  rows[i].scrollIntoView({block:'nearest'})
+ }
+ rows.forEach((row,i)=>{
+  const item=templates[i]
+  row.onclick=()=>select(item)
+  if(!item.builtin)row.ondblclick=()=>templateEditor(item,item)
+  row.ondragstart=e=>{
+   dragged=i;select(item)
+   e.dataTransfer.effectAllowed='move'
+   e.dataTransfer.setData('text/plain',item.name)
+  }
+  const after=e=>e.clientY>row.getBoundingClientRect().top+row.offsetHeight/2
+  row.ondragover=e=>{
+   if(dragged==null)return
+   e.preventDefault();clearDrop()
+   e.dataTransfer.dropEffect='move'
+   row.classList.add(after(e)?'below':'above')
+  }
+  row.ondrop=e=>{
+   if(dragged==null)return
+   e.preventDefault()
+   const target=i+Number(after(e))
+   move(target-dragged-Number(target>dragged))
+  }
+  row.ondragend=()=>{dragged=null;clearDrop()}
+  row.onkeydown=e=>{if(e.target===row&&[' ','Enter'].includes(e.key)){e.preventDefault();select(item)}}
+  row.querySelector('input').onchange=e=>{item.enabled=e.target.checked;templateSettings(item)}
+ })
+ function move(delta){
+  const i=templates.indexOf(current)
+  if(!delta||i+delta<0||i+delta>=templates.length)return
+  templates.splice(i,1);templates.splice(i+delta,0,current);templateSettings(current)
+ }
+ $('#moveUp').onclick=()=>move(-1)
+ $('#moveDown').onclick=()=>move(1)
+ $('#addTemplate').onclick=()=>templateEditor(null,current)
+ $('#importTemplate').onclick=()=>templateEditor(null,current,true)
+ $('#editTemplate').onclick=()=>templateEditor(current,current)
+ $('#removeTemplate').onclick=()=>{
+  const i=templates.indexOf(current)
+  modal('移除模板「'+current.name+'」？',`<p>${current.source?'只移除模板引用，保留原文件和已创建的文件。':'模板及其初始内容将从设置中移除。已创建的文件会保留。'}</p>
+   <div class="line actions"><button class="btn" id="cancelRemove">取消</button><button class="btn" id="confirmRemove">移除</button></div>`)
+  $('#cancelRemove').onclick=()=>templateSettings(current)
+  dialog.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();$('#cancelRemove').click()}}
+  $('#confirmRemove').onclick=()=>{
+   templates.splice(i,1);templateSettings(templates[Math.min(i,templates.length-1)])
+  }
+  $('#cancelRemove').focus()
+ }
+ select(current)
+}
+function templateEditor(item,previous,importing=false){
+ const filesHere=Object.values(files).filter(x=>!folder(x)&&live(x.id)&&absolute(x.id))
+ const choices=filesHere.map(x=>`<option value="${x.id}">${esc(x.name)}　·　${esc(pathName(x.parent))}</option>`).join('')
+ const editor=importing?`<p>从示例文件中选择模板，只引用其位置。移除模板不会删除原文件。</p><label>示例文件<select class="field" id="templateSource">${choices}</select></label>`:
+  `<label>模板名称<input class="field" id="templateName" required value="${esc(item?.name||'')}"></label>
+  ${item?.source?`<p class="cut" title="${esc(item.source)}">来源　${esc(item.source)}</p>`:
+  `<label>扩展名（可选）<input class="field" id="templateExt" placeholder="例如 md" value="${esc(item?.ext||'')}"></label>
+  <label>初始内容（可选）<textarea class="field" id="templateText">${esc(item?.text||'')}</textarea></label>`}`
+ modal(importing?'导入模板':item?'编辑模板':'添加文本模板',`<form class="templateForm">${editor}<p role="alert"></p>
+ <div class="actions line"><button type="button" class="btn" id="cancelTemplate">取消</button>${formBtn(importing?'导入模板':item?'保存':'添加')}</div></form>`,'integration')
+ const back=()=>templateSettings(previous)
+ $('#cancelTemplate').onclick=back
+ dialog.onkeydown=e=>{if(!e.isComposing&&e.key==='Escape'){e.preventDefault();back()}}
+ const form=$('.templateForm')
+ form.querySelector('input,select').focus()
+ form.onsubmit=e=>{
+  e.preventDefault()
+  const next=item||{enabled:true},source=importing?file($('#templateSource').value):null
+  if(importing&&!source)return
+  const [base,suffix]=source?parts(source):[]
+  const name=source?availableName(base,'',templates.map(x=>x.name)):$('#templateName').value.trim()
+  const ext=source?suffix.slice(1):next.source?next.ext:$('#templateExt').value.trim().replace(/^\./,'')
+  const fail=message=>form.querySelector('[role=alert]').textContent=message
+  if(!name||/[\x00-\x1f\x7f]/.test(name))return fail('请填写单行模板名称。')
+  if(templates.some(x=>x!==next&&lowerName(x.name)===lowerName(name)))return fail('这个名称已用于其他模板，请换个名称。')
+  if(/^\.|\.$|\.\.|[\/\\:\s\x00-\x1f]/.test(ext))return fail('扩展名不能包含空格、路径字符或空段。')
+  if(!source&&!next.source&&officeFormats.has(ext.split('.').pop().toLowerCase()))return fail('请使用内置 Office 模板或导入现有文档。')
+  Object.assign(next,{name,ext,text:$('#templateText')?.value})
+  if(source)next.source=absolute(source.id)
+  if(!item)templates.push(next)
+  templateSettings(next)
+ }
+}
 function systemSettings(){
  const check=(key,title)=>`<label class="systemOption">${key==='reuse'?'':title}<input type="checkbox" ${key==='reuse'?'':'role="switch"'} data-setting="${key}" ${systemDemo[key]?'checked':''}>${key==='reuse'?title:''}</label>`
- modal('Twinly 设置',`<p>仅在本页模拟，不会申请权限或修改 macOS 设置。</p>
+ modal('Twinly 设置',`${settingsTabs()}<p>仅在本页模拟，不会申请权限或修改 macOS 设置。</p>
  <h3>系统集成</h3><div class="systemGroup">
  <div class="settingRow">${check('viewer','使用 Twinly 作为默认文件查看器')}
  <p>让兼容应用的“在 Finder 中显示”直接定位到 Twinly。</p></div>
@@ -1335,7 +1623,7 @@ function eventChord(e){
   (/^Key[A-Z]$/.test(e.code)?e.code.slice(3):/^Digit[0-9]$/.test(e.code)?e.code.slice(5):/^[!-~]$|^F([1-9]|1[0-9]|20)$/.test(e.key)?e.key.toUpperCase():'')
  return key?[e.ctrlKey&&'⌃',e.altKey&&'⌥',e.shiftKey&&'⇧',e.metaKey&&'⌘',key].filter(Boolean).join(' '):''
 }
-const guideActions={'⌘ ↑':'up','⌘ [':'back','⌘ ]':'forward','回车':'open','⌘ L':'address','⇧ ⌘ N':'new','F2':'rename',
+const guideActions={'⌘ ↑':'up','⌘ [':'back','⌘ ]':'forward','回车':'open','⌘ L':'address','⇧ ⌘ N':'new','⌥ ⌘ N':'newFile','F2':'rename',
  '⌘ ⌫':'delete','⌘ Z':'undo','⇧ ⌘ C':'itempaths','⌘ C':'copy','⌘ X':'cut','⌘ V':'paste','F5':'across','F6':'move',
  '空格':'preview','⇧ ⌘ D':'dual','⌥ ⌘ S':'side','⌘ 1':'view:0','⌘ 2':'view:1','⌘ 3':'view:2','⌘ I':'info',
  '⇧ ⌘ F':'filter','⌘ T':'addtab','⇧ ⌘ T':'reopen','⌘ D':'favorite','⌘ ,':'systemSettings'}
@@ -1346,7 +1634,7 @@ function guideCommand(e,t){
  if(!row)return [...customKeys.keys()].some(r=>bindings(r,r[2]).includes(chord))
  const key=row[2]
  const action=guideActions[key]
- if(e.repeat&&(key==='⌘ W'||action==='preview'))return true
+ if(e.repeat&&(key==='⌘ W'||['preview','new','newFile'].includes(action)))return true
  if(action)execute(action)
  else if(key==='⌘ F')$('#search').select()
  else if(key==='⌘ A'){t.sel=contents(t).map(f=>f.id);refreshSelection()}
@@ -1364,17 +1652,49 @@ function guideCommand(e,t){
  else return false
  return true
 }
+function templateItems(parent){
+ return templates.map((x,i)=>x.enabled?`<button class="templateItem" data-act="template:${i},${parent}">${art({name:'示例.'+x.ext,size:0},17)}<span class="fill cut">${esc(x.name)}</span><kbd>${x.ext?'.'+esc(x.ext):''}</kbd></button>`:'').join('')+
+  '<hr>'+menuAction('templates','settings','管理模板…')
+}
+// 宽窗口并排展开二级菜单；窄窗口点击后在同一位置显示，避免遮住屏幕外的模板。
+function templateSubmenu(button,click){
+ if(button.disabled||button.nextElementSibling?.matches('.templateSubmenu'))return
+ const content=templateItems(button.dataset.act.split(':')[1])
+ const edge=popup.getBoundingClientRect(),where=button.getBoundingClientRect()
+ const submenu=document.createElement('div')
+ submenu.className='templateSubmenu'
+ submenu.innerHTML=content
+ button.after(submenu)
+ const width=submenu.offsetWidth
+ if(innerWidth-edge.right<width+4&&edge.left<width+4){
+  submenu.remove()
+  if(click)showList(content,null,{clientX:edge.left,clientY:edge.top})
+  return
+ }
+ submenu.style.left=(innerWidth-edge.right>=width+4?edge.right-7:edge.left-width+7)+'px'
+ submenu.style.top=Math.max(6,Math.min(where.top-5,innerHeight-submenu.offsetHeight-6))+'px'
+}
+popup.addEventListener('pointerover',e=>{
+ const b=e.target.closest('button')
+ if(!b||b.parentElement!==popup||e.pointerType==='touch')return
+ if(b.dataset.act?.startsWith('templateMenu:'))templateSubmenu(b,false)
+ else popup.querySelector('.templateSubmenu')?.remove()
+})
 function menu(mode,el,ev){
  const t=tab(), chosen=!!last(), fixed=selected().some(f=>locked(f.id))
  const point=el?.getBoundingClientRect()
  // 菜单项同时用于工具栏和右键操作，禁用条件与键盘操作保持一致。
  function item(action,label,id,keys='',disabled=false){
- const binding=bindable.find(r=>guideActions[r[2]]===action)
+ const binding=bindable.find(r=>guideActions[r[2]]===action.split(':')[0])
  if(binding)keys=binding[2]==='回车'&&!customKeys.has(binding)?'⌘O':keyHint(binding[2])
  return `<button data-act="${action}" ${disabled?'disabled':''}>${typeof id==='number'?dot(id):icon(id,16)}<span class="fill">${esc(label)}</span><kbd>${esc(keys)}</kbd></button>`
  }
+ const parent=ev?.target.closest('.column')?.dataset.place||t.id,blocked=!canCreate(parent)
+ const creation=item('new:'+parent,'新建文件夹','folder-plus','',blocked)+item('newFile:'+parent,'新建文件','file-text','',blocked)
  let html=''
- if(mode==='more'){
+ if(mode==='createMenu'){
+ html=creation+'<hr>'+templateItems(parent)
+ }else if(mode==='more'){
  html=item('history','最近访问的文件夹','history')+item('reopen','恢复关闭的标签页','rotate-ccw','',!panes[active].closed?.length)+'<hr>'+functionsList.map(([a,g,n])=>item(a,n,g)).join('')+'<hr>'
  html+=item('address','编辑路径','folder-open')+item('dircopy','复制当前目录路径','copy','',!absolute(t.id))+item('filter','筛选与子目录搜索','list-filter')
  if(dual)html+=item('swap','交换左右窗格','arrow-left-right')
@@ -1386,6 +1706,7 @@ function menu(mode,el,ev){
  }else if(mode==='sort'){
  html=item('filter','筛选与子目录搜索…','list-filter')+'<hr>'+[['','原始顺序'],['name','名称'],['age','修改时间'],['size','大小']].map(([k,v])=>item('order:'+k,v,t.sort===k?'check':'arrow-up-down',t.sort===k&&k?t.asc?'↑':'↓':'')).join('')
  }else{
+ if(!chosen)html+=creation+item('templateMenu:'+parent,'从模板新建','files','›',blocked)+'<hr>'
  if(chosen&&t.sel.length===1&&folder(last())){
  const key=last().id
  html+=item('newat:'+key,'在新标签页打开','plus')+item('otherat:'+key,'在另一栏打开','columns-2')
@@ -1400,14 +1721,13 @@ function menu(mode,el,ev){
  
  if(!chosen)html+=item('address','编辑路径','folder-open')+item('filter','筛选与子目录搜索','list-filter')
  if(dual)html+=item('swap','交换左右窗格','arrow-left-right')
- html+=item('new','新建文件夹','folder-plus','⇧⌘N',isFilter(t.id))
  if(chosen)html+=item('copy','复制','copy','⌘C',fixed)+item('cut','剪切','scissors','⌘X',fixed)
  html+=item('paste','粘贴','clipboard','⌘V',!clipboard||isFilter(t.id))
  if(dual&&chosen)html+='<hr>'+item('across','复制到另一栏','folder-output','F5',fixed)+item('move','移到另一栏','folder-input','F6',fixed)
  if(chosen)html+='<hr>'+item('delete','移到废纸篓','trash-2','Del',fixed)
  html+='<hr>'+item('undo','撤销','undo-2','⌘Z',!past.length)+item('go:trash','查看废纸篓','trash-2')+item('help','快捷键','keyboard')
  }
- popup.innerHTML=html;popup.hidden=false
+ popup.innerHTML=html;popup.hidden=false;popup.scrollTop=0
  const x=point?point.left:ev.clientX,y=point?point.bottom+5:ev.clientY
  popup.style.left=Math.max(6,Math.min(x,innerWidth-popup.offsetWidth-7))+'px'
  popup.style.top=Math.max(6,Math.min(y,innerHeight-popup.offsetHeight-7))+'px'
@@ -1493,10 +1813,15 @@ function execute(action,el,ev){
  case 'reopen':reopen();break
  case 'order':
  t.asc=t.sort===arg?!t.asc:true;t.sort=arg;t.top=0;render();break
- case 'sort':case 'more':case 'tag':menu(a,el,ev);break
+ case 'createMenu':case 'sort':case 'more':case 'tag':menu(a,el,ev);break
  case 'mark':tagFiles(i);break
- case 'new':editName(true);break
- case 'rename':if(t.sel.length===1)editName(false);break
+ case 'new':case 'newFile':editName(a,arg);break
+ case 'template':{
+  const [index,parent]=arg.split(',')
+  editName('newFile',parent,templates[index]);break
+ }
+ case 'templates':templateSettings();break
+ case 'rename':if(t.sel.length===1)editName('rename');break
  case 'open':if(f)folder(f)?go(f.id):quick();break
  case 'preview':quick();break
  case 'prev':case 'next':step(a==='next'?1:-1);if(dialog.open)quick();break
@@ -1561,6 +1886,7 @@ document.addEventListener('click',e=>{
  side=false;app.classList.add('nonav')
  }
  if(el){
+ if(el.dataset.act.startsWith('templateMenu:')){templateSubmenu(el,true);return}
  const isTag=el.dataset.act==='tag'&&popup.contains(el)
  if(isTag){menu('tag',null,e);return}
  popup.hidden=true
@@ -2032,7 +2358,7 @@ function cancelRules(){
 dialog.addEventListener('close',cancelRules)
 function parts(f){
  const i=folder(f)?-1:f.name.lastIndexOf('.')
- return i>0?[f.name.slice(0,i),f.name.slice(i)]:[f.name,'']
+ return i>0&&i<f.name.length-1?[f.name.slice(0,i),f.name.slice(i)]:[f.name,'']
 }
 function batch(mode='names',scope){
  cancelRules()
@@ -2679,7 +3005,7 @@ capture.addEventListener('input',e=>{
  if(!composing&&!e.isComposing){addText(capture.value);capture.value=''}
 })
 function focusFiles(){
- if(!dialog.open&&popup.hidden&&!app.classList.contains('hidden')&&!$('.location.editing'))capture.focus({preventScroll:true})
+ if(!dialog.open&&popup.hidden&&!app.classList.contains('hidden')&&!$('.location.editing,.nameEditor:focus'))capture.focus({preventScroll:true})
 }
 document.addEventListener('click',e=>{
  if(!e.target.closest('input,textarea,select,dialog')&&!dialog.open)focusFiles()

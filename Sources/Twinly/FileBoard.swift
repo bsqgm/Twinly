@@ -153,8 +153,14 @@ final class FileBoard: Surface {
         resizeDocument()
     }
 
-    private func resizeDocument() {
-        let lines = (items.count + countAcross - 1) / countAcross
+    var hasDraft: Bool {
+        guard let editor = pane?.windowHost?.inlineName else { return false }
+        return editor.board === self && editor.draft != nil
+    }
+
+    func resizeDocument() {
+        let count = items.count + (hasDraft ? 1 : 0)
+        let lines = (count + countAcross - 1) / countAcross
         let height = CGFloat(lines) * strideY + 2 * inset
         canvas.place(0, 0, width, max(scroll.contentSize.height, height))
         pane?.windowHost?.inlineName.layout(in: self)

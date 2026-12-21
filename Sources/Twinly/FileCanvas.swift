@@ -25,7 +25,8 @@ final class FileCanvas: Surface, NSDraggingSource {
     override func draw(_ dirtyRect: NSRect) {
         guard let board else { return }
         let active = board.pane?.isActive == true
-        if board.items.isEmpty {
+        if board.hasDraft { board.pane?.windowHost?.inlineName.paintDraft(in: board) }
+        else if board.items.isEmpty {
             let message = board.pane?.emptyMessage(for: board) ?? "文件夹为空"
             message.paint(bounds.insetBy(dx: 12, dy: 0), color: .secondaryLabelColor, align: .center)
             return
@@ -34,7 +35,7 @@ final class FileCanvas: Surface, NSDraggingSource {
             let frame = board.cell(i)
             let entry = board.items[i]
             if board.dropIndex == i { frame.paint(Palette.accent.withAlphaComponent(0.23), radius: 6) }
-            else if board.selected.contains(i) {
+            else if !board.hasDraft && board.selected.contains(i) {
                 frame.paint(active ? Palette.selected : Palette.inactive, radius: 6)
             }
             let grid = board.mode == .grid

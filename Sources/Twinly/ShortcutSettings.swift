@@ -2,7 +2,7 @@ import AppKit
 
 /// 偏好按稳定的命令标识保存。修改中文标题或调整分类顺序不会改变绑定。
 enum ShortcutAction: String, CaseIterable {
-    case up, back, forward, open, path, reload, newFolder, rename, selectAll, trash, undo
+    case up, back, forward, open, path, reload, newFolder, newFile, rename, selectAll, trash, undo
     case copyPath, copy, cut, paste, moveHere, copyAcross, moveAcross
     case preview, dual, sidebar, list, grid, columns, info, hidden
     case search, filter, clear, pane, newTab, closeTab, reopen, newWindow, favorite, settings
@@ -122,6 +122,10 @@ final class ShortcutSettings: NSObject {
             guard let keys = saved[action.rawValue] as? [String], keys != action.entry.keys,
                   KeyChord(keys).problem == nil else { continue }
             overrides[action] = keys
+        }
+        // 旧版允许把 ⌥⌘N 绑定给其他操作。升级时优先保留原有绑定，避免悄悄更改用户习惯。
+        if overrides[.newFile] == nil, overrides.values.contains(ShortcutAction.newFile.entry.keys) {
+            overrides[.newFile] = []
         }
         // 校验整份偏好，兼容两个命令交换按键的情况。损坏或冲突的数据不参与分发。
         while let invalid = ShortcutAction.allCases.first(where: { action in

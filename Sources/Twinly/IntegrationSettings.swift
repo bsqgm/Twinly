@@ -6,6 +6,10 @@ import ServiceManagement
 @MainActor
 final class IntegrationSettings: NSWindowController {
     private let integration: SystemIntegration
+    private let content = SettingsSurface(frame: NSRect(x: 0, y: 0, width: 580, height: 670))
+    private let scroll = NSScrollView()
+    let sections = NSSegmentedControl(labels: ["系统与窗口", "新建文件"], trackingMode: .selectOne, target: nil, action: nil)
+    let templates: TemplateSettings
     let viewer = NSSwitch(frame: .zero)
     let desktop = NSSwitch(frame: .zero)
     let login = NSSwitch(frame: .zero)
@@ -22,18 +26,23 @@ final class IntegrationSettings: NSWindowController {
 
     init(integration: SystemIntegration) {
         self.integration = integration
-        let content = SettingsSurface(frame: NSRect(x: 0, y: 0, width: 580, height: 670))
+        templates = TemplateSettings(frame: content.bounds, defaults: integration.options.defaults)
         let panel = NSWindow(contentRect: content.bounds, styleMask: [.titled, .closable, .miniaturizable],
                              backing: .buffered, defer: false)
         super.init(window: panel)
         panel.isReleasedWhenClosed = false
         panel.title = "Twinly 设置"
         // 保留说明文字和点击区域的原始高度，小屏或更换显示器后可滚动到最后一项。
-        let scroll = NSScrollView(frame: content.bounds)
+        scroll.frame = content.bounds
         scroll.hasVerticalScroller = true
         scroll.autohidesScrollers = true
         scroll.drawsBackground = false
-        scroll.documentView = content
+        sections.target = self
+        sections.action = #selector(changeSection)
+        sections.selectedSegment = 0
+        sections.setAccessibilityLabel("设置页面")
+        sections.place(160, 11, 260, 32)
+        changeSection()
         panel.contentView = scroll
         if let visible = NSScreen.main?.visibleFrame {
             let height = min(content.bounds.height, panel.contentRect(forFrameRect: visible).height)
@@ -65,7 +74,6 @@ final class IntegrationSettings: NSWindowController {
             content.addSubview(control)
             control.place(right - switchWidth, y + 7, switchWidth, 26)
         }
-        label("系统集成", 24, 18, size: 18, bold: true)
         toggle(viewer, "使用 Twinly 作为默认文件查看器", 70)
         note(NSTextField(wrappingLabelWithString: "让兼容应用的“在 Finder 中显示”直接定位到 Twinly。"), inset, 95, textWidth, 21)
         toggle(desktop, "双击桌面文件夹时使用 Twinly", 138)
@@ -112,10 +120,25 @@ final class IntegrationSettings: NSWindowController {
 
     required init?(coder: NSCoder) { fatalError("仅使用代码创建") }
 
-    func present() {
+    func present(templates: Bool = false) {
+        if window?.attachedSheet == nil {
+            sections.selectedSegment = templates ? 1 : 0
+            changeSection()
+        }
         integration.refresh()
         window?.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
+    }
+
+    @objc private func changeSection() {
+        let page: Surface = sections.selectedSegment == 1 ? templates : content
+        if scroll.documentView !== page {
+            sections.removeFromSuperview()
+            page.addSubview(sections)
+            scroll.documentView = page
+            page.scroll(.zero)
+        }
+        if page === templates { templates.refresh() }
     }
 
     func refresh() {
