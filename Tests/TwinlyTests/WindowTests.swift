@@ -536,8 +536,11 @@ final class WindowTests: XCTestCase {
         XCTAssertTrue(host.recentFiles.urls.isEmpty)
         // 地址栏区分单击和拖动后，普通点击依然复制目录而非当前选中的文件。
         host.root.layoutSubtreeIfNeeded()
-        try click(pane.address, at: NSPoint(x: 12, y: 22))
-        XCTAssertEqual(host.pasteboard.string(forType: .string), pane.tab.location.path)
+        // 地址栏会先等待系统双击判定。点击最左侧留白，避免窄栏模式下命中父目录。
+        let expected = pane.tab.location.path
+        try click(pane.address, at: NSPoint(x: pane.address.bounds.width <= 460 ? 9 : 14, y: 22))
+        try await waitFor { host.pasteboard.string(forType: .string) == expected }
+        XCTAssertEqual(pane.tab.location.path, expected)
     }
 
     @MainActor
