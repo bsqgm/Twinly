@@ -51,7 +51,7 @@
 
 ## 安装
 
-Twinly 0.2.1 支持 **macOS 13 及以上版本**。用 Swift 和 AppKit 开发，无第三方运行时依赖。当前提供源码构建方式，可在 Mac 上生成同时支持 Apple 芯片和 Intel 的安装包。
+Twinly 0.2.2 支持 **macOS 13 及以上版本**。用 Swift 和 AppKit 开发，无第三方运行时依赖。当前提供源码构建方式，可在 Mac 上生成同时支持 Apple 芯片和 Intel 的安装包。
 
 在安装了 Xcode 和命令行工具的 Mac 上打开终端，运行以下命令。
 
@@ -59,7 +59,7 @@ Twinly 0.2.1 支持 **macOS 13 及以上版本**。用 Swift 和 AppKit 开发�
 git clone https://github.com/bsqgm/Twinly.git &&
 cd Twinly &&
 bash Scripts/package.sh &&
-open dist/Twinly-0.2.1-universal.dmg
+open dist/Twinly-0.2.2-universal.dmg
 ```
 
 将 **Twinly** 拖到「应用程序」，再从那里启动。升级前先按 ⌘Q 退出旧版。本地构建使用临时签名，未经 Apple 公证。
