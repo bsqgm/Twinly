@@ -15,6 +15,8 @@ final class ShortcutGuideTests: XCTestCase {
         XCTAssertEqual(titles("改名"), titles("F2"))
         XCTAssertEqual(titles("删除"), titles("cmd+delete"))
         XCTAssertEqual(titles("访达"), titles("Finder"))
+        XCTAssertEqual(titles("双指"), ["后退", "前进"])
+        XCTAssertEqual(titles("鼠标"), ["后退", "前进"])
         XCTAssertTrue(titles("悬停").contains("临时展开文件夹"))
         XCTAssertTrue(titles("无此操作").isEmpty)
         XCTAssertEqual(titles("  "), titles("窗口与标签页"))

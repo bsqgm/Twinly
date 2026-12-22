@@ -86,6 +86,7 @@ final class TwinlyWindow: NSWindowController, NSWindowDelegate {
         set { files.trashIndex = newValue }
     }
     var filterSheet: FilterSheet?
+    let historySwipe = HistorySwipe()
     let inlineName = InlineRename()
     let finderQueue = DispatchQueue(label: "io.github.bsqgm.Twinly.finder", qos: .userInitiated)
 
@@ -196,6 +197,7 @@ final class TwinlyWindow: NSWindowController, NSWindowDelegate {
     }
 
     func windowDidResignKey(_ notification: Notification) {
+        historySwipe.cancel()
         inlineName.cancelPending()
     }
 
@@ -204,6 +206,7 @@ final class TwinlyWindow: NSWindowController, NSWindowDelegate {
     }
 
     func windowWillClose(_ notification: Notification) {
+        historySwipe.cancel()
         inlineName.cancel(refocus: false)
         if let browsers { browsers.closed(self) } else { savePins() }
         left.stopReading()

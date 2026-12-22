@@ -28,6 +28,8 @@ final class BrowserTab {
     var location: URL
     var back: [URL] = []
     var forward: [URL] = []
+    /// 从最近项目、标签或废纸篓后退时，先回到打开集合前的目录。
+    var backTarget: URL? { scope == nil ? back.last : location }
     var view: ViewMode
     var order: Order = .name
     var ascending = true

@@ -9,6 +9,7 @@ final class BrowserPane: Surface {
     var isActive: Bool { windowHost?.active === self }
     let tabs = TabStrip()
     let address = PathBar()
+    let fileArea = FileArea()
     let board = FileBoard()
     var parents: [FileBoard] = []
     let scale = NSSlider(value: 140, minValue: 83, maxValue: 240, target: nil, action: nil)
@@ -52,7 +53,8 @@ final class BrowserPane: Surface {
         tabs.pane = self
         address.pane = self
         board.pane = self
-        install(tabs, address, board, busy, retry, scale, seek, matchCount)
+        install(tabs, address, fileArea, busy, retry, scale, seek, matchCount)
+        fileArea.rows.addSubview(board)
         addSubview(closeQuick)
         closeQuick.isHidden = true
         closeQuick.primaryColor = .secondaryLabelColor
@@ -123,7 +125,7 @@ final class BrowserPane: Surface {
     func selectTab(_ i: Int) { changeTabs { book.select(i) } }
     func back() {
         if tab.scope != nil { showCollection(nil) }
-        else if let url = tab.back.last { go(url, via: .back) }
+        else if let url = tab.backTarget { go(url, via: .back) }
     }
     func forward() { if let url = tab.forward.last { go(url, via: .forward) } }
     func up() {
@@ -203,6 +205,7 @@ final class BrowserPane: Surface {
 
     private func read(_ url: URL, via: BrowserTab.Navigation = .visit, selecting: URL? = nil,
                       refreshing: Bool = false, newTab: Bool = false, externalSelection: Set<URL>? = nil) {
+        windowHost?.historySwipe.cancel(in: self)
         if editingName { windowHost?.inlineName.cancel(refocus: false) }
         serial += 1
         let generation = serial
@@ -290,6 +293,7 @@ final class BrowserPane: Surface {
                         self.showRows(reveal: selecting != nil || self.tab.revealAfterLoad || (!refreshing && !newTab))
                         self.tab.revealAfterLoad = false
                         self.loadParents()
+                        self.fileArea.arrive(version: generation)
                         if collection == nil {
                             self.observe(url, generation: generation)
                             if self.isActive && !refreshing { self.windowHost?.visits.record(url) }
@@ -551,7 +555,7 @@ final class BrowserPane: Surface {
             column.ancestor = true
             column.pane = self
             column.display([], at: url, mode: .columns, selection: [], offset: 0)
-            addSubview(column, positioned: .below, relativeTo: board)
+            fileArea.rows.addSubview(column, positioned: .below, relativeTo: board)
             parents.append(column)
             let selected = chain[i + 1]
             worker.addOperation { [weak column] in

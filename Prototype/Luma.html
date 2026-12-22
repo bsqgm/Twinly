@@ -100,6 +100,17 @@ section{display:flex;flex-direction:column;position:relative;min-width:0;flex:1;
 .views .active,.views .active:hover{background:var(--button);box-shadow:var(--shade);color:var(--accent)}
 .crumbs>.tool{width:24px;color:var(--muted)}
 .scroller{flex:1;overflow:auto;min-height:0;scrollbar-width:thin;scrollbar-color:transparent transparent}
+/* 手势只移动文件区。固定裁切边界和提示层，不移动表头、工具栏或另一栏。 */
+.fileViewport{position:relative;display:flex;flex-direction:column;flex:1;min-height:0;overflow:clip;background:var(--bar);overscroll-behavior-x:contain}
+.fileViewport>.scroller{background:var(--paper);overscroll-behavior-x:contain}
+.swipeHint{position:absolute;left:12px;top:50%;transform:translateY(-50%);transform-origin:left center;display:flex;align-items:center;gap:8px;max-width:min(70%,240px);padding:5px 14px 5px 5px;pointer-events:none;border-radius:22px;box-shadow:var(--shade),0 5px 18px #0a13331c;background:var(--over);font-size:13px;font-weight:550}
+.swipeHint.forward{left:auto;right:12px;transform-origin:right center;flex-direction:row-reverse;padding:5px 5px 5px 14px}
+.swipeHint .ico{width:30px;height:30px;padding:5px;border-radius:50%;color:var(--accent);background:var(--selected);stroke-width:2.3}
+.swipeHint.ready{background:var(--selected)}
+.swipeHint.ready .ico{color:var(--paper);background:var(--accent)}
+@media(prefers-reduced-motion:no-preference){
+ .swipeHint,.swipeHint .ico{transition:background-color 65ms,color 65ms}
+}
 .scroller:hover,nav:hover{scrollbar-color:var(--track) transparent}
 nav{scrollbar-width:thin;scrollbar-color:transparent transparent}
 .listhead,.row{display:grid;grid-template-columns:minmax(0,1fr) 25% 17%;align-items:center}
@@ -1280,8 +1291,8 @@ const translationRows=[
  ["系统与访达","System and Finder","Sistema y Finder","النظام وFinder","सिस्टम और Finder","Система и Finder","Système et Finder","Sistema e Finder"],
  ["返回上级目录","Go to Parent Folder","Subir a la carpeta superior","الانتقال إلى المجلد الأب","मूल फ़ोल्डर में जाएँ","Перейти на уровень выше","Remonter au dossier parent","Ir para a pasta superior"],
  ["也可以双击文件区空白处","Or double-click empty space in the file area","O haz doble clic en un espacio vacío","أو انقر مرتين في مساحة فارغة","खाली जगह पर डबल-क्लिक भी कर सकते हैं","Или дважды щёлкните по пустому месту","Ou double-cliquez dans un espace vide","Ou clique duas vezes em uma área vazia"],
- ["也可按鼠标后退侧键","Or use the mouse’s Back button","O usa el botón Atrás del ratón","أو استخدم زر الرجوع بالفأرة","या माउस का पीछे बटन दबाएँ","Или нажмите «Назад» на мыши","Ou utilisez le bouton Précédent de la souris","Ou use o botão Voltar do mouse"],
- ["也可按鼠标前进侧键","Or use the mouse’s Forward button","O usa el botón Adelante del ratón","أو استخدم زر التقدّم بالفأرة","या माउस का आगे बटन दबाएँ","Или нажмите «Вперёд» на мыши","Ou utilisez le bouton Suivant de la souris","Ou use o botão Avançar do mouse"],
+ ["触控板双指右滑，或按鼠标后退侧键","Swipe right with two fingers or use the mouse’s Back button","Desliza dos dedos a la derecha o usa el botón Atrás del ratón","اسحب بإصبعين إلى اليمين أو اضغط زر الرجوع بالفأرة","दो उँगलियों से दाएँ स्वाइप करें या माउस का पीछे बटन दबाएँ","Смахните двумя пальцами вправо или нажмите «Назад» на мыши","Balayez vers la droite avec deux doigts ou utilisez le bouton Précédent de la souris","Deslize dois dedos para a direita ou use o botão Voltar do mouse"],
+ ["触控板双指左滑，或按鼠标前进侧键","Swipe left with two fingers or use the mouse’s Forward button","Desliza dos dedos a la izquierda o usa el botón Adelante del ratón","اسحب بإصبعين إلى اليسار أو اضغط زر التقدّم بالفأرة","दो उँगलियों से बाएँ स्वाइप करें या माउस का आगे बटन दबाएँ","Смахните двумя пальцами влево или нажмите «Вперёд» на мыши","Balayez vers la gauche avec deux doigts ou utilisez le bouton Suivant de la souris","Deslize dois dedos para a esquerda ou use o botão Avançar do mouse"],
  ["打开选中项目","Open Selected Items","Abrir selección","فتح المحدد","चुने आइटम खोलें","Открыть выбранное","Ouvrir la sélection","Abrir seleção"],
  ["回车","Return","Intro","رجوع","Return","Ввод","Entrée","Return"],
  ["输入文件路径可定位并选中文件","Enter a file path to locate and select it","Escribe la ruta de un archivo para seleccionarlo","أدخل مسار الملف لتحديد موقعه واختياره","फ़ाइल चुनने के लिए उसका पथ लिखें","Введите путь к файлу, чтобы выделить его","Saisissez un chemin pour sélectionner le fichier","Digite o caminho para localizar e selecionar o arquivo"],
@@ -1987,7 +1998,7 @@ function paneHTML(i){
  return `<section data-pane="${i}" class="${i===active?'current':''}" ${dual?`style="flex:${i===0?split:100-split} 1 0%"`:''}>${tabbar(i)}${pathbar(t)}
  ${quickBar(t)}
  ${t.view===0?`<div class="listhead">${heads.map(([key,label])=>sortField(t,key,label)).join('')}</div>`:''}
- <div class="scroller">${renderView(t)}</div><footer>${footer(t)}</footer></section>`
+ <div class="fileViewport"><div class="scroller">${renderView(t)}</div></div><footer>${footer(t)}</footer></section>`
 }
 function preview(f){
  if(f.text)return `<div class="preview"><pre class="fileText">${esc(f.text)}</pre></div>`
@@ -2276,8 +2287,8 @@ function demoOptions(){
 }
 const guideRows=[
  ["目录导航", "返回上级目录", "⌘ ↑", "也可以双击文件区空白处", "", true],
- ["目录导航", "后退", "⌘ [", "也可按鼠标后退侧键", "", false],
- ["目录导航", "前进", "⌘ ]", "也可按鼠标前进侧键", "", false],
+ ["目录导航", "后退", "⌘ [", "触控板双指右滑，或按鼠标后退侧键", "", false],
+ ["目录导航", "前进", "⌘ ]", "触控板双指左滑，或按鼠标前进侧键", "", false],
  ["目录导航", "打开选中项目", "回车", "", "", false],
  ["目录导航", "编辑路径", "⌘ L", "输入文件路径可定位并选中文件", "", false],
  ["目录导航", "复制并选中当前路径", "", "", "点按地址栏的当前目录名", false],
@@ -2848,6 +2859,112 @@ function execute(action,el,ev){
  }
 }
 
+
+// 网页的 wheel 事件没有触控板的抬手和惯性阶段。按停顿区分手势，整段只认起始文件区，
+// 即使起点在侧栏、手势中途移出或切换后列表已重绘，剩下的惯性也不会再次触发。
+const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)')
+const swipeThreshold=72
+let swipe=null,lastWheel=-Infinity,momentumPane=-1
+function swipeBlocked(){
+ return dialog.open||!popup.hidden||app.classList.contains('hidden')||drag||draggingTab||movingPin||spring||composing||
+  $('.location.editing,.nameEditor')||document.activeElement?.matches('input:not(#imeCapture),textarea,select,[contenteditable]')
+}
+function finishSwipe(commit=false){
+ const s=swipe
+ if(!s)return
+ swipe=null
+ clearTimeout(s.timer)
+ if(!s.area.isConnected)return
+ const animate=!reduceMotion.matches
+ if(commit&&s.target&&s.tab===tab(s.index)&&s.tab[s.action].at(-1)===s.target&&!swipeBlocked()){
+  // 复用前进、后退命令。重绘后给新列表做入场动画，不在旧节点上安排过渡。
+  const other='section[data-pane="'+(1-s.index)+'"] .fileViewport'
+  const offsets=$$(other+' :is(.scroller,.column)').map(el=>[el.scrollLeft,el.scrollTop])
+  active=s.index
+  execute(s.action)
+  $$(other+' :is(.scroller,.column)').forEach((el,i)=>el.scrollTo(...offsets[i]))
+  focusFiles()
+  if(animate)$('section.current .fileViewport>.scroller').animate([
+   {transform:'translateX('+(s.sign*32)+'px)',opacity:.6},
+   {transform:'none',opacity:1}
+  ],{duration:190,easing:'cubic-bezier(.25,.75,.32,1.04)'})
+  return
+ }
+ if(animate&&s.box.style.transform){
+  s.box.animate([{transform:s.box.style.transform},{transform:'none'}],{duration:200,easing:'cubic-bezier(.25,.75,.32,1.04)'})
+  if(s.hint)s.hint.animate([{opacity:s.hint.style.opacity},{opacity:0}],115).onfinish=()=>s.hint.remove()
+ }else s.hint?.remove()
+ s.box.style.transform=''
+}
+function cancelSwipe(){finishSwipe()}
+document.addEventListener('wheel',e=>{
+ const fresh=e.timeStamp-lastWheel>220
+ lastWheel=e.timeStamp
+ if(fresh)momentumPane=-1
+ if(!fresh&&!swipe&&momentumPane<0)return
+ const area=e.target.closest?.('.fileViewport')
+ if(!area||e.defaultPrevented||e.deltaMode!==WheelEvent.DOM_DELTA_PIXEL||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey||
+    e.buttons||e.target.closest('button,input,textarea,select,[contenteditable]')||swipeBlocked())return cancelSwipe()
+ const index=+area.closest('section').dataset.pane
+ if(!fresh&&!swipe){
+  // 新目录可能恰好有可横向滚动的分栏，避免将上一目录的惯性传给它。
+  if(index===momentumPane&&e.cancelable&&Math.abs(e.deltaX)>=Math.abs(e.deltaY)*2)e.preventDefault()
+  return
+ }
+ if(fresh){
+  cancelSwipe()
+  const box=area.querySelector('.scroller')
+  // 分栏等内容有水平滚动范围时，首尾两端也保留原滚动行为。
+  if(box.scrollWidth>box.clientWidth||[...box.querySelectorAll('.column')].some(c=>c.scrollWidth>c.clientWidth))return
+  swipe={area,box,index,tab:tab(index),x:0,y:0,peak:0}
+ }
+ const s=swipe
+ if(s.area!==area)return cancelSwipe()
+ s.x+=e.deltaX
+ s.y+=Math.abs(e.deltaY)
+ const distance=Math.abs(s.x)
+ if(!s.sign&&Math.max(distance,s.y)<7)return
+ if(distance<s.y*2||distance<s.peak-10||s.sign&&Math.sign(s.x)!==s.sign)return cancelSwipe()
+ if(e.cancelable)e.preventDefault()
+ if(!s.sign){
+  cancelPathClick()
+  momentumPane=index
+  area.querySelector('.swipeHint')?.remove()
+  for(const motion of s.box.getAnimations())motion.cancel()
+  s.sign=Math.sign(s.x)
+  s.action=s.sign<0?'back':'forward'
+  s.target=s.tab[s.action].at(-1)
+  if(s.target){
+   s.hint=document.createElement('div')
+   s.hint.className='swipeHint '+s.action
+   s.hint.innerHTML=icon(s.sign<0?'arrow-left':'arrow-right',20)+'<bdi class="cut">'+esc(title(s.target))+'</bdi>'
+   area.append(s.hint)
+   if(!reduceMotion.matches)s.hint.animate([{opacity:0},{opacity:1}],{duration:75,easing:'ease-out'})
+  }
+ }
+ s.peak=Math.max(s.peak,distance)
+ // 用峰值判定已经越过的阈值，忽略末尾几像素抖动。主动回拉超过 10 像素则在上方取消。
+ const ready=!!s.target&&s.peak>=swipeThreshold&&distance>=swipeThreshold-4
+ if(s.hint){
+  s.hint.classList.toggle('ready',ready)
+  const progress=reduceMotion.matches?1:Math.min(1,distance/swipeThreshold)
+  s.hint.style.opacity=.94+.06*progress
+  s.hint.style.transform='translateY(-50%) scale('+(.88+.12*progress)+')'
+ }
+ if(!reduceMotion.matches){
+  // 可跳转时跟手、逐渐减速；到达历史边界时只给少量阻尼，不显示提示或激活窗格。
+  const limit=s.target?Math.min(112,area.clientWidth*.3):16
+  const offset=limit*(1-Math.exp(-distance/(s.target?105:82)))
+  s.box.style.transform='translateX('+(-s.sign*offset)+'px)'
+ }
+ // 留出回拉取消的时间。超过阈值后不再让持续的惯性推迟切换。
+ if(!ready||!s.ready){
+  clearTimeout(s.timer)
+  s.timer=setTimeout(()=>finishSwipe(ready),110)
+ }
+ s.ready=ready
+},{capture:true,passive:false})
+for(const event of ['pointerdown','keydown','contextmenu','resize','blur'])window.addEventListener(event,cancelSwipe)
 
 // 事件委托让切换标签、重排列表和关闭窗格共享同一套鼠标与键盘操作。
 function reveal(){

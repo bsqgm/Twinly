@@ -106,17 +106,18 @@ extension BrowserPane: NSTextFieldDelegate {
         tabs.place(0, 0, width, Palette.tabs)
         address.place(0, Palette.tabs, width, Palette.address)
         let height = max(0, footerY - contentY)
+        fileArea.place(0, contentY, width, height)
         let shown = min(parents.count, max(0, Int(width / 150) - 1))
         let cellWidth = floor(width / CGFloat(shown + 1))
         var x: CGFloat = 0
         for (i, parent) in parents.enumerated() {
             parent.isHidden = i < parents.count - shown
             if !parent.isHidden {
-                parent.place(x, contentY, cellWidth - 1, height)
+                parent.place(x, 0, cellWidth - 1, height)
                 x += cellWidth
             }
         }
-        board.place(x, contentY, width - x, height)
+        board.place(x, 0, width - x, height)
         busy.place(width - 26, footerY + 9, 16, 16)
         stopButton.place(width - 59, footerY + 4, 25, 25)
         retry.place(width / 2 - 15, contentY + height / 2 + 16, 30, 30)
@@ -160,9 +161,6 @@ extension BrowserPane: NSTextFieldDelegate {
             let heading = NSRect(x: 0, y: headingY, width: w, height: 29)
             heading.paint(Palette.inactive.withAlphaComponent(0.042))
             NSRect(x: 0, y: heading.maxY - 1, width: w, height: 1).paint(Palette.line)
-        }
-        for col in parents where !col.isHidden {
-            NSRect(x: col.frame.maxX, y: contentY, width: 1, height: footerY - contentY).paint(Palette.line)
         }
         NSRect(x: 0, y: footerY, width: w, height: Palette.bottom).paint(.windowBackgroundColor)
         NSRect(x: 0, y: footerY, width: w, height: 1).paint(Palette.line)

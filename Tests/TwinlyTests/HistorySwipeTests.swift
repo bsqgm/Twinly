@@ -1,0 +1,268 @@
+import AppKit
+import XCTest
+@testable import Twinly
+
+/// 只向隔离窗口传递手势阶段和像素增量，不向系统注入事件，也不读取桌面。
+final class HistorySwipeTests: XCTestCase {
+    private let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+    private var first: URL { root.appendingPathComponent("设计项目", isDirectory: true) }
+    private var second: URL { first.appendingPathComponent("展览资料", isDirectory: true) }
+    private var third: URL { second.appendingPathComponent("海报", isDirectory: true) }
+
+    override func setUpWithError() throws {
+        try FileManager.default.createDirectory(at: third, withIntermediateDirectories: true)
+        for name in ["概念草图", "导览图", "现场照片", "展厅", "色板", "字形", "参考", "样张", "定稿"] {
+            try FileManager.default.createDirectory(at: third.appendingPathComponent(name), withIntermediateDirectories: false)
+        }
+    }
+
+    override func tearDownWithError() throws {
+        UserDefaults(suiteName: root.lastPathComponent)?.removePersistentDomain(forName: root.lastPathComponent)
+        try FileManager.default.removeItem(at: root)
+    }
+
+    @MainActor
+    private func browser() async throws -> TwinlyWindow {
+        _ = NSApplication.shared
+        let prefs = try XCTUnwrap(UserDefaults(suiteName: root.lastPathComponent))
+        let host = TwinlyWindow(leftURL: first, rightURL: third, preferences: prefs, isolated: true)
+        host.right.tab.back = [first, second]
+        host.start()
+        try await finish(host)
+        return host
+    }
+
+    @MainActor
+    private func finish(_ host: TwinlyWindow) async throws {
+        for _ in 0..<200 {
+            if !host.left.reading && !host.right.reading {
+                host.root.layoutSubtreeIfNeeded()
+                return
+            }
+            try await Task.sleep(nanoseconds: 10_000_000)
+        }
+        throw FileIssue("等待目录载入超时")
+    }
+
+    @MainActor
+    private func center(_ view: NSView) -> NSPoint {
+        view.convert(NSPoint(x: view.bounds.midX, y: view.bounds.midY), to: nil)
+    }
+
+    @MainActor
+    @discardableResult
+    private func send(_ host: TwinlyWindow, _ phase: NSEvent.Phase, _ x: CGFloat = 0, _ y: CGFloat = 0,
+                      over view: NSView? = nil, momentum: NSEvent.Phase = []) -> Bool {
+        host.historySwipe.track(in: host, at: center(view ?? host.right.fileArea), phase: phase,
+                                momentum: momentum, dx: x, dy: y)
+    }
+
+    @MainActor
+    func testReleaseNavigatesOnlyThePointedPaneOnce() async throws {
+        let host = try await browser()
+        defer { host.window?.close() }
+        let pane = host.right
+        let generation = host.left.listingVersion
+        XCTAssertTrue(send(host, .began, 2, 1))
+        XCTAssertEqual(pane.fileArea.rows.frame.minX, 0)
+        XCTAssertTrue(send(host, .changed, 71, 1))
+        XCTAssertTrue(host.active === host.left)
+        XCTAssertEqual(pane.tab.location, third)
+        XCTAssertFalse(pane.reading)
+        XCTAssertTrue(send(host, .changed, -3))
+        XCTAssertTrue(send(host, .ended))
+        try await finish(host)
+        XCTAssertTrue(host.active === pane)
+        XCTAssertEqual(pane.tab.location, second)
+        XCTAssertEqual(pane.tab.back, [first])
+        XCTAssertEqual(pane.tab.forward, [third])
+        XCTAssertTrue(send(host, [], 150, momentum: .began))
+        XCTAssertTrue(send(host, [], 100, momentum: .changed))
+        XCTAssertTrue(send(host, [], momentum: .ended))
+        XCTAssertFalse(send(host, .ended, 110))
+        XCTAssertFalse(pane.reading)
+        XCTAssertTrue(send(host, .began, -96, 4))
+        XCTAssertTrue(send(host, .ended))
+        try await finish(host)
+        XCTAssertEqual(pane.tab.location, third)
+        XCTAssertTrue(pane.tab.forward.isEmpty)
+        XCTAssertEqual(host.left.listingVersion, generation)
+        XCTAssertEqual(host.left.fileArea.rows.frame.minX, 0)
+    }
+
+    @MainActor
+    func testShortReversedVerticalAndInterruptedSwipesNeverNavigate() async throws {
+        let host = try await browser()
+        defer { host.window?.close() }
+        let pane = host.right
+        let version = pane.listingVersion
+        XCTAssertFalse(send(host, [], 120))
+        XCTAssertFalse(send(host, .began, 3, 15))
+        XCTAssertFalse(send(host, .changed, 180))
+        XCTAssertFalse(send(host, .ended))
+        XCTAssertFalse(send(host, [], 100, momentum: .changed))
+        XCTAssertFalse(send(host, .began, 90, 52))
+        XCTAssertTrue(send(host, .began, 8))
+        XCTAssertFalse(send(host, .changed, 0, 36))
+        XCTAssertFalse(send(host, .changed, 0, 50))
+        XCTAssertFalse(send(host, .ended))
+        XCTAssertFalse(send(host, [], 0, 80, momentum: .changed))
+        for outside in [host.root.sidebar, pane.address, pane.tabs, host.root.bar] as [NSView] {
+            XCTAssertFalse(send(host, .began, 110, over: outside))
+            XCTAssertFalse(send(host, .changed, 100))
+            XCTAssertFalse(send(host, .ended))
+        }
+        for phase in [NSEvent.Phase.ended, .cancelled] {
+            XCTAssertTrue(send(host, .began, phase == .ended ? 65 : 120))
+            XCTAssertTrue(send(host, phase))
+            XCTAssertEqual(pane.fileArea.rows.frame.minX, 0)
+        }
+        XCTAssertTrue(send(host, .began, 130))
+        XCTAssertTrue(send(host, .changed, -6))
+        XCTAssertTrue(send(host, .changed, -5))
+        XCTAssertFalse(send(host, .ended, 120))
+        XCTAssertTrue(send(host, .began, 90))
+        XCTAssertTrue(send(host, .ended, over: host.left.fileArea))
+        XCTAssertTrue(send(host, .began, -140))
+        XCTAssertLessThanOrEqual(abs(pane.fileArea.rows.frame.minX), 16)
+        XCTAssertTrue(send(host, .ended))
+        XCTAssertTrue(send(host, .began, 90))
+        host.windowDidResignKey(Notification(name: NSWindow.didResignKeyNotification))
+        XCTAssertFalse(send(host, .ended))
+        XCTAssertTrue(host.active === host.left)
+        XCTAssertEqual(pane.listingVersion, version)
+        XCTAssertEqual(pane.tab.location, third)
+        XCTAssertEqual(pane.fileArea.rows.frame.minX, 0)
+        XCTAssertTrue(send(host, .began, 120))
+        pane.reload()
+        XCTAssertFalse(send(host, .ended))
+        try await finish(host)
+        XCTAssertEqual(pane.tab.location, third)
+        XCTAssertEqual(pane.fileArea.rows.frame.minX, 0)
+    }
+
+    @MainActor
+    func testEditorsAndChangedTabsKeepTheirContext() async throws {
+        let host = try await browser()
+        defer { host.window?.close() }
+        let pane = host.right
+        host.root.bar.search.selectText(nil)
+        XCTAssertTrue(host.window?.firstResponder is NSTextView)
+        XCTAssertFalse(send(host, .began, 140))
+        host.activate(pane)
+        pane.address.edit()
+        XCTAssertFalse(send(host, .began, 140))
+        pane.address.stopEditing()
+        let item = try XCTUnwrap(pane.board.items.first)
+        pane.board.select(0)
+        host.inlineName.begin(item.url, on: pane.board)
+        XCTAssertTrue(host.inlineName.board === pane.board)
+        XCTAssertFalse(send(host, .began, 140))
+        XCTAssertTrue(host.inlineName.board === pane.board)
+        host.inlineName.cancel()
+        XCTAssertTrue(send(host, .began, 100))
+        pane.addTab(first)
+        XCTAssertFalse(send(host, .ended))
+        try await finish(host)
+        XCTAssertEqual(pane.tab.location, first)
+        XCTAssertEqual(pane.fileArea.rows.frame.minX, 0)
+        pane.selectTab(0)
+        try await finish(host)
+        XCTAssertEqual(pane.tab.location, third)
+        XCTAssertEqual(pane.tab.backTarget, second)
+    }
+
+    @MainActor
+    func testColumnsCollectionsAndFailedDestination() async throws {
+        let host = try await browser()
+        defer { host.window?.close() }
+        let pane = host.right
+        pane.changeMode(.columns)
+        let parent = try XCTUnwrap(pane.parents.last)
+        XCTAssertTrue(send(host, .began, 82, over: parent))
+        XCTAssertTrue(send(host, .ended, over: parent))
+        try await finish(host)
+        XCTAssertEqual(pane.tab.location, second)
+        pane.showCollection(.recent)
+        try await finish(host)
+        XCTAssertEqual(pane.tab.backTarget, second)
+        XCTAssertTrue(send(host, .began, 86))
+        XCTAssertTrue(send(host, .ended))
+        try await finish(host)
+        XCTAssertNil(pane.tab.scope)
+        XCTAssertEqual(pane.tab.location, second)
+        XCTAssertEqual(pane.tab.backTarget, first)
+        let missing = root.appendingPathComponent("不存在的目录", isDirectory: true)
+        pane.tab.back = [missing]
+        XCTAssertTrue(send(host, .began, 100))
+        XCTAssertTrue(send(host, .ended))
+        try await finish(host)
+        XCTAssertEqual(pane.tab.location, second)
+        XCTAssertEqual(pane.tab.backTarget, missing)
+        XCTAssertEqual(pane.fileArea.rows.frame.minX, 0)
+    }
+
+    @MainActor
+    func testFollowReboundArrivalAndReducedMotion() async throws {
+        let host = try await browser()
+        let window = try XCTUnwrap(host.window)
+        defer { window.close() }
+        window.setContentSize(NSSize(width: 1050, height: 580))
+        let pane = host.right
+        let area = pane.fileArea
+        let layer = try XCTUnwrap(area.rows.layer)
+        let longTitle = first.appendingPathComponent("冬季视觉设计项目与国内巡回展览设计资料汇总")
+        for mode in ViewMode.allCases {
+            pane.changeMode(mode)
+            host.root.layoutSubtreeIfNeeded()
+            let header = pane.address.frame
+            let other = host.left.fileArea.frame
+            let offset = pane.board.scroll.contentView.bounds.origin
+            for back in [true, false] {
+                window.appearance = NSAppearance(named: back ? .aqua : .darkAqua)
+                area.begin(back: back, target: back ? second : longTitle, reduceMotion: false)
+                area.follow(distance: 30, ready: false)
+                let initial = area.rows.frame.minX
+                if mode == .list { try draw(host.root, name: back ? "Swipe-start-light" : "Swipe-start-dark") }
+                XCTAssertGreaterThan(back ? initial : -initial, 0)
+                area.follow(distance: 104, ready: true)
+                try draw(host.root, name: "Swipe-\(mode.rawValue)-\(back ? "light" : "dark")")
+                XCTAssertGreaterThan(abs(area.rows.frame.minX), abs(initial))
+                XCTAssertLessThanOrEqual(abs(area.rows.frame.minX), 112)
+                XCTAssertEqual(pane.address.frame, header)
+                XCTAssertEqual(host.left.fileArea.frame, other)
+                XCTAssertEqual(pane.board.scroll.contentView.bounds.origin, offset)
+                area.retract()
+                XCTAssertEqual(area.rows.frame.minX, 0)
+                let move = try XCTUnwrap(layer.animation(forKey: "history.move") as? CABasicAnimation)
+                XCTAssertGreaterThan(move.duration, 0)
+                area.expectArrival(version: 7, back: back)
+                area.arrive(version: 7)
+                let entry = try XCTUnwrap(layer.animation(forKey: "history.move") as? CABasicAnimation)
+                XCTAssertEqual(entry.fromValue as? CGFloat, back ? -32 : 32)
+                XCTAssertNotNil(layer.animation(forKey: "history.fade"))
+            }
+        }
+        area.begin(back: true, target: second, reduceMotion: true)
+        area.follow(distance: 150, ready: true)
+        try draw(host.root, name: "Swipe-reduced")
+        XCTAssertEqual(area.rows.frame.minX, 0)
+        area.retract()
+        area.expectArrival(version: 9, back: true)
+        area.arrive(version: 9)
+        XCTAssertNil(layer.animation(forKey: "history.move"))
+        XCTAssertNil(layer.animation(forKey: "history.fade"))
+    }
+
+    @MainActor
+    private func draw(_ view: NSView, name: String) throws {
+        view.layoutSubtreeIfNeeded()
+        let bitmap = try XCTUnwrap(view.bitmapImageRepForCachingDisplay(in: view.bounds))
+        view.cacheDisplay(in: view.bounds, to: bitmap)
+        guard let path = ProcessInfo.processInfo.environment["TWINLY_PREVIEWS"] else { return }
+        let folder = URL(fileURLWithPath: path, isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let image = try XCTUnwrap(bitmap.representation(using: .png, properties: [:]))
+        try image.write(to: folder.appendingPathComponent(name + ".png"))
+    }
+}

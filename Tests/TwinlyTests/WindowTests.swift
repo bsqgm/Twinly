@@ -223,7 +223,7 @@ final class WindowTests: XCTestCase {
         XCTAssertFalse(header.up.selected)
         XCTAssertLessThanOrEqual(header.up.frame.maxX, header.down.frame.minX)
         XCTAssertEqual(pane.board.items.count, 2)
-        XCTAssertFalse(pane.seek.frame.intersects(pane.board.frame))
+        XCTAssertFalse(pane.seek.frame.intersects(pane.convert(pane.board.bounds, from: pane.board)))
         XCTAssertFalse(pane.seek.frame.intersects(header.frame))
         try draw(host.root, name: "Twinly-QuickFilter")
         window.appearance = NSAppearance(named: .darkAqua)

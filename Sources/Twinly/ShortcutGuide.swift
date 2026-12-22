@@ -43,8 +43,8 @@ struct Shortcut {
 
     static let all: [Shortcut] = [
         .init(.navigation, "返回上级目录", "⌘ ↑", action: .up, note: "也可以双击文件区空白处", common: true),
-        .init(.navigation, "后退", "⌘ [", action: .back, note: "也可按鼠标后退侧键"),
-        .init(.navigation, "前进", "⌘ ]", action: .forward, note: "也可按鼠标前进侧键"),
+        .init(.navigation, "后退", "⌘ [", action: .back, note: "触控板双指右滑，或按鼠标后退侧键"),
+        .init(.navigation, "前进", "⌘ ]", action: .forward, note: "触控板双指左滑，或按鼠标前进侧键"),
         .init(.navigation, "打开选中项目", "回车", action: .open),
         .init(.navigation, "编辑路径", "⌘ L", action: .path, note: "输入文件路径可定位并选中文件"),
         .init(.navigation, "复制并选中当前路径", gesture: "点按地址栏的当前目录名"),
