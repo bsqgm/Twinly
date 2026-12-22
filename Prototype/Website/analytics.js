@@ -1,4 +1,4 @@
-// 官网统计与双栏演示分离。只有发布域名上的语言首页使用此脚本，原型和应用不引用它。
+// 只统计正式官网的语言首页和两篇指南。原型、预览和应用不引用此脚本。
 (() => {
   "use strict";
 
@@ -7,16 +7,27 @@
   const pv = "zXT3tkdA";
   const languages = new Set(["zh-Hans", "en", "es", "ar", "hi", "ru", "fr", "pt"]);
   const lang = document.documentElement.lang;
-  const path = lang === "zh-Hans" ? "/" : "/" + lang + "/";
-  if (!languages.has(lang) || location.origin !== site || location.pathname !== path) return;
+  const home = lang === "zh-Hans" ? "/" : "/" + lang + "/";
+  const path = location.pathname;
+  const routes = [home, home + "guides/windows-to-mac/", home + "guides/dual-pane/"];
+  if (!languages.has(lang) || location.origin !== site || !routes.includes(path)) return;
 
-  // 不对携带任意查询内容或未知片段的分享链接启用第三方脚本。
-  // 有效的推广参数仅限短标记，不能包含邮箱、路径或自由文本。
+  // PVUV 会自行读取当前网址。仅 utm_source 允许下列带点的固定来源，
+  // 其他推广参数仍限短标记。重复的键也拒绝，避免不同平台读取到不同的值。
+  const sources = new Set([
+    "chatgpt.com", "chat.openai.com", "openai.com", "claude.ai", "perplexity.ai",
+    "www.perplexity.ai", "gemini.google.com", "copilot.microsoft.com", "grok.com"
+  ]);
   const campaign = new Set(["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"]);
-  const knownQuery = [...new URLSearchParams(location.search)].every(([key, value]) =>
-    campaign.has(key) && /^[a-z0-9_-]{1,64}$/i.test(value)
+  const landing = new URL(location.href);
+  const params = landing.searchParams;
+  const source = params.get("utm_source")?.toLowerCase();
+  const knownQuery = [...params].every(([key, value]) =>
+    campaign.has(key) && params.getAll(key).length === 1 &&
+    (/^[a-z0-9_-]{1,64}$/i.test(value) || (key === "utm_source" && sources.has(source)))
   );
-  const knownFragment = !location.hash || document.getElementById(location.hash.slice(1)) !== null;
+  const knownFragment = () => !location.hash || document.getElementById(location.hash.slice(1)) !== null;
+  const allowed = !landing.username && !landing.password && knownQuery && knownFragment();
   const storageKey = "twinly.web.analytics.v1";
   const panel = document.querySelector("#consent");
   const preferences = document.querySelector("#preferences");
@@ -41,26 +52,39 @@
   }
 
   function start() {
-    if (active || !knownQuery || !knownFragment) return;
+    // 首次选择统计偏好前可能已经跳转了页面片段，加载服务时重新核对。
+    if (active || !allowed || location.pathname !== path || location.search !== landing.search || !knownFragment()) return;
     active = true;
-    // 两套队列均在同意后才创建。GA4 由 config 发送一次浏览，不为页内锚点再计 PV。
+    // 两套队列均在同意后才创建。页面只加载一个 Google 标签，配置要先于初始化，
+    // 否则首个自动 page_view 可能使用原始网址，也收不到下方的来源信息。
     window.dataLayer = window.dataLayer || [];
     window.gtag = function () { window.dataLayer.push(arguments); };
     window.gtag("consent", "default", {
       analytics_storage: "granted", ad_storage: "denied",
       ad_user_data: "denied", ad_personalization: "denied"
     });
-    window.gtag("js", new Date());
     let referrer = "";
     try {
-      referrer = new URL(document.referrer).origin;
+      const url = new URL(document.referrer);
+      if (url.protocol === "https:" || url.protocol === "http:") referrer = url.origin;
     } catch {
       // 直接访问没有来源地址。不可解析的来源也留空。
     }
-    window.gtag("config", ga, {
+    const fields = {
       allow_google_signals: false, allow_ad_personalization_signals: false,
       page_location: site + path, page_referrer: referrer, content_language: lang
-    });
+    };
+    // 应用内跳转可能没有 Referer。只传固定来源和已知媒介，保持页面地址干净，
+    // 不伪造来源页，也不把任意推广文案、搜索词或片段复制到 GA4。
+    if (sources.has(source)) {
+      const medium = params.get("utm_medium")?.toLowerCase() || "referral";
+      fields.campaign_source = source;
+      if (["referral", "organic", "social", "email", "cpc", "paid", "paid_search"].includes(medium)) {
+        fields.campaign_medium = medium;
+      }
+    }
+    window.gtag("set", fields);
+    window.gtag("js", new Date());
     script("https://www.googletagmanager.com/gtag/js?id=" + ga);
 
     // PVUV 自行上报页面浏览。禁用单页路由、下载和退出意图探测，始终使用无 Cookie 模式。
@@ -96,10 +120,13 @@
   // 用固定事件和有限枚举描述操作。既不序列化 DOM，也不传递输入、文件名、按键内容或整段链接。
   const actions = new Set([
     "theme_switch", "preview_open", "demo_copy", "demo_move", "demo_conflict",
-    "demo_reset", "demo_launch", "source_click", "guide_click", "install_click",
+    "demo_reset", "demo_launch", "source_click", "guide_click", "article_click", "install_click",
     "permissions_view", "install_view", "build_open", "faq_open", "language_switch"
   ]);
-  const topics = new Set(["privacy", "demo", "conflict", "trash", "templates", "finder", "language", "stats"]);
+  const topics = new Set([
+    "windows", "panes", "install", "privacy", "demo", "conflict", "trash", "templates",
+    "finder", "language", "stats"
+  ]);
   function event(name, target = "") {
     if (!active || !actions.has(name)) return;
     const fields = { content_language: lang };
@@ -136,7 +163,9 @@
     panel.querySelector("button").focus();
   });
   panel.querySelector("a").addEventListener("click", () => {
-    document.querySelector("#faq-stats").open = true;
+    // 指南页的链接会跳到相应语言的首页，当前页面没有问答区。
+    const stats = document.querySelector("#faq-stats");
+    if (stats) stats.open = true;
   });
   for (const button of panel.querySelectorAll("button")) {
     button.addEventListener("click", () => {
