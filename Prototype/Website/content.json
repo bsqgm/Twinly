@@ -1,6 +1,146 @@
 {
   "languages": ["zh-Hans", "en", "es", "ar", "hi", "ru", "fr", "pt"],
   "messages": {
+    "paneTitle": [
+      "Mac 上的双栏文件复制与移动指南 · Twinly",
+      "Copy and move files between two folders on Mac with Twinly",
+      "Copiar y mover archivos entre dos carpetas en Mac con Twinly",
+      "نسخ الملفات ونقلها بين مجلدين على Mac باستخدام Twinly",
+      "Mac पर Twinly से दो फ़ोल्डर के बीच फ़ाइलें कॉपी करें या ले जाएँ",
+      "Копирование и перемещение файлов на Mac в двух панелях Twinly",
+      "Copier et déplacer des fichiers sur Mac avec Twinly",
+      "Como copiar e mover arquivos entre duas pastas no Mac com o Twinly"
+    ],
+    "paneDescription": [
+      "在 Mac 上用 Twinly 并排打开两个文件夹，右栏预览照片，左栏放项目素材。了解何时按 F5 复制、何时按 F6 移动，以及遇到同名文件时如何保留两份。",
+      "Open two folders side by side in Twinly on Mac. Preview photos, use F5 to copy or F6 to move, and see what happens when file names match.",
+      "Abre dos carpetas lado a lado en Twinly para Mac. Previsualiza fotos, copia con F5 o mueve con F6 y descubre qué pasa si dos archivos se llaman igual.",
+      "افتح مجلدين جنبًا إلى جنب في Twinly على Mac. عاين الصور وانسخها بمفتاح F5 أو انقلها بمفتاح F6، وتعرّف على ما يحدث إذا تطابقت أسماء الملفات.",
+      "Mac पर Twinly में दो फ़ोल्डर साथ खोलें। फ़ोटो का प्रीव्यू देखें, F5 से कॉपी करें या F6 से ले जाएँ। जानें कि एक ही नाम की दो फ़ाइलें होने पर क्या होता है।",
+      "Откройте две папки рядом в Twinly на Mac. Просмотрите фотографии, скопируйте их по F5 или переместите по F6. Узнайте, что делать, если имена совпадают.",
+      "Dans Twinly sur Mac, ouvrez deux dossiers côte à côte, copiez avec F5 ou déplacez avec F6. Découvrez comment gérer les noms de fichiers identiques.",
+      "Abra duas pastas lado a lado no Twinly para Mac. Confira as fotos, copie com F5 ou mova com F6 e veja o que acontece quando os arquivos têm o mesmo nome."
+    ],
+    "paneHeading": [
+      "如何在 Mac 上把文件复制或移到另一栏？",
+      "How do I copy or move files to the other pane on Mac?",
+      "¿Cómo copio o muevo archivos al otro panel en Mac?",
+      "كيف أنسخ الملفات أو أنقلها إلى اللوحة الأخرى على Mac؟",
+      "Mac पर दूसरे पैनल में फ़ाइलें कैसे कॉपी करें या ले जाएँ?",
+      "Как скопировать или переместить файлы в другую панель на Mac?",
+      "Comment copier ou déplacer des fichiers vers l’autre volet sur Mac ?",
+      "Como copiar ou mover arquivos para o outro painel no Mac?"
+    ],
+    "paneLabel": [
+      "双栏复制与移动",
+      "Copy and move between panes",
+      "Copiar y mover entre paneles",
+      "النسخ والنقل بين اللوحتين",
+      "दो पैनल के बीच फ़ाइलें कॉपी करें या ले जाएँ",
+      "Копирование и перемещение между панелями",
+      "Copier et déplacer entre deux volets",
+      "Copiar e mover entre painéis"
+    ],
+    "paneIntro": [
+      "在 Twinly 的双栏视图中，分别打开源文件夹和目标文件夹。选中文件，按 F5 复制到另一栏并保留原件，或按 F6 将文件移到另一栏。",
+      "In Twinly’s dual-pane view, open the source folder in one pane and the destination in the other. Select a file and press F5 to copy it across and keep the original, or F6 to move it.",
+      "En la vista de dos paneles de Twinly, abre la carpeta de origen en un panel y la de destino en el otro. Selecciona el archivo y pulsa F5 para copiarlo y conservar el original o F6 para moverlo.",
+      "في عرض اللوحتين في Twinly، افتح المجلد المصدر في إحدى اللوحتين ومجلد الوجهة في الأخرى. حدّد الملف واضغط على F5 لنسخه مع إبقاء الأصل في مكانه، أو على F6 لنقله.",
+      "Twinly के दो पैनल में से एक में वह फ़ोल्डर खोलें जहाँ फ़ाइल है और दूसरे में वह जहाँ आप उसे रखना चाहते हैं। फ़ाइल चुनें। मूल फ़ाइल वहीं रखकर उसकी कॉपी बनाने के लिए F5 दबाएँ या उसे दूसरे पैनल में ले जाने के लिए F6 दबाएँ।",
+      "В двухпанельном режиме Twinly откройте исходную папку в одной панели, а папку назначения в другой. Выберите файл и нажмите F5, чтобы создать копию и оставить оригинал на месте, или F6, чтобы переместить файл.",
+      "Dans la vue à deux volets de Twinly, ouvrez le dossier source dans un volet et le dossier de destination dans l’autre. Sélectionnez un fichier et appuyez sur F5 pour le copier en gardant l’original ou sur F6 pour le déplacer.",
+      "Na visualização de dois painéis do Twinly, abra a pasta de origem em um painel e a de destino no outro. Selecione o arquivo e pressione F5 para copiá-lo e manter o original ou F6 para movê-lo."
+    ],
+    "paneStep1Title": [
+      "左栏打开项目，右栏打开照片",
+      "Open your project on the left and photos on the right",
+      "Abre el proyecto a la izquierda y las fotos a la derecha",
+      "افتح المشروع على اليسار والصور على اليمين",
+      "बाईं ओर प्रोजेक्ट और दाईं ओर फ़ोटो खोलें",
+      "Откройте проект слева, а фотографии справа",
+      "Ouvrez le projet à gauche et les photos à droite",
+      "Abra o projeto à esquerda e as fotos à direita"
+    ],
+    "paneStep1Body": [
+      "在 Mac 版 Twinly 中，如果只看到一栏，按 ⇧⌘D 切换到双栏。在左栏打开项目文件夹，按 Tab 切到右栏，再打开存放照片的文件夹。",
+      "If you see only one pane in the Twinly app on your Mac, press ⇧⌘D to show both. Open your project folder on the left, press Tab to switch to the right pane, then open the folder with your photos.",
+      "Si solo ves un panel en la app Twinly para Mac, pulsa ⇧⌘D para ver los dos. Abre la carpeta del proyecto a la izquierda, pulsa Tab para pasar al panel derecho y abre la carpeta de fotos.",
+      "إذا ظهرت لك لوحة واحدة في تطبيق Twinly على Mac، فاضغط على ⇧⌘D لإظهار اللوحتين. افتح مجلد المشروع في اللوحة اليسرى، ثم اضغط على Tab للانتقال إلى اللوحة اليمنى وافتح مجلد الصور.",
+      "Mac के Twinly ऐप में एक ही पैनल दिख रहा हो तो ⇧⌘D दबाएँ। बाएँ पैनल में प्रोजेक्ट का फ़ोल्डर खोलें। Tab दबाकर दाएँ पैनल में जाएँ और फ़ोटो वाला फ़ोल्डर खोलें।",
+      "Если в приложении Twinly на Mac видна только одна панель, нажмите ⇧⌘D, чтобы показать обе. Откройте папку проекта слева, клавишей Tab перейдите в правую панель и откройте папку с фотографиями.",
+      "Si l’app Twinly sur votre Mac n’affiche qu’un volet, appuyez sur ⇧⌘D pour voir les deux. Ouvrez le dossier du projet à gauche, passez à droite avec Tab et ouvrez le dossier des photos.",
+      "Se o app Twinly no Mac mostrar apenas um painel, pressione ⇧⌘D para exibir os dois. Abra a pasta do projeto à esquerda, pressione Tab para ir ao painel direito e abra a pasta de fotos."
+    ],
+    "paneStep2Title": [
+      "预览照片，核对目标路径",
+      "Preview the photo and check the destination",
+      "Revisa la foto y la carpeta de destino",
+      "عاين الصورة وتحقّق من مجلد الوجهة",
+      "फ़ोटो का प्रीव्यू देखें और फ़ोल्डर जाँचें",
+      "Просмотрите фото и проверьте папку назначения",
+      "Vérifiez la photo et le dossier de destination",
+      "Confira a foto e a pasta de destino"
+    ],
+    "paneStep2Body": [
+      "在右栏选中一张照片，按空格预览，用方向键换图。找到要用的照片后，按 Esc 关闭预览。看一眼左栏地址栏，确认路径指向这次的项目。",
+      "Select a photo on the right and press Space to preview it. Browse with the arrow keys. When you find the photo you want, press Esc to close the preview. Check the path on the left to confirm which project is open.",
+      "Selecciona una foto a la derecha y pulsa la barra espaciadora para obtener una vista previa. Recorre las fotos con las flechas y pulsa Esc para cerrar la vista previa. Comprueba que la ruta de la izquierda corresponde al proyecto correcto.",
+      "اختر صورة على اليمين واضغط على مفتاح المسافة لمعاينتها. تنقّل بين الصور بمفاتيح الأسهم. عندما تجد الصورة المطلوبة، اضغط على Esc لإغلاق المعاينة. تأكّد من أن المسار على اليسار يشير إلى مجلد المشروع المطلوب.",
+      "दाईं ओर एक फ़ोटो चुनें और प्रीव्यू के लिए स्पेस बार दबाएँ। तीर वाली कुंजियों से बाकी फ़ोटो देखें। सही फ़ोटो मिल जाए तो Esc दबाकर प्रीव्यू बंद करें। बाईं ओर पता बार में प्रोजेक्ट के फ़ोल्डर का पथ जाँच लें।",
+      "Выберите фотографию справа и нажмите пробел для просмотра. Листайте снимки стрелками. Найдя подходящий кадр, закройте просмотр клавишей Esc. Проверьте путь в адресной строке слева и убедитесь, что это нужный проект.",
+      "Sélectionnez une photo à droite et appuyez sur la barre d’espace pour afficher l’aperçu. Parcourez les photos avec les flèches. Une fois la photo choisie, fermez l’aperçu avec Échap (Esc). Vérifiez que le chemin à gauche correspond au bon projet.",
+      "Selecione uma foto à direita e pressione a barra de espaço para pré-visualizá-la. Use as setas para percorrer as fotos. Ao encontrar a que você quer, pressione Esc para fechar a prévia. Confira se o caminho à esquerda aponta para o projeto certo."
+    ],
+    "paneStep3Title": [
+      "决定原图放在哪里",
+      "Decide where to keep the original",
+      "Decide dónde guardar el original",
+      "اختر مكان حفظ الصورة الأصلية",
+      "तय करें कि मूल फ़ोटो कहाँ रखनी है",
+      "Решите, где оставить оригинал",
+      "Choisissez où conserver l’original",
+      "Decida onde guardar o original"
+    ],
+    "paneStep3Body": [
+      "还要在照片文件夹里保留原图，就按 F5。只想把照片移进项目，就按 F6。部分 Mac 键盘需要同时按住 Fn。完成后，在左栏确认照片已放进项目。",
+      "Press F5 if you still need the original in your photos folder. Press F6 if you want to move the photo into the project instead. On some Mac keyboards, hold Fn while pressing the function key. Check the left pane for the photo when the transfer finishes.",
+      "Pulsa F5 para conservar el original en la carpeta de fotos o F6 si prefieres trasladarlo al proyecto. En algunos teclados de Mac tendrás que mantener pulsada la tecla Fn al mismo tiempo. Al terminar, comprueba que la foto aparece a la izquierda.",
+      "اضغط على F5 إذا أردت إبقاء الأصل في مجلد الصور، أو على F6 إذا أردت نقله إلى المشروع. قد تحتاج إلى الضغط مطولًا على Fn في الوقت نفسه على بعض لوحات مفاتيح Mac. بعد انتهاء العملية، تأكّد من ظهور الصورة على اليسار.",
+      "मूल फ़ोटो उसके फ़ोल्डर में भी रखनी हो तो F5 दबाएँ। उसे प्रोजेक्ट में ले जाना हो तो F6 दबाएँ। कुछ Mac कीबोर्ड पर साथ में Fn भी दबाए रखना पड़ता है। काम पूरा होने पर देख लें कि फ़ोटो बाएँ पैनल में दिख रही है।",
+      "Чтобы оставить оригинал в папке с фотографиями, нажмите F5. Чтобы перенести его в проект, нажмите F6. На некоторых клавиатурах Mac при этом нужно удерживать Fn. Когда операция завершится, проверьте, появилась ли фотография слева.",
+      "Appuyez sur F5 pour conserver l’original dans le dossier des photos ou sur F6 pour le déplacer dans le projet. Sur certains claviers Mac, maintenez aussi la touche Fn enfoncée. Une fois l’opération terminée, vérifiez que la photo apparaît à gauche.",
+      "Pressione F5 para manter o original na pasta de fotos ou F6 para transferi-lo para o projeto. Em alguns teclados de Mac, é preciso manter Fn pressionada ao mesmo tempo. Ao terminar, confira se a foto aparece à esquerda."
+    ],
+    "paneConflictTitle": [
+      "目标文件夹有同名文件怎么办？",
+      "What if a file with that name is already there?",
+      "¿Y si ya hay un archivo con el mismo nombre?",
+      "ماذا لو وُجد ملف بالاسم نفسه في مجلد الوجهة؟",
+      "अगर फ़ोल्डर में उसी नाम की फ़ाइल पहले से हो तो क्या होगा?",
+      "Что делать, если в папке уже есть файл с таким именем?",
+      "Et si le dossier contient déjà un fichier du même nom ?",
+      "E se a pasta já tiver um arquivo com o mesmo nome?"
+    ],
+    "paneConflictBody": [
+      "如果左栏已有 Aurora.jpg，按 F5 会生成「Aurora 副本.jpg」，必要时再加编号。按 F6 则会跳过这张照片并提示重名，两边的文件都保留。一次处理多张时，其他照片可能已经传完。先看失败提示，解决冲突后只重试未完成的项目。",
+      "If Aurora.jpg is already on the left, F5 creates “Aurora copy.jpg” and adds a number if needed. F6 skips the photo, reports the conflict and leaves both files in place. Other photos in the batch may have transferred. Check the error message, resolve the conflict and retry only the files that failed.",
+      "Si ya hay un archivo Aurora.jpg a la izquierda, F5 crea «Aurora copia.jpg» y añade un número si es necesario. F6 omite esa foto, avisa del conflicto y conserva los dos archivos. Puede que las demás fotos ya se hayan transferido. Lee el aviso, resuelve el conflicto y vuelve a intentarlo solo con los archivos que fallaron.",
+      "إذا كان الملف Aurora.jpg موجودًا على اليسار، ينشئ F5 ملفًا باسم «Aurora نسخة.jpg» ويضيف رقمًا عند الحاجة. يتخطّى F6 الصورة وينبّهك إلى تعارض الأسماء ويُبقي الملفين في مكانيهما. قد تكون بقية الصور قد وصلت بالفعل. راجع التنبيه وحلّ التعارض، ثم أعد المحاولة للملفات التي تعذّر نقلها أو نسخها فقط.",
+      "अगर बाईं ओर Aurora.jpg पहले से है, तो F5 से “Aurora प्रतिलिपि.jpg” बनती है। ज़रूरत पड़ने पर नाम में एक संख्या भी जुड़ती है। F6 उस फ़ोटो को छोड़ देता है और नाम एक जैसा होने की सूचना देता है। दोनों फ़ाइलें अपनी जगह रहती हैं। बाकी फ़ोटो पहुँच चुकी हो सकती हैं। संदेश पढ़ें, समस्या हल करें और सिर्फ़ छूटी हुई फ़ाइलों के लिए फिर कोशिश करें।",
+      "Если слева уже есть Aurora.jpg, по F5 появится файл «Aurora копия.jpg», при необходимости с номером. По F6 Twinly пропустит этот снимок и сообщит о совпадении имён. Оба файла останутся на своих местах. Остальные снимки могли уже попасть в папку. Прочтите сообщение, устраните конфликт и повторите операцию только для файлов, с которыми возникла ошибка.",
+      "Si Aurora.jpg existe déjà à gauche, F5 crée « Aurora copie.jpg » et ajoute un numéro si nécessaire. Avec F6, Twinly ignore cette photo, signale le conflit et laisse les deux fichiers en place. Les autres photos ont peut-être déjà été transférées. Lisez le message, résolvez le conflit et réessayez uniquement pour les fichiers en échec.",
+      "Se Aurora.jpg já estiver à esquerda, F5 cria “Aurora cópia.jpg” e acrescenta um número se necessário. Com F6, o Twinly pula essa foto, avisa sobre o conflito e mantém os dois arquivos onde estão. As outras fotos podem já ter sido transferidas. Confira o aviso, resolva o conflito e tente de novo só com os arquivos que falharam."
+    ],
+    "paneTip": [
+      "可以先在首页的双栏演示中选中 Aurora.jpg，点两次「复制」，再点「移动」，观察副本名称和重名提示。网页只操作示例照片，不会读写 Mac 上的文件。",
+      "Try this in the two-pane demo on the home page. Select Aurora.jpg, click Copy twice, then click Move. Look for the new copy name and the conflict message. The demo uses sample photos and never reads or changes files on your Mac.",
+      "Prueba la demo de dos paneles de la página de inicio. Selecciona Aurora.jpg, haz clic dos veces en «Copiar» y luego en «Mover». Fíjate en el nombre de la copia y en el aviso de conflicto. La demo usa fotos de ejemplo y no lee ni modifica los archivos de tu Mac.",
+      "جرّب ذلك في اللوحتين على الصفحة الرئيسية. اختر Aurora.jpg، وانقر على «نسخ» مرتين ثم على «نقل». لاحظ اسم النسخة وتنبيه تعارض الأسماء. تستخدم التجربة صورًا نموذجية فقط ولا تقرأ ملفات Mac أو تعدّلها.",
+      "होम पेज पर दो पैनल वाले डेमो में Aurora.jpg चुनें। “कॉपी करें” पर दो बार और फिर “ले जाएँ” पर क्लिक करें। कॉपी का नाम और एक जैसा नाम होने का संदेश देखें। डेमो सिर्फ़ नमूना फ़ोटो इस्तेमाल करता है। यह आपके Mac की फ़ाइलें न पढ़ता है, न बदलता है।",
+      "В демо на главной странице выберите Aurora.jpg, дважды нажмите «Копировать», затем «Переместить». Обратите внимание на имя копии и сообщение о совпадении имён. Демо использует образцы фотографий и не читает и не меняет файлы на вашем Mac.",
+      "Dans la démo à deux volets de la page d’accueil, sélectionnez Aurora.jpg, cliquez deux fois sur « Copier », puis sur « Déplacer ». Observez le nom de la copie et le message de conflit. La démo utilise des exemples de photos et ne lit ni ne modifie les fichiers de votre Mac.",
+      "Na demonstração de dois painéis da página inicial, selecione Aurora.jpg, clique duas vezes em “Copiar” e depois em “Mover”. Observe o nome da cópia e o aviso de conflito. A demonstração usa fotos de exemplo e não lê nem altera os arquivos do seu Mac."
+    ],
     "title": [
       "Twinly · Mac 双栏文件管理器，沿用 Windows 快捷键",
       "Twinly – Dual-pane file manager for Mac with Windows shortcuts",
