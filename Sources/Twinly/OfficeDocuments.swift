@@ -113,6 +113,8 @@ enum OfficeDocuments {
     }
 
     private static func theme() -> String {
+        // 主题和三个方案共用固定的文档元数据，不随应用界面语言切换。
+        let themeName = "简洁"
         let colors = [
             ("dk1", "000000"), ("lt1", "FFFFFF"), ("dk2", "202838"), ("lt2", "E8ECF2"),
             ("accent1", "2866C5"), ("accent2", "E37731"), ("accent3", "268272"), ("accent4", "844BBB"),
@@ -125,10 +127,10 @@ enum OfficeDocuments {
         let lines = [6350, 12700, 19050].map { "<a:ln w=\"\($0)\">\(fill)</a:ln>" }.joined()
         let effects = String(repeating: "<a:effectStyle><a:effectLst/></a:effectStyle>", count: 3)
         return """
-        <a:theme xmlns:a="\(drawing)" name=L("简洁")><a:themeElements>
-            <a:clrScheme name=L("简洁")>\(colors)</a:clrScheme>
-            <a:fontScheme name=L("简洁")><a:majorFont>\(fonts)</a:majorFont><a:minorFont>\(fonts)</a:minorFont></a:fontScheme>
-            <a:fmtScheme name=L("简洁")>
+        <a:theme xmlns:a="\(drawing)" name="\(themeName)"><a:themeElements>
+            <a:clrScheme name="\(themeName)">\(colors)</a:clrScheme>
+            <a:fontScheme name="\(themeName)"><a:majorFont>\(fonts)</a:majorFont><a:minorFont>\(fonts)</a:minorFont></a:fontScheme>
+            <a:fmtScheme name="\(themeName)">
                 <a:fillStyleLst>\(fills)</a:fillStyleLst><a:lnStyleLst>\(lines)</a:lnStyleLst>
                 <a:effectStyleLst>\(effects)</a:effectStyleLst><a:bgFillStyleLst>\(fills)</a:bgFillStyleLst>
             </a:fmtScheme>

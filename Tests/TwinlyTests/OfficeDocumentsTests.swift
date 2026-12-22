@@ -58,7 +58,13 @@ final class OfficeDocumentsTests: XCTestCase {
         XCTAssertEqual(slides["ppt/slides/slide1.xml"]?.localName, "sld")
         XCTAssertEqual(slides["ppt/slideLayouts/slideLayout1.xml"]?.attribute(forName: "type")?.stringValue, "blank")
         XCTAssertEqual(slides["ppt/slideMasters/slideMaster1.xml"]?.localName, "sldMaster")
-        XCTAssertEqual(slides["ppt/theme/theme1.xml"]?.localName, "theme")
+        let theme = try XCTUnwrap(slides["ppt/theme/theme1.xml"])
+        XCTAssertEqual(theme.localName, "theme")
+        XCTAssertEqual(theme.attribute(forName: "name")?.stringValue, "简洁")
+        for scheme in ["clrScheme", "fontScheme", "fmtScheme"] {
+            let names = try theme.nodes(forXPath: "./a:themeElements/a:\(scheme)/@name")
+            XCTAssertEqual(names.compactMap(\.stringValue), ["简洁"], scheme)
+        }
         XCTAssertThrowsError(try OfficeDocuments.blank("doc"))
     }
 }
