@@ -1120,6 +1120,146 @@
       "Страница не найдена.",
       "Page introuvable.",
       "Página não encontrada."
+    ],
+    "switchTitle": [
+      "从 Windows 换到 Mac 的文件管理快捷键 · Finder 与 Twinly",
+      "Switching from Windows to Mac – Finder and Twinly shortcuts",
+      "Atajos de archivos al pasar de Windows a Mac – Finder y Twinly",
+      "اختصارات الملفات عند الانتقال من Windows إلى Mac في Finder وTwinly",
+      "Windows से Mac पर आने वालों के लिए Finder और Twinly के फ़ाइल शॉर्टकट",
+      "С Windows на Mac — сочетания клавиш для файлов в Finder и Twinly",
+      "Passer de Windows à Mac – Raccourcis du Finder et de Twinly",
+      "Do Windows para o Mac – Atalhos de arquivos no Finder e no Twinly"
+    ],
+    "switchDescription": [
+      "在 Mac 上，Finder 用 ⌘O 打开文件、回车改名，Twinly 用回车打开、F2 改名。对照两款应用的快捷键，看看改名时怎样保留扩展名，以及怎样把文件从下载目录移到项目文件夹。",
+      "Finder opens files with ⌘O and renames them with Return. Twinly uses Enter and F2. Compare Mac shortcuts for renaming files and moving them between folders.",
+      "En Mac, Finder abre archivos con ⌘O y los renombra con Intro. Twinly usa Intro y F2. Compara los atajos de ambas apps para renombrar y mover archivos.",
+      "في Finder، اضغط على Command-O لفتح الملف أو Return لتغيير اسمه. يستخدم Twinly مفتاحي Enter وF2. قارن اختصارات التطبيقين لنقل الملفات وتغيير أسمائها.",
+      "Mac पर Finder में ⌘O से फ़ाइल खोलें और Return से नाम बदलें। Twinly में यही काम Enter और F2 से होते हैं। जानें कि एक्सटेंशन कैसे बचाएँ और फ़ाइल दूसरे फ़ोल्डर में कैसे ले जाएँ।",
+      "В Finder нажмите ⌘O, чтобы открыть файл, и Return, чтобы переименовать. В Twinly для этого служат Enter и F2. Узнайте, как сохранить расширение и переместить файл.",
+      "Sur Mac, le Finder utilise ⌘O pour ouvrir un fichier et Retour pour le renommer. Twinly utilise Entrée et F2. Comparez les raccourcis pour gérer vos fichiers.",
+      "No Mac, o Finder abre arquivos com ⌘O e renomeia com Return. O Twinly usa Enter e F2. Compare os atalhos para renomear e mover arquivos entre pastas."
+    ],
+    "switchHeading": [
+      "Mac 上能用回车打开文件、F2 改名吗？",
+      "Can I use Enter to open files and F2 to rename them on Mac?",
+      "¿Puedo abrir archivos con Intro y renombrarlos con F2 en Mac?",
+      "هل يمكنني فتح الملفات بمفتاح Enter وتغيير أسمائها بمفتاح F2 على Mac؟",
+      "क्या Mac पर Enter से फ़ाइल खोल सकते हैं और F2 से नाम बदल सकते हैं?",
+      "Как на Mac открывать файлы клавишей Enter и менять имена с помощью F2?",
+      "Sur Mac, peut-on ouvrir un fichier avec Entrée et le renommer avec F2 ?",
+      "No Mac, dá para abrir arquivos com Enter e renomear com F2?"
+    ],
+    "switchLabel": [
+      "从 Windows 换到 Mac",
+      "Switching from Windows to Mac",
+      "De Windows a Mac",
+      "الانتقال من Windows إلى Mac",
+      "Windows से Mac पर आना",
+      "Переход с Windows на Mac",
+      "Passer de Windows à Mac",
+      "Do Windows para o Mac"
+    ],
+    "switchIntro": [
+      "可以。在 Twinly 中选中一个文件，默认按回车打开，按 F2 改名。这组快捷键只在 Twinly 内生效，Finder 的操作保持原样。",
+      "Yes. Select a file in Twinly and press Enter to open it or F2 to rename it. These defaults apply only in Twinly. Your Finder shortcuts stay the same.",
+      "Sí. En Twinly, selecciona un archivo y pulsa Intro para abrirlo o F2 para cambiarle el nombre. Estos atajos predeterminados solo se aplican en Twinly. Los de Finder siguen igual.",
+      "نعم. حدّد ملفًا في Twinly واضغط على Enter لفتحه أو F2 لتغيير اسمه. تسري هذه الاختصارات الافتراضية داخل Twinly فقط، وتبقى اختصارات Finder كما هي.",
+      "हाँ। Twinly में फ़ाइल चुनें और खोलने के लिए Enter दबाएँ या नाम बदलने के लिए F2 दबाएँ। ये डिफ़ॉल्ट शॉर्टकट सिर्फ़ Twinly में काम करते हैं। Finder के शॉर्टकट वही रहते हैं।",
+      "В Twinly выберите файл и нажмите Enter, чтобы открыть его, или F2, чтобы переименовать. Эти настройки по умолчанию действуют только в Twinly. Клавиши в Finder работают как прежде.",
+      "Oui. Dans Twinly, sélectionnez un fichier et appuyez sur Entrée pour l’ouvrir ou sur F2 pour le renommer. Ces raccourcis par défaut sont propres à Twinly. Ceux du Finder restent inchangés.",
+      "Sim. No Twinly, selecione um arquivo e pressione Enter para abrir ou F2 para renomear. Esses atalhos padrão valem apenas no Twinly. Os atalhos do Finder continuam iguais."
+    ],
+    "switchCompare": [
+      "Finder 和 Twinly 的默认快捷键",
+      "Default shortcuts in Finder and Twinly",
+      "Atajos predeterminados de Finder y Twinly",
+      "الاختصارات الافتراضية في Finder وTwinly",
+      "Finder और Twinly के डिफ़ॉल्ट शॉर्टकट",
+      "Сочетания клавиш по умолчанию в Finder и Twinly",
+      "Raccourcis par défaut du Finder et de Twinly",
+      "Atalhos padrão do Finder e do Twinly"
+    ],
+    "switchRenameTitle": [
+      "文件名里有几个点，怎么保留扩展名？",
+      "How do I keep the extension when a name has several dots?",
+      "¿Cómo conservo la extensión si el nombre tiene varios puntos?",
+      "كيف أحافظ على الامتداد إذا كان اسم الملف يحتوي على عدة نقاط؟",
+      "फ़ाइल के नाम में कई डॉट हों तो एक्सटेंशन कैसे बचाएँ?",
+      "Как сохранить расширение, если в имени несколько точек?",
+      "Comment garder l’extension si le nom contient plusieurs points ?",
+      "Como manter a extensão se o nome tem vários pontos?"
+    ],
+    "switchRenameBody": [
+      "在 Twinly 中选中「方案.初稿.pdf」，按 F2。此时只选中了「方案.初稿」，直接输入「方案.定稿」即可保留末尾的 .pdf。按回车确认，或按 Esc 取消。",
+      "Select Plan.draft.pdf in Twinly and press F2. Only Plan.draft is highlighted. Type Plan.final to keep the .pdf extension. Press Enter to confirm or Esc to cancel.",
+      "Selecciona Plan.borrador.pdf en Twinly y pulsa F2. Solo se resalta Plan.borrador. Escribe Plan.final para conservar la extensión .pdf. Pulsa Intro para confirmar o Esc para cancelar.",
+      "حدّد ملف Plan.draft.pdf في Twinly واضغط على F2. سيُحدَّد الجزء Plan.draft فقط. اكتب Plan.final ليبقى الامتداد كما هو. اضغط على Enter للتأكيد أو Esc للإلغاء.",
+      "Twinly में Plan.draft.pdf चुनकर F2 दबाएँ। सिर्फ़ Plan.draft हाइलाइट होगा। उसकी जगह Plan.final लिखें। अंत में .pdf बना रहेगा। पुष्टि के लिए Enter या रद्द करने के लिए Esc दबाएँ।",
+      "Выберите в Twinly файл «План.черновик.pdf» и нажмите F2. Выделится только «План.черновик». Введите «План.итог», и расширение .pdf сохранится. Нажмите Enter для подтверждения или Esc для отмены.",
+      "Dans Twinly, sélectionnez Plan.brouillon.pdf et appuyez sur F2. Seule la partie Plan.brouillon est sélectionnée. Saisissez Plan.final pour conserver l’extension .pdf. Validez avec Entrée ou annulez avec Échap.",
+      "Selecione Plano.rascunho.pdf no Twinly e pressione F2. Só a parte Plano.rascunho fica selecionada. Digite Plano.final para manter a extensão .pdf. Pressione Enter para confirmar ou Esc para cancelar."
+    ],
+    "switchMoveTitle": [
+      "剪切后，文件去哪了？",
+      "Where does a file go when I cut it?",
+      "¿Adónde va un archivo al cortarlo?",
+      "أين أجد الملف بعد قصّه؟",
+      "काटने के बाद फ़ाइल कहाँ जाती है?",
+      "Куда попадает вырезанный файл?",
+      "Où va un fichier quand je le coupe ?",
+      "Para onde vai o arquivo quando eu o recorto?"
+    ],
+    "switchMoveBody": [
+      "在 Twinly 的「下载」文件夹中选中这份 PDF，按 ⌘X。文件仍在原处。打开「项目」文件夹，核对当前栏的地址。若路径不对，先切换到正确的目录。按 ⌘V 粘贴时，文件才会移动。",
+      "In Twinly, select the PDF in Downloads and press ⌘X. The file stays there until you paste. Open Projects and check the path in the active pane. If it points elsewhere, open the right folder first. Press ⌘V to move the file.",
+      "En Twinly, selecciona el PDF en Descargas y pulsa ⌘X. El archivo sigue ahí hasta que lo pegues. Abre Proyectos y comprueba la ruta del panel activo. Si te has equivocado, abre la carpeta correcta antes de pulsar ⌘V para mover el archivo.",
+      "في Twinly، حدّد ملف PDF في مجلد التنزيلات واضغط على ⌘X. يبقى الملف في مكانه حتى تلصقه. افتح مجلد المشاريع وتحقّق من المسار في اللوحة النشطة. إذا كنت في مجلد آخر، انتقل إلى المجلد الصحيح قبل الضغط على ⌘V لنقل الملف.",
+      "Twinly में डाउनलोड फ़ोल्डर में PDF चुनकर ⌘X दबाएँ। पेस्ट करने तक फ़ाइल वहीं रहती है। प्रोजेक्ट फ़ोल्डर खोलें और सक्रिय पैनल में पाथ जाँचें। अगर फ़ोल्डर गलत है तो पहले सही फ़ोल्डर खोलें। अब ⌘V दबाकर फ़ाइल वहाँ ले जाएँ।",
+      "В Twinly выберите PDF в «Загрузках» и нажмите ⌘X. До вставки файл останется на месте. Откройте «Проекты» и проверьте путь в активной панели. Если ошиблись папкой, сначала перейдите в нужную. Нажмите ⌘V, чтобы переместить файл.",
+      "Dans Twinly, sélectionnez le PDF dans Téléchargements et appuyez sur ⌘X. Le fichier reste en place jusqu’au collage. Ouvrez Projets et vérifiez le chemin du volet actif. Si vous vous êtes trompé de dossier, ouvrez le bon avant de déplacer le fichier avec ⌘V.",
+      "No Twinly, selecione o PDF em Downloads e pressione ⌘X. O arquivo fica no lugar até você colar. Abra a pasta Projetos e confira o caminho no painel ativo. Se abriu a pasta errada, vá para a certa antes de pressionar ⌘V para mover o arquivo."
+    ],
+    "switchChoiceTitle": [
+      "用 Finder 还是 Twinly？",
+      "Should I use Finder or Twinly?",
+      "¿Cuándo usar Finder y cuándo Twinly?",
+      "متى أستخدم Finder ومتى أستخدم Twinly؟",
+      "Finder या Twinly, किसे चुनें?",
+      "Что выбрать — Finder или Twinly?",
+      "Choisir le Finder ou Twinly ?",
+      "Quando usar o Finder ou o Twinly?"
+    ],
+    "switchChoiceBody": [
+      "偶尔整理文件，用 Mac 自带的 Finder 就够了。如果经常在两个目录间搬文件，又习惯 Windows 的快捷键，可以同时使用 Twinly。它目前需要用 Xcode 从源码构建，不会替换系统的打开和存储对话框。",
+      "For occasional file moves, the built-in Finder is enough. If you often work across two folders and prefer Windows shortcuts, you can use Twinly alongside Finder. You currently need Xcode to build Twinly from source. The Mac Open and Save dialogs stay the same.",
+      "Para organizar archivos de vez en cuando, basta con Finder, incluido en el Mac. Si trabajas a menudo con dos carpetas y prefieres los atajos de Windows, puedes usar Twinly junto con Finder. Por ahora hay que compilar Twinly desde el código fuente con Xcode. Los cuadros de diálogo del sistema para abrir y guardar no cambian.",
+      "يكفي Finder المدمج في Mac لترتيب الملفات من حين لآخر. إذا كنت تنقل الملفات كثيرًا بين مجلدين وتفضّل اختصارات Windows، يمكنك استخدام Twinly إلى جانب Finder. يتطلب Twinly حاليًا بناء التطبيق من المصدر باستخدام Xcode. تبقى نافذتا الفتح والحفظ في النظام كما هما.",
+      "कभी-कभार फ़ाइलें सँभालने के लिए Mac में पहले से मौजूद Finder काफ़ी है। अगर आप अक्सर दो फ़ोल्डर के बीच फ़ाइलें ले जाते हैं और Windows के शॉर्टकट पसंद करते हैं, तो Finder के साथ Twinly भी इस्तेमाल कर सकते हैं। फ़िलहाल Twinly को सोर्स कोड से बनाने के लिए Xcode चाहिए। सिस्टम में फ़ाइल खोलने और सहेजने के डायलॉग नहीं बदलते।",
+      "Для редких операций с файлами достаточно встроенного Finder. Если вы часто переносите файлы между двумя папками и привыкли к клавишам Windows, можно пользоваться Twinly вместе с Finder. Пока Twinly нужно собирать из исходного кода с помощью Xcode. Системные окна открытия и сохранения файлов не меняются.",
+      "Pour un classement occasionnel, le Finder intégré au Mac suffit. Si vous travaillez souvent dans deux dossiers et préférez les raccourcis Windows, vous pouvez utiliser Twinly en parallèle. Pour l’instant, vous devez compiler Twinly à partir du code source avec Xcode. Les fenêtres d’ouverture et d’enregistrement de macOS restent les mêmes.",
+      "Para organizar arquivos de vez em quando, o Finder que vem no Mac é suficiente. Se você costuma mover arquivos entre duas pastas e prefere os atalhos do Windows, pode usar o Twinly junto com o Finder. Por enquanto, é preciso compilar o Twinly a partir do código-fonte com o Xcode. As janelas de abrir e salvar do macOS continuam iguais."
+    ],
+    "switchTip": [
+      "如果按 F2 时屏幕变亮，试试按住 Fn 再按 F2。⌘ 代表 Command，⌥ 代表 Option。",
+      "If F2 changes screen brightness, hold Fn and press F2. ⌘ means Command and ⌥ means Option.",
+      "Si F2 cambia el brillo de la pantalla, mantén pulsada Fn y pulsa F2. ⌘ significa Comando y ⌥, Opción.",
+      "إذا غيّر F2 سطوع الشاشة، اضغط مع الاستمرار على Fn ثم اضغط على F2. يرمز ⌘ إلى Command و⌥ إلى Option.",
+      "अगर F2 से स्क्रीन की चमक बदलती है, तो Fn दबाए रखकर F2 दबाएँ। ⌘ का मतलब Command और ⌥ का मतलब Option है।",
+      "Если F2 меняет яркость экрана, удерживайте Fn и нажмите F2. ⌘ означает Command, а ⌥ — Option.",
+      "Si F2 règle la luminosité de l’écran, maintenez Fn et appuyez sur F2. ⌘ signifie Commande et ⌥ signifie Option.",
+      "Se F2 mudar o brilho da tela, mantenha Fn pressionada e aperte F2. ⌘ significa Command e ⌥ significa Option."
+    ],
+    "switchApple": [
+      "Apple 支持《Mac 键盘快捷键》",
+      "Mac keyboard shortcuts on Apple Support",
+      "Atajos de teclado del Mac en Soporte de Apple",
+      "اختصارات لوحة مفاتيح Mac على موقع دعم Apple",
+      "Apple सहायता पर Mac के कीबोर्ड शॉर्टकट",
+      "Сочетания клавиш Mac на сайте поддержки Apple",
+      "Raccourcis clavier du Mac sur le site de l’assistance Apple",
+      "Atalhos do teclado do Mac no Suporte da Apple"
     ]
   }
 }
