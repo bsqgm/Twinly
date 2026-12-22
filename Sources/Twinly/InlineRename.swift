@@ -104,7 +104,6 @@ final class InlineRename: NSObject, NSTextFieldDelegate {
               target.items[index].url.path == file.path else { return }
         if board != nil { return }
         guard let id = Identity(file) else { host.announce("项目已移走或无法访问"); return }
-        pane.stopFinding()
         target.reveal(index)
         original = file
         identity = id
@@ -115,7 +114,6 @@ final class InlineRename: NSObject, NSTextFieldDelegate {
     func beginCreation(_ item: NewItem, name: String, on target: FileBoard) {
         cancelPending()
         guard board == nil, let window = target.window else { return }
-        target.pane?.stopFinding()
         previousOffset = target.scroll.contentView.bounds.minY
         draft = item
         start(on: target, window: window, name: name, folder: item.folder)

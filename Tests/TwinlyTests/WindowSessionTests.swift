@@ -48,6 +48,7 @@ final class WindowSessionTests: XCTestCase {
             host.left.addTab(host.left.tab.location)
             host.left.changeMode(.grid)
             host.left.sort(.size)
+            host.left.toggleFoldersFirst()
             host.left.tab.iconSize = 172
             host.right.addTab(extra)
             host.toggleDual()
@@ -83,6 +84,7 @@ final class WindowSessionTests: XCTestCase {
             XCTAssertEqual(book.items.map(\.view), [.list, .grid])
             XCTAssertEqual(book.items.map(\.order), [.name, .size])
             XCTAssertEqual(book.items.map(\.ascending), [true, false])
+            XCTAssertEqual(book.items.map(\.foldersFirst), [true, false])
             XCTAssertEqual(book.current.iconSize, 172)
             restored.left.selectTab(0)
             try await settle(windows)

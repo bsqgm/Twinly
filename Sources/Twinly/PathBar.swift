@@ -1,5 +1,16 @@
 import AppKit
 
+/// 组合系统文件夹和向上箭头，兼容没有专用置顶符号的 macOS 版本。
+final class FolderOrderButton: ToolButton {
+    override func draw(_ dirtyRect: NSRect) {
+        super.draw(dirtyRect)
+        let rect = NSRect(x: bounds.maxX - 11, y: bounds.midY - 11, width: 11, height: 12)
+        rect.paint(.controlBackgroundColor, radius: 4)
+        "↑".paint(rect, font: .boldSystemFont(ofSize: 10),
+                  color: selected ? Palette.accent : primaryColor, align: .center)
+    }
+}
+
 /// 面包屑和编辑框共用同一块区域。点击路径尾部直接复制，点击上级目录独立导航。
 final class PathBar: Surface, NSTextFieldDelegate, NSDraggingSource {
     weak var pane: BrowserPane?
@@ -13,6 +24,7 @@ final class PathBar: Surface, NSTextFieldDelegate, NSDraggingSource {
     private var pendingClick: DispatchWorkItem?
     private var invalid = false
     private var modeRect = NSRect.zero
+    let foldersFirst = FolderOrderButton("folder", "文件夹置顶", size: 16)
     private let sort = ToolButton("arrow.up.arrow.down", "排序方式", size: 16)
     private let modes = ViewMode.allCases.map { ToolButton($0.symbol, $0.title + "视图", size: 16) }
     private var segments: [(rect: NSRect, url: URL, arrow: Bool)] = []
@@ -26,8 +38,8 @@ final class PathBar: Surface, NSTextFieldDelegate, NSDraggingSource {
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
         registerForDraggedTypes([.fileURL])
-        install(field, star, copyPath, sort, filterButton, resolveButton, copied)
-        for button in modes + [sort, filterButton, copyPath] { button.primaryColor = .secondaryLabelColor }
+        install(field, star, copyPath, sort, foldersFirst, filterButton, resolveButton, copied)
+        for button in modes + [sort, foldersFirst, filterButton, copyPath] { button.primaryColor = .secondaryLabelColor }
         resolveButton.primaryColor = Palette.accent
         resolveButton.invoke = { [weak self] in self?.submit() }
         filterButton.invoke = { [weak self] in
@@ -52,6 +64,7 @@ final class PathBar: Surface, NSTextFieldDelegate, NSDraggingSource {
             pane.windowHost?.toggleFavorite(pane.tab.location)
         }
         copyPath.invoke = { [weak self] in self?.copyCurrent() }
+        foldersFirst.invoke = { [weak self] in self?.pane?.toggleFoldersFirst() }
         sort.menuForClick = { [weak self] in self?.sortMenu() ?? NSMenu() }
         for (i, button) in modes.enumerated() {
             addSubview(button)
@@ -68,6 +81,9 @@ final class PathBar: Surface, NSTextFieldDelegate, NSDraggingSource {
         guard let pane else { return }
         let saved = pane.windowHost?.favorites.contains(pane.tab.location) == true
         let keys = pane.windowHost?.shortcuts.keys(for: .filter).joined() ?? ""
+        foldersFirst.selected = pane.tab.foldersFirst
+        foldersFirst.toolTip = pane.tab.foldersFirst ? "文件夹置顶（已开启）" : "文件夹置顶（已关闭）"
+        foldersFirst.setAccessibilityLabel(foldersFirst.toolTip)
         filterButton.selected = pane.tab.filter.enabled
         filterButton.toolTip = "筛选与子目录搜索" + (keys.isEmpty ? "" : " · " + keys)
         filterButton.setAccessibilityLabel(filterButton.toolTip)
@@ -99,8 +115,11 @@ final class PathBar: Surface, NSTextFieldDelegate, NSDraggingSource {
         }
         // 窄栏仍可通过排序菜单筛选，优先保留路径和视图切换。
         filterButton.isHidden = compact
-        filterButton.place(modeRect.minX - gap - 24, y - 14, 24, 28)
-        let end = compact ? modeRect.minX : filterButton.frame.minX
+        foldersFirst.isHidden = w <= 400
+        foldersFirst.place(modeRect.minX - gap - 24, y - 14, 24, 28)
+        let next = foldersFirst.isHidden ? modeRect.minX : foldersFirst.frame.minX
+        filterButton.place(next - gap - 24, y - 14, 24, 28)
+        let end = compact ? next : filterButton.frame.minX
         locationRect = NSRect(x: margin, y: y - 16, width: max(0, end - gap - margin), height: 32)
         let size: CGFloat = compact ? 22 : 25
         let trailing = locationRect.maxX - 4 - size
@@ -397,6 +416,7 @@ final class PathBar: Surface, NSTextFieldDelegate, NSDraggingSource {
         if pane.tab.filter.enabled {
             menu.add("清除筛选") { [weak pane] in pane?.applyFilter(SearchFilter()) }
         }
+        menu.add("文件夹置顶", checked: pane.tab.foldersFirst) { [weak pane] in pane?.toggleFoldersFirst() }
         menu.add("统计文件夹大小", enabled: pane.tab.scope == nil, checked: pane.tab.measureSizes) { [weak pane] in pane?.toggleMeasurement() }
         menu.divider()
         for key in Order.allCases {

@@ -80,7 +80,7 @@ struct Shortcut {
         .init(.search, "搜索当前目录", "⌘ F", action: .search, common: true),
         .init(.search, "筛选或搜索子目录", "⇧ ⌘ F", action: .filter, note: "勾选「包含子文件夹」可搜索下级目录"),
         .init(.search, "清除搜索或筛选", "Esc", action: .clear),
-        .init(.search, "按名称定位文件", gesture: "直接键入名称"),
+        .init(.search, "按名称快速筛选", note: "按退格键逐字删除，Esc 退出并恢复选择", gesture: "直接键入名称"),
         .init(.search, "切换匹配项", gesture: "按 ↑ 或 ↓"),
         .init(.search, "为选中项目设置颜色", gesture: "点按工具栏标签图标"),
         .init(.search, "按颜色浏览文件", gesture: "点按侧栏中的颜色标签"),

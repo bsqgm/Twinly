@@ -133,10 +133,14 @@ enum Directory {
         return result
     }
 
-    static func sorted(_ rows: [Entry], order: Order, ascending: Bool) -> [Entry] {
-        if order == .original { return ascending ? rows : Array(rows.reversed()) }
+    static func sorted(_ rows: [Entry], order: Order, ascending: Bool, foldersFirst: Bool = true) -> [Entry] {
+        // 原始顺序保留枚举或聚合源的相对次序，置顶只把两组分开，降序也不颠倒组别。
+        if order == .original {
+            let ordered = ascending ? rows : Array(rows.reversed())
+            return foldersFirst ? ordered.filter(\.folder) + ordered.filter { !$0.folder } : ordered
+        }
         return rows.sorted { a, b in
-            if a.folder != b.folder { return a.folder }
+            if foldersFirst && a.folder != b.folder { return a.folder }
             if order == .modified && a.modified != b.modified {
                 let l = a.modified ?? .distantPast, r = b.modified ?? .distantPast
                 return ascending ? l < r : l > r
@@ -154,15 +158,26 @@ enum Directory {
         text.isEmpty ? rows : rows.filter { $0.name.localizedStandardContains(text) }
     }
 
-    /// 文件名快速定位优先匹配前缀，随后才匹配名称中部。保留原始行号，不改变筛选与排序。
-    static func matches(_ text: String, in rows: [Entry]) -> [Int] {
+    /// 过滤与绘制共享匹配规则。按字面量查找，点号等扩展名字符不解析为通配符。
+    static let quickOptions: String.CompareOptions = [.caseInsensitive, .widthInsensitive, .diacriticInsensitive]
+
+    static func quickRows(_ rows: [Entry], text: String) -> [Entry] {
+        guard !text.isEmpty else { return rows }
+        return rows.filter { $0.name.range(of: text, options: quickOptions) != nil }
+    }
+
+    /// AppKit 按 UTF-16 取属性范围，不能直接使用 Swift 字符数作为下标。
+    static func highlights(in name: String, text: String) -> [NSRange] {
         guard !text.isEmpty else { return [] }
-        var first: [Int] = [], rest: [Int] = []
-        for (i, row) in rows.enumerated() {
-            guard let range = row.name.range(of: text, options: [.caseInsensitive, .widthInsensitive, .diacriticInsensitive]) else { continue }
-            if range.lowerBound == row.name.startIndex { first.append(i) } else { rest.append(i) }
+        var start = name.startIndex
+        var ranges: [NSRange] = []
+        while start < name.endIndex,
+              let match = name.range(of: text, options: quickOptions, range: start..<name.endIndex),
+              match.upperBound > start {
+            ranges.append(NSRange(match, in: name))
+            start = match.upperBound
         }
-        return first + rest
+        return ranges
     }
 
     /// 支持本地绝对路径、相对路径、~ 和 file URL。粘贴文件路径只定位该文件，不执行它。

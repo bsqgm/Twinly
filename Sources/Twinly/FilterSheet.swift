@@ -237,7 +237,7 @@ final class FilterSheet: NSObject, NSTableViewDataSource, NSTableViewDelegate, N
         scanning = true
         let token = scanToken, location = tab.location
         let hidden = pane.windowHost?.hiddenFiles ?? false
-        let sizes = tab.measureSizes, order = tab.order, asc = tab.ascending
+        let sizes = tab.measureSizes, order = tab.order, asc = tab.ascending, foldersFirst = tab.foldersFirst
         spinner.startAnimation(nil)
         summary.stringValue = "正在读取子目录…"
         status.stringValue = "取消勾选或关闭面板即可停止。"
@@ -245,7 +245,7 @@ final class FilterSheet: NSObject, NSTableViewDataSource, NSTableViewDelegate, N
         task.addExecutionBlock { [weak self, weak task] in
             let result = Result { () -> Listing in
                 var listing = try Directory.scan(location, hidden: hidden, deep: true, measure: sizes) { task?.isCancelled != false }
-                listing.entries = Directory.sorted(listing.entries, order: order, ascending: asc)
+                listing.entries = Directory.sorted(listing.entries, order: order, ascending: asc, foldersFirst: foldersFirst)
                 return listing
             }
             guard task?.isCancelled == false else { return }

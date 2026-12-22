@@ -12,7 +12,9 @@ final class BrowserPane: Surface {
     let board = FileBoard()
     var parents: [FileBoard] = []
     let scale = NSSlider(value: 140, minValue: 83, maxValue: 240, target: nil, action: nil)
-    let seek = NSSearchField()
+    let seek = NSTextField()
+    let closeQuick = ToolButton("xmark", "退出快速筛选 (Esc)", size: 11)
+    let sortHeaders = [Order.name, .modified, .size].map { SortHeader($0) }
     let matchCount = NSTextField(labelWithString: "")
     let retry = ToolButton("arrow.clockwise", "重新读取")
     let busy = NSProgressIndicator()
@@ -37,11 +39,10 @@ final class BrowserPane: Surface {
     private var all: [Entry] = []
     private var springVersion = 0
     var spring: (view: FileBoard, location: URL, rows: [Entry], selection: Set<URL>, offset: CGFloat)?
-    var findTimer: Timer?
-    var matched: [Int] = []
-    var matchIndex = 0
+    // 只记录输入法尚未提交首字时的界面状态，已提交的关键词属于标签页。
+    var startingQuick = false
     var columns: Bool { tab.view == .columns }
-    var isSearching: Bool { !tab.query.isEmpty || tab.filter.enabled || tab.scope != nil }
+    var isSearching: Bool { tab.quickFilter != nil || !tab.query.isEmpty || tab.filter.enabled || tab.scope != nil }
 
     init(start: URL, mode: ViewMode) {
         book = TabBook(BrowserTab(start, view: mode))
@@ -52,6 +53,14 @@ final class BrowserPane: Surface {
         address.pane = self
         board.pane = self
         install(tabs, address, board, busy, retry, scale, seek, matchCount)
+        addSubview(closeQuick)
+        closeQuick.isHidden = true
+        closeQuick.primaryColor = .secondaryLabelColor
+        closeQuick.invoke = { [weak self] in self?.activate(); self?.stopFinding() }
+        for header in sortHeaders {
+            header.pane = self
+            addSubview(header)
+        }
         addSubview(stopButton)
         stopButton.isHidden = true
         stopButton.invoke = { [weak self] in self?.resetListing() }
@@ -64,7 +73,11 @@ final class BrowserPane: Surface {
         scale.action = #selector(resizeGrid)
         scale.toolTip = "缩略图大小"
         seek.isHidden = true
-        seek.placeholderString = "键入名称定位"
+        seek.isBezeled = false
+        seek.drawsBackground = false
+        seek.font = .systemFont(ofSize: 13, weight: .medium)
+        seek.placeholderString = "输入名称"
+        seek.setAccessibilityLabel("快速筛选文件名")
         seek.delegate = self
         seek.focusRingType = .none
         matchCount.isHidden = true
@@ -78,7 +91,7 @@ final class BrowserPane: Surface {
 
     override func layout() { super.layout(); arrangePane() }
     override func draw(_ dirtyRect: NSRect) { paintPane() }
-    override func mouseDown(with event: NSEvent) { hitHeader(event) }
+    override func mouseDown(with event: NSEvent) { activate() }
 
     func activate() { windowHost?.activate(self) }
 
@@ -194,16 +207,16 @@ final class BrowserPane: Surface {
         serial += 1
         let generation = serial
         let hidden = windowHost?.hiddenFiles ?? false
-        let order = tab.order, asc = tab.ascending
+        let order = tab.order, asc = tab.ascending, foldersFirst = tab.foldersFirst
         worker.cancelAllOperations()
         refreshTask?.cancel()
         cancelSpring(on: nil)
-        stopFinding()
         loading = true
         busy.startAnimation(nil)
         if newTab {
             observer = nil
             all = []
+            syncQuickBar(total: 0, count: 0)
             issue = nil
             notice = ""
             availableBytes = nil
@@ -235,7 +248,7 @@ final class BrowserPane: Surface {
                     } else {
                         listing = try Directory.scan(url, hidden: hidden, deep: recursive, measure: measure, cancelled: stopped)
                     }
-                    listing.entries = Directory.sorted(listing.entries, order: order, ascending: asc)
+                    listing.entries = Directory.sorted(listing.entries, order: order, ascending: asc, foldersFirst: foldersFirst)
                     return listing
                 }
                 guard task?.isCancelled == false else { return }
@@ -248,6 +261,8 @@ final class BrowserPane: Surface {
                     switch result {
                     case .success(let listing):
                         self.issue = nil
+                        // 导航失败时仍保留旧页的筛选与选择，只有读取成功才切换上下文。
+                        if !scoped || selecting != nil { self.tab.quickFilter = nil }
                         self.tab.arrive(url, via: via)
                         if !scoped, self.tab.scope != nil || self.tab.filter.enabled {
                             self.tab.scope = nil
@@ -325,6 +340,7 @@ final class BrowserPane: Surface {
 
     func showCollection(_ scope: CollectionScope?) {
         activate()
+        tab.quickFilter = nil
         tab.scope = scope
         tab.query = ""
         tab.filter = SearchFilter()
@@ -337,6 +353,7 @@ final class BrowserPane: Surface {
     }
 
     func applyFilter(_ filter: SearchFilter) {
+        tab.quickFilter = nil
         tab.filter = filter
         tab.selection = []
         tab.scrollY = 0
@@ -345,6 +362,7 @@ final class BrowserPane: Surface {
 
     /// 预览期间若磁盘和标签未发生变化，可直接采用同一份清单。否则丢弃预览并重新读取。
     func applyPreview(_ listing: Listing, version: Int, filter: SearchFilter, query: String) {
+        tab.quickFilter = nil
         tab.query = query
         guard !loading, version == serial else { applyFilter(filter); return }
         tab.filter = filter
@@ -373,6 +391,7 @@ final class BrowserPane: Surface {
     }
 
     func clearSearch() {
+        if tab.quickFilter != nil { stopFinding(); return }
         tab.query = ""
         if tab.filter.enabled { applyFilter(SearchFilter()) }
         else if tab.scope != nil { showCollection(nil) }
@@ -391,11 +410,16 @@ final class BrowserPane: Surface {
         }
     }
 
-    func showRows(reveal: Bool = false) {
-        let rows = tab.filter.apply(all, query: tab.query)
+    func showRows(reveal: Bool = false, firstMatch: Bool = false) {
+        // 始终从完整清单重新计算，删除字符时可以找回上一轮隐藏的行，不需要重新读取磁盘。
+        let base = tab.filter.apply(all, query: tab.query)
+        let rows = Directory.quickRows(base, text: tab.quickFilter?.text ?? "")
+        syncQuickBar(total: base.count, count: rows.count)
+        if firstMatch { tab.selection = [] }
         board.gridWidth = CGFloat(tab.iconSize)
         board.compact = windowHost?.compact ?? false
         board.display(rows, at: tab.location, mode: tab.view, selection: tab.selection, offset: tab.scrollY)
+        if firstMatch && !rows.isEmpty { board.select(0) }
         tab.selection = Set(board.selectedURLs)
         if reveal, let i = board.selected.first { board.reveal(i) }
         needsDisplay = true
@@ -405,6 +429,7 @@ final class BrowserPane: Surface {
         if target !== board || spring != nil { return "文件夹为空" }
         if loading { return "正在读取…" }
         if let issue { return issue }
+        if tab.quickFilter != nil { return "没有匹配的项目，按 Esc 退出快速筛选" }
         if !notice.isEmpty { return notice }
         if tab.scope == .trash { return "没有可显示的废纸篓项目" }
         if tab.scope == .recent { return "没有可显示的最近文件" }
@@ -429,19 +454,34 @@ final class BrowserPane: Surface {
     }
 
     func filter(_ text: String) {
+        tab.quickFilter = nil
         tab.query = text
         tab.scrollY = 0
         showRows()
         selectionChanged(board)
     }
 
-    func sort(_ key: Order) {
-        if tab.order == key { tab.ascending.toggle() }
-        else { tab.order = key; tab.ascending = key == .name || key == .original }
-        reload()
+    /// 标题切换方向，箭头直接设置方向。共用后台排序，连续点选时沿用读取代数保护。
+    func sort(_ key: Order, ascending: Bool? = nil) {
+        activate()
+        tab.ascending = ascending ?? (tab.order == key ? !tab.ascending : key == .name || key == .original)
+        tab.order = key
+        reorder()
     }
 
-    func setAscending(_ ascending: Bool) { tab.ascending = ascending; reload() }
+    func setAscending(_ ascending: Bool) { sort(tab.order, ascending: ascending) }
+
+    func toggleFoldersFirst() {
+        activate()
+        tab.foldersFirst.toggle()
+        reorder()
+    }
+
+    private func reorder() {
+        tab.scrollY = 0
+        refreshChrome()
+        read(tab.location, refreshing: true)
+    }
 
     func changeMode(_ mode: ViewMode) {
         activate()

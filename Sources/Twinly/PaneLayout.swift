@@ -1,7 +1,81 @@
 import AppKit
 
-extension BrowserPane: NSSearchFieldDelegate {
-    private var headingY: CGFloat { Palette.tabs + Palette.address }
+/// 三个列头共用同一套按钮，标题和两个方向各自拥有焦点、提示和点击区域。
+final class SortHeader: Surface {
+    weak var pane: BrowserPane?
+    let key: Order
+    let up = ToolButton("chevron.up", "升序", size: 10)
+    let down = ToolButton("chevron.down", "降序", size: 10)
+    private var lastOrder: Order?
+    private var lastAscending = false
+    private let label = NSButton(title: "", target: nil, action: nil)
+
+    init(_ order: Order) {
+        key = order
+        super.init(frame: .zero)
+        install(label, up, down)
+        label.isBordered = false
+        label.bezelStyle = .regularSquare
+        label.title = order.title
+        label.alignment = .left
+        label.font = .systemFont(ofSize: 11.5, weight: .medium)
+        label.target = self
+        label.action = #selector(toggleOrder)
+        label.toolTip = "按\(order.title)排序"
+        up.primaryColor = .secondaryLabelColor
+        down.primaryColor = .secondaryLabelColor
+        up.invoke = { [weak self] in self?.choose(true) }
+        down.invoke = { [weak self] in self?.choose(false) }
+    }
+
+    required init?(coder: NSCoder) { fatalError("仅使用代码创建") }
+
+    @objc private func toggleOrder() { pane?.sort(key) }
+
+    private func choose(_ ascending: Bool) { pane?.sort(key, ascending: ascending) }
+
+    func refresh(_ tab: BrowserTab) {
+        let current = tab.order == key
+        // 不在每次调整窗口时重设富文本标题，以免触发重复布局。
+        guard lastOrder != tab.order || lastAscending != tab.ascending else { return }
+        lastOrder = tab.order
+        lastAscending = tab.ascending
+        let color: NSColor = current ? Palette.accent : .secondaryLabelColor
+        label.attributedTitle = NSAttributedString(string: key.title, attributes: [
+            .font: NSFont.systemFont(ofSize: 11.5, weight: .medium), .foregroundColor: color
+        ])
+        up.selected = current && tab.ascending
+        down.selected = current && !tab.ascending
+        for button in [up, down] {
+            let direction = button === up ? "升序" : "降序"
+            let detail = key == .modified ? (button === up ? "（最早在前）" : "（最新在前）") : ""
+            button.toolTip = key.title + direction + detail
+            button.setAccessibilityLabel(key.title + direction + (button.selected ? "，当前排序" : ""))
+        }
+    }
+
+    override func layout() {
+        super.layout()
+        // 窄列先缩小间距和箭头，给“修改时间”保留完整文字宽度。
+        let padding: CGFloat = bounds.width < 110 ? 4 : 10
+        let arrow: CGFloat = bounds.width < 110 ? 17 : 20
+        let titleWidth: CGFloat = key == .modified ? 52 : 29
+        let x = key == .size ? max(padding, bounds.width - padding - titleWidth - 2 * arrow) : padding
+        label.place(x, 2, titleWidth, 25)
+        up.place(x + titleWidth, 3, arrow, 22)
+        down.place(up.frame.maxX, 3, arrow, 22)
+    }
+
+    override func draw(_ dirtyRect: NSRect) {
+        if key != .name { NSRect(x: 0, y: 6, width: 1, height: 16).paint(Palette.line) }
+    }
+
+    override func mouseDown(with event: NSEvent) { toggleOrder() }
+}
+
+extension BrowserPane: NSTextFieldDelegate {
+    private var quickY: CGFloat { Palette.tabs + Palette.address }
+    private var headingY: CGFloat { quickY + (seek.isHidden ? 0 : 34) }
     private var contentY: CGFloat { headingY + (tab.view == .list ? 29 : 0) }
     private var footerY: CGFloat { bounds.height - Palette.bottom }
     private var sliderWidth: CGFloat { bounds.width < 360 ? 68 : 100 }
@@ -48,34 +122,50 @@ extension BrowserPane: NSSearchFieldDelegate {
         retry.place(width / 2 - 15, contentY + height / 2 + 16, 30, 30)
         let slider = sliderWidth
         scale.place(width - slider - 12, footerY + 7, slider, 20)
-        seek.place(8, footerY + 4, min(235, width - 92), 26)
-        matchCount.place(seek.frame.maxX + 4, footerY + 9, 70, 17)
+        let countWidth = min(width * 0.38, max(68, matchCount.intrinsicContentSize.width + 4))
+        closeQuick.place(width - 30, quickY + 6, 22, 22)
+        matchCount.place(closeQuick.frame.minX - countWidth - 32, quickY + 9, countWidth, 17)
+        let inputX: CGFloat = width < 320 ? 10 : 77
+        seek.place(inputX, quickY + 8, matchCount.frame.minX - inputX - 4, 20)
+
+        // 与文件画布使用同一个有效宽度，兼容始终显示滚动条的系统设置。
+        var w = board.bounds.width
+        if board.scroll.scrollerStyle == .legacy, let scroller = board.scroll.verticalScroller, !scroller.isHidden {
+            w = max(0, w - scroller.frame.width)
+        }
+        let modified = w >= 310 ? floor(w * 0.56) : w
+        let size = w >= 405 ? floor(w * 0.82) : w
+        let edges: [CGFloat] = [0, modified, size, w]
+        for (i, header) in sortHeaders.enumerated() {
+            header.isHidden = tab.view != .list || edges[i] == edges[i + 1]
+            header.place(edges[i], headingY, edges[i + 1] - edges[i], 29)
+            header.refresh(tab)
+        }
     }
 
     func paintPane() {
         let w = bounds.width
         bounds.paint(.controlBackgroundColor)
+        if !seek.isHidden {
+            NSRect(x: 0, y: quickY, width: w, height: 34).paint(Palette.accent.withAlphaComponent(0.06))
+            NSRect(x: 0, y: headingY - 1, width: w, height: 1).paint(Palette.line)
+            if w >= 320 {
+                "快速筛选".paint(NSRect(x: 12, y: quickY, width: 60, height: 34),
+                               font: .systemFont(ofSize: 12, weight: .medium), color: Palette.accent)
+            }
+            "Esc".paint(NSRect(x: w - 56, y: quickY, width: 23, height: 34),
+                        font: .systemFont(ofSize: 11), color: .secondaryLabelColor)
+        }
         if tab.view == .list {
             let heading = NSRect(x: 0, y: headingY, width: w, height: 29)
             heading.paint(Palette.inactive.withAlphaComponent(0.042))
             NSRect(x: 0, y: heading.maxY - 1, width: w, height: 1).paint(Palette.line)
-            for order in Order.allCases where order != .original {
-                if order == .modified && w < 310 || order == .size && w < 405 { continue }
-                let x: CGFloat = order == .name ? 0 : (order == .modified ? w * 0.56 : w * 0.82)
-                let end: CGFloat = order == .name ? w * 0.56 : (order == .modified ? w * 0.82 : w)
-                if x > 0 { NSRect(x: x, y: headingY + 6, width: 1, height: 16).paint(Palette.line) }
-                let mark = tab.order == order ? (tab.ascending ? "  ↑" : "  ↓") : ""
-                let text = NSRect(x: x + 12, y: headingY, width: end - x - 26, height: 29)
-                (order.title + mark).paint(text, font: .systemFont(ofSize: 11.5, weight: .medium),
-                                          color: .secondaryLabelColor, align: order == .size ? .right : .left)
-            }
         }
         for col in parents where !col.isHidden {
             NSRect(x: col.frame.maxX, y: contentY, width: 1, height: footerY - contentY).paint(Palette.line)
         }
         NSRect(x: 0, y: footerY, width: w, height: Palette.bottom).paint(.windowBackgroundColor)
         NSRect(x: 0, y: footerY, width: w, height: 1).paint(Palette.line)
-        guard seek.isHidden else { return }
         let legend = tab.view == .list && w > 454 && windowHost?.ageColors == true && spring == nil && stopButton.isHidden && notice.isEmpty
         let space: CGFloat = !stopButton.isHidden ? 72 : (tab.view == .grid ? sliderWidth + 37 : (legend ? 146 : 38))
         let textWidth = max(0, w - space)
@@ -90,93 +180,89 @@ extension BrowserPane: NSSearchFieldDelegate {
         }
     }
 
-    func hitHeader(_ event: NSEvent) {
-        activate()
-        let point = convert(event.locationInWindow, from: nil)
-        guard tab.view == .list, point.y >= headingY, point.y < contentY else { return }
-        let width = bounds.width
-        if width >= 405 && point.x >= width * 0.82 { sort(.size) }
-        else if width >= 310 && point.x >= width * 0.56 { sort(.modified) }
-        else { sort(.name) }
+    /// 筛选条位于地址栏下方，不占底部统计、图标滑杆或停止读取按钮的位置。
+    /// 合成拼音期间避免重写编辑器，以免后台刷新打断选词。
+    func syncQuickBar(total: Int, count: Int) {
+        let text = tab.quickFilter?.text ?? ""
+        let hidden = text.isEmpty && !startingQuick
+        seek.isHidden = hidden
+        matchCount.isHidden = hidden
+        closeQuick.isHidden = hidden
+        if seek.currentEditor() == nil && seek.stringValue != text { seek.stringValue = text }
+        matchCount.stringValue = "\(count) / \(total) 项"
+        needsLayout = true
+        needsDisplay = true
     }
 
-    /// 快速定位用原生文本编辑器接收首个按键，中文输入法可在此完成拼写和选词。
-    /// 与顶部搜索独立：不会删掉当前列表中不匹配的行。
+    /// 把首键原样交给系统输入法；切回已筛选的窗格时继续追加，避免覆盖旧关键词。
     func findByTyping(_ event: NSEvent) {
-        seek.isHidden = false
-        matchCount.isHidden = false
-        scale.isHidden = true
-        needsDisplay = true
+        guard spring == nil else { return }
+        startingQuick = tab.quickFilter == nil
+        if startingQuick { syncQuickBar(total: board.items.count, count: board.items.count) }
+        layoutSubtreeIfNeeded()
         window?.makeFirstResponder(seek)
         if let editor = seek.currentEditor() as? NSTextView {
+            editor.setSelectedRange(NSRange(location: (editor.string as NSString).length, length: 0))
             editor.keyDown(with: event)
         }
     }
 
+    func updateQuickFilter(_ text: String) {
+        guard !text.isEmpty else { stopFinding(); return }
+        startingQuick = false
+        if tab.quickFilter == nil {
+            tab.quickFilter = .init(text: text, selection: tab.selection, offset: board.scroll.contentView.bounds.minY)
+        } else { tab.quickFilter?.text = text }
+        tab.scrollY = 0
+        showRows(firstMatch: true)
+        // 非空时由 board.select 通知选择变化；空结果也要清空工具栏和简介中的旧项目。
+        if board.items.isEmpty { selectionChanged(board) }
+    }
+
+    /// 仅恢复此标签起始时的选择和偏移；FileBoard 会剔除期间已移走的路径并限制偏移。
     func stopFinding() {
-        findTimer?.invalidate()
-        findTimer = nil
-        guard !seek.isHidden else { return }
-        seek.isHidden = true
-        matchCount.isHidden = true
-        seek.stringValue = ""
-        matched = []
-        scale.isHidden = tab.view != .grid || !stopButton.isHidden
-        needsDisplay = true
-    }
-
-    private func updateTimer() {
-        findTimer?.invalidate()
-        findTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: false) { [weak self] _ in
-            DispatchQueue.main.async {
-                guard let self, !self.seek.isHidden else { return }
-                if let editor = self.seek.currentEditor() as? NSTextView, editor.hasMarkedText() {
-                    self.updateTimer()
-                    return
-                }
-                let focused = self.seek.currentEditor() != nil
-                self.stopFinding()
-                if focused { self.window?.makeFirstResponder(self.board.canvas) }
-            }
+        startingQuick = false
+        if let snapshot = tab.quickFilter {
+            tab.quickFilter = nil
+            tab.selection = snapshot.selection
+            tab.scrollY = snapshot.offset
         }
+        if seek.currentEditor() != nil { window?.makeFirstResponder(board.canvas) }
+        showRows()
+        selectionChanged(board)
     }
 
-    func locate(_ name: String) {
-        matched = Directory.matches(name, in: board.items)
-        matchIndex = 0
-        showMatch()
+    func controlTextDidBeginEditing(_ obj: Notification) {
+        if !isActive { windowHost?.setActivePane(self) }
     }
 
-    private func showMatch() {
-        if matched.isEmpty { matchCount.stringValue = "未找到" }
-        else {
-            board.select(matched[matchIndex], reveal: true)
-            matchCount.stringValue = "\(matchIndex + 1) / \(matched.count)"
+    func controlTextDidEndEditing(_ obj: Notification) {
+        if startingQuick {
+            startingQuick = false
+            syncQuickBar(total: board.items.count, count: board.items.count)
         }
-        updateTimer()
     }
 
     func controlTextDidChange(_ obj: Notification) {
         guard let editor = seek.currentEditor() as? NSTextView, !editor.hasMarkedText() else { return }
-        if seek.stringValue.isEmpty { stopFinding(); activate() }
-        else { locate(seek.stringValue) }
+        updateQuickFilter(editor.string)
     }
 
     func control(_ control: NSControl, textView: NSTextView, doCommandBy commandSelector: Selector) -> Bool {
         if textView.hasMarkedText() { return false }
         switch commandSelector {
         case #selector(NSResponder.cancelOperation(_:)):
-            stopFinding(); activate()
+            stopFinding()
         case #selector(NSResponder.insertNewline(_:)):
-            let ok = !matched.isEmpty
-            stopFinding(); activate()
-            if ok { openSelected() }
+            guard !board.items.isEmpty else { return true }
+            if board.selected.isEmpty { board.select(0) }
+            activate()
+            openSelected()
         case #selector(NSResponder.moveUp(_:)), #selector(NSResponder.moveDown(_:)):
-            if !matched.isEmpty {
-                let delta = commandSelector == #selector(NSResponder.moveUp(_:)) ? -1 : 1
-                matchIndex = (matchIndex + delta + matched.count) % matched.count
-                showMatch()
-            }
+            board.moveSelection(commandSelector == #selector(NSResponder.moveUp(_:)) ? -1 : 1, extend: false)
+        case #selector(NSResponder.insertTab(_:)):
+            guard let host = windowHost, host.dual else { return false }
+            host.activate(host.other)
         default: return false
         }
         return true

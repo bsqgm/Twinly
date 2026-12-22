@@ -48,7 +48,7 @@ final class FileCanvas: Surface, NSDraggingSource {
                     drawPhotograph(image, in: slot)
                 } else { drawIcon(image, in: slot) }
                 if board.pane?.windowHost?.inlineName.paintEditor(for: entry, in: board) != true {
-                    entry.name.paint(board.nameRect(frame), font: board.nameFont, align: .center)
+                    entry.name.paint(board.nameRect(frame), font: board.nameFont, align: .center, highlight: quickText)
                 }
                 paintTag(entry, x: frame.maxX - 10, y: frame.minY + 10)
             } else {
@@ -74,6 +74,12 @@ final class FileCanvas: Surface, NSDraggingSource {
         NSRect(x: x - 4, y: y - 4, width: 8, height: 8).paint(Palette.tags[entry.tag], radius: 4)
     }
 
+    // 分栏的上级目录、拖放悬停时临时展开的目录不属于快速筛选结果。
+    private var quickText: String {
+        guard let board, let pane = board.pane, board === pane.board, !pane.hasSpring(on: board) else { return "" }
+        return pane.tab.quickFilter?.text ?? ""
+    }
+
     private func drawRow(_ entry: Entry, _ frame: NSRect, _ image: NSImage, _ board: FileBoard) {
         let column = board.mode == .columns
         let side: CGFloat = column || board.compact ? 20 : 25
@@ -86,7 +92,7 @@ final class FileCanvas: Surface, NSDraggingSource {
         let badges = column || board.width < 310
         let nameEnd = slot.maxX + 9
         if board.pane?.windowHost?.inlineName.paintEditor(for: entry, in: board) != true {
-            entry.name.paint(slot, font: board.nameFont)
+            entry.name.paint(slot, font: board.nameFont, highlight: quickText)
         }
         if board.showsParent {
             let parent = Directory.parentTitle(entry.url, inside: board.pane?.tab.scope == nil ? board.location : nil)
@@ -106,9 +112,13 @@ final class FileCanvas: Surface, NSDraggingSource {
         let x = floor(board.width * 0.56) + 10
         let showSize = board.width >= 405
         let end = showSize ? board.width * 0.82 : frame.maxX
-        NSRect(x: x, y: frame.midY - 6, width: 3, height: 12).paint(color.withAlphaComponent(0.76), radius: 1.5)
-        age.text.paint(NSRect(x: x + 9, y: frame.minY, width: end - x - 13, height: frame.height),
-                       font: .systemFont(ofSize: 12), color: color)
+        let font = NSFont.systemFont(ofSize: 12)
+        let tinted = board.pane?.windowHost?.ageColors == true
+        let padding: CGFloat = tinted ? 6 : 0
+        let width = min(end - x - 4, ceil((age.text as NSString).size(withAttributes: [.font: font]).width) + 2 * padding)
+        let badge = NSRect(x: x, y: frame.midY - 10, width: width, height: 20)
+        if tinted { badge.paint(color.withAlphaComponent(0.12), radius: 5) }
+        age.text.paint(badge.insetBy(dx: padding, dy: 0), font: font, color: color)
         if showSize {
             entry.sizeText.paint(NSRect(x: end, y: frame.minY, width: frame.maxX - end - 9, height: frame.height),
                                  font: .systemFont(ofSize: 12), color: .secondaryLabelColor, align: .right)

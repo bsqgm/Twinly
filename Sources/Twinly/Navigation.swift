@@ -31,6 +31,15 @@ final class BrowserTab {
     var view: ViewMode
     var order: Order = .name
     var ascending = true
+    var foldersFirst = true
+
+    /// 临时筛选只存在于标签内存中。首次键入时记住原来的选择和偏移，更新关键词时不覆盖。
+    struct QuickFilter {
+        var text: String
+        var selection: Set<URL>
+        let offset: CGFloat
+    }
+    var quickFilter: QuickFilter?
     var pinned = false
     var selection: Set<URL> = []
     // 从 Finder 传入而尚未读出的标签页在第一次显示时滚到对应文件。
@@ -72,6 +81,7 @@ final class BrowserTab {
         location = next
         revealAfterLoad = false
         query = ""
+        quickFilter = nil
         scope = nil
         filter = SearchFilter()
         measureSizes = false
@@ -87,10 +97,12 @@ final class BrowserTab {
         var ascending: Bool
         var iconSize: Double
         var scope: CollectionScope?
+        // 旧窗口和固定页没有该字段，按历史默认行为开启置顶。
+        var foldersFirst: Bool? = nil
     }
 
     var savedPage: SavedPage {
-        SavedPage(location: location, view: view, order: order, ascending: ascending, iconSize: iconSize, scope: scope)
+        SavedPage(location: location, view: view, order: order, ascending: ascending, iconSize: iconSize, scope: scope, foldersFirst: foldersFirst)
     }
 
     var pin: SavedPage? { pinned ? savedPage : nil }
@@ -105,6 +117,7 @@ final class BrowserTab {
         scope = saved.scope
         order = saved.order
         ascending = saved.ascending
+        foldersFirst = saved.foldersFirst ?? true
         iconSize = min(240, max(83, saved.iconSize))
     }
 
@@ -112,6 +125,10 @@ final class BrowserTab {
         location = location.relocated(from: old, to: new)
         back = back.map { $0.relocated(from: old, to: new) }
         forward = forward.map { $0.relocated(from: old, to: new) }
+        if var snapshot = quickFilter {
+            snapshot.selection = Set(snapshot.selection.map { $0.relocated(from: old, to: new) })
+            quickFilter = snapshot
+        }
         selection = Set(selection.map { $0.relocated(from: old, to: new) })
     }
 
@@ -121,6 +138,8 @@ final class BrowserTab {
         clone.forward = forward
         clone.order = order
         clone.ascending = ascending
+        clone.foldersFirst = foldersFirst
+        clone.quickFilter = quickFilter
         clone.selection = selection
         clone.query = query
         clone.filter = filter

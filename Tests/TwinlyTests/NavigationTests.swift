@@ -99,15 +99,57 @@ final class NavigationTests: XCTestCase {
         XCTAssertEqual(Set(history.urls).count, history.urls.count)
     }
 
-    func testTypeAheadAndNaturalSort() {
+    func testQuickFilterAndNaturalSort() {
         let files = ["参考设计.png", "设计.zip", "Logo10.ai", "logo2.ai"].map {
             Entry(url: folder($0), name: $0, folder: false, symbolic: false, modified: nil, bytes: 42, tag: 0)
         }
-        XCTAssertEqual(Directory.matches("设计", in: files), [1, 0])
-        XCTAssertEqual(Directory.matches("LOGO", in: files), [2, 3])
+        // 不能把前缀匹配提前，否则方向键的顺序就与列头不一致。
+        XCTAssertEqual(Directory.quickRows(files, text: "设计"), Array(files.prefix(2)))
+        XCTAssertEqual(Directory.quickRows(files, text: "LOGO"), Array(files.suffix(2)))
+        XCTAssertEqual(Directory.quickRows(files, text: ".ZIP"), [files[1]])
+        XCTAssertEqual(Directory.quickRows(files, text: ""), files)
+        XCTAssertTrue(Directory.quickRows(files, text: ".*").isEmpty)
+        XCTAssertEqual(Directory.highlights(in: "📄Ａb-Ab", text: "ab"),
+                       [NSRange(location: 2, length: 2), NSRange(location: 5, length: 2)])
         let filtered = Directory.filter(files, by: "logo")
         XCTAssertEqual(Directory.sorted(filtered, order: .name, ascending: true).map(\.name), ["logo2.ai", "Logo10.ai"])
         XCTAssertEqual(files.count, 4)
+    }
+
+    func testGroupingIsIndependentOfDirectionAndOrdering() {
+        let rows = ["a", "b", "c", "d"].enumerated().map { index, name in
+            Entry(url: folder(name), name: name, folder: index % 2 == 1, symbolic: false,
+                  modified: Date(timeIntervalSince1970: Double(index)), bytes: Int64(index), tag: 0)
+        }
+        for key in Order.allCases {
+            XCTAssertEqual(Directory.sorted(rows, order: key, ascending: true).map(\.name), ["b", "d", "a", "c"])
+            XCTAssertEqual(Directory.sorted(rows, order: key, ascending: false).map(\.name), ["d", "b", "c", "a"])
+            XCTAssertEqual(Directory.sorted(rows, order: key, ascending: false, foldersFirst: false), Array(rows.reversed()))
+        }
+    }
+
+    func testQuickFilterIsTransientAndOldPagesStillRestore() throws {
+        let page = BrowserTab(folder("目录"))
+        page.foldersFirst = false
+        page.quickFilter = .init(text: "privateword", selection: [folder("secret")], offset: 42)
+        let duplicate = page.copyTab()
+        duplicate.quickFilter?.text = "其他"
+        XCTAssertEqual(page.quickFilter?.text, "privateword")
+        XCTAssertFalse(duplicate.foldersFirst)
+        XCTAssertNil(TabBook(page).matchingFolder(page.location))
+        let data = try JSONEncoder().encode(page.savedPage)
+        let json = String(decoding: data, as: UTF8.self)
+        XCTAssertFalse(json.contains("privateword"))
+        XCTAssertFalse(json.contains("secret"))
+        var saved = try JSONDecoder().decode(BrowserTab.SavedPage.self, from: data)
+        let restored = try XCTUnwrap(BrowserTab(restoring: saved))
+        XCTAssertFalse(restored.foldersFirst)
+        XCTAssertNil(restored.quickFilter)
+        saved.foldersFirst = nil
+        let legacy = try JSONDecoder().decode(BrowserTab.SavedPage.self, from: JSONEncoder().encode(saved))
+        XCTAssertTrue(try XCTUnwrap(BrowserTab(restoring: legacy)).foldersFirst)
+        page.arrive(folder("另一目录"))
+        XCTAssertNil(page.quickFilter)
     }
 
     func testPinStorageExcludesOrdinaryPages() throws {

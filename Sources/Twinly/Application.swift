@@ -272,6 +272,15 @@ extension TwinlyWindow {
         guard e.type == .keyDown, !(window.firstResponder is NSTextView) else { return false }
         let key = Int(e.keyCode)
         let flags = e.modifierFlags.intersection([.command, .option, .shift, .control])
+        // 从另一栏切回或点击文件后焦点在画布。此时退格继续逐字缩短关键词，
+        // 上下键与筛选输入框一致，逐项移动，不会在图标视图一次跳过一行。
+        if flags.isEmpty, let quick = active.tab.quickFilter {
+            switch key {
+            case 51: active.updateQuickFilter(String(quick.text.dropLast())); return true
+            case 125, 126: active.board.moveSelection(key == 125 ? 1 : -1, extend: false); return true
+            default: break
+            }
+        }
         if let action = shortcuts.action(for: e) {
             if !e.isARepeat { performShortcut(action) }
             return true

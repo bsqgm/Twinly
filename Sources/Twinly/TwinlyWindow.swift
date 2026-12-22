@@ -216,15 +216,19 @@ final class TwinlyWindow: NSWindowController, NSWindowDelegate {
     }
 
     func activate(_ pane: BrowserPane) {
+        setActivePane(pane)
+        window?.makeFirstResponder(pane.board.canvas)
+    }
+
+    /// 点击另一侧的快速筛选输入框时只切换活动栏，不抢走正在编辑的文本焦点。
+    func setActivePane(_ pane: BrowserPane) {
         if active !== pane {
             inlineName.cancelPending()
-            active.stopFinding()
             active.address.stopEditing()
             active = pane
             if pane.tab.scope == nil { visits.record(pane.tab.location) }
             root.needsLayout = true
         }
-        window?.makeFirstResponder(pane.board.canvas)
         updateChrome()
     }
 

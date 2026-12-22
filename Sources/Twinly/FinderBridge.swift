@@ -47,7 +47,7 @@ extension TabBook {
     func matchingFolder(_ folder: URL, excluding: BrowserTab? = nil) -> BrowserTab? {
         func matches(_ page: BrowserTab) -> Bool {
             page !== excluding && page.scope == nil && !page.filter.enabled &&
-                page.query.isEmpty && page.location.path == folder.path
+                page.quickFilter == nil && page.query.isEmpty && page.location.path == folder.path
         }
         return matches(current) ? current : items.first(where: matches)
     }

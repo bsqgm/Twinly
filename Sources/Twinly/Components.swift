@@ -8,6 +8,10 @@ enum Palette {
             ? NSColor(white: 0.25, alpha: 1)
             : NSColor(srgbRed: 0.87, green: 0.89, blue: 0.93, alpha: 1)
     }
+    static let matchBackground = NSColor(name: nil) { appearance in
+        let dark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+        return NSColor.systemYellow.withAlphaComponent(dark ? 0.30 : 0.55)
+    }
     static let bar = NSColor.controlBackgroundColor.blended(withFraction: 0.08, of: .windowBackgroundColor) ?? .windowBackgroundColor
     static let selected = NSColor.controlAccentColor.withAlphaComponent(0.15)
     static let inactive = NSColor.secondaryLabelColor.withAlphaComponent(0.10)
@@ -37,16 +41,26 @@ extension String {
     /// 非编辑文本使用单行截断。路径保留首尾，文件名保留扩展名。
     func paint(_ rect: NSRect, font: NSFont = .systemFont(ofSize: 13),
                color: NSColor = .labelColor, align: NSTextAlignment = .left,
-               truncate: NSLineBreakMode = .byTruncatingMiddle) {
+               truncate: NSLineBreakMode = .byTruncatingMiddle, highlight: String = "") {
         guard rect.width > 0 else { return }
         let style = NSMutableParagraphStyle()
         style.alignment = align
         style.lineBreakMode = truncate
         let h = ceil(font.ascender - font.descender + font.leading) + 2
         let region = NSRect(x: rect.minX, y: floor(rect.midY - h / 2), width: rect.width, height: h)
-        (self as NSString).draw(in: region, withAttributes: [
+        let attributes: [NSAttributedString.Key: Any] = [
             .font: font, .foregroundColor: color, .paragraphStyle: style
-        ])
+        ]
+        // 普通滚动不创建富文本。只为当前画布可见的匹配文件名生成高亮，延用原来的截断和对齐。
+        guard !highlight.isEmpty else {
+            (self as NSString).draw(in: region, withAttributes: attributes)
+            return
+        }
+        let marked = NSMutableAttributedString(string: self, attributes: attributes)
+        for range in Directory.highlights(in: self, text: highlight) {
+            marked.addAttribute(.backgroundColor, value: Palette.matchBackground, range: range)
+        }
+        marked.draw(in: region)
     }
 }
 
