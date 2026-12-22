@@ -5,6 +5,19 @@ import XCTest
 /// 直接创建应用自己的窗口并渲染内容视图。既不抓取桌面，也不需要系统录屏和辅助功能权限。
 final class WindowTests: XCTestCase {
     @MainActor
+    func testAddressBarFollowsAppearanceChanges() throws {
+        _ = NSApplication.shared
+        for theme in [NSAppearance.Name.aqua, .darkAqua, .aqua] {
+            let appearance = try XCTUnwrap(NSAppearance(named: theme))
+            appearance.performAsCurrentDrawingAppearance {
+                let background = Palette.bar.usingColorSpace(.sRGB)?.brightnessComponent ?? 0.5
+                let text = NSColor.labelColor.usingColorSpace(.sRGB)?.brightnessComponent ?? 0.5
+                XCTAssertGreaterThan(abs(background - text), 0.6)
+            }
+        }
+    }
+
+    @MainActor
     func testSidebarToolTipsAndTitleBar() async throws {
         _ = NSApplication.shared
         let id = "TwinlySidebar-" + UUID().uuidString

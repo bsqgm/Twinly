@@ -12,7 +12,10 @@ enum Palette {
         let dark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
         return NSColor.systemYellow.withAlphaComponent(dark ? 0.30 : 0.55)
     }
-    static let bar = NSColor.controlBackgroundColor.blended(withFraction: 0.08, of: .windowBackgroundColor) ?? .windowBackgroundColor
+    // 混合色在创建时已解析为具体颜色，每次绘制按当前窗口的外观重新计算。
+    static var bar: NSColor {
+        NSColor.controlBackgroundColor.blended(withFraction: 0.08, of: .windowBackgroundColor) ?? .windowBackgroundColor
+    }
     static let selected = NSColor.controlAccentColor.withAlphaComponent(0.15)
     static let inactive = NSColor.secondaryLabelColor.withAlphaComponent(0.10)
     static let fresh = NSColor(name: nil) { appearance in
