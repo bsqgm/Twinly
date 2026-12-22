@@ -396,8 +396,10 @@ header .lights{margin:0 10px 0 4px}
 .guideBody{min-height:0;min-width:0;display:flex;flex-direction:column;padding:14px 16px 0}
 .guideBody .field{margin:0;padding:7px 10px}
 .guideBody .field:focus{border-color:var(--accent)}
-.guideBody h3{margin:14px 0 6px;font-size:15px}
-#guideList{overflow:auto;flex:1}
+.guideBody h3{margin:14px 0 6px;font-size:15px;overflow-wrap:anywhere}
+.gestureHelp{gap:14px;align-items:center;border-top:1px solid var(--line);padding:13px 3px}
+#resetGestures{font-size:12px;padding-inline:10px;max-width:52%}
+#guideList{overflow:auto;flex:1;container-type:inline-size}
 .guideRow{display:flex;align-items:center;gap:8px;min-height:49px;padding:9px 3px;border-top:1px solid var(--line);font-size:13px}
 .guide small,.guideFoot,.gesture{color:var(--muted);font-size:12px}
 .guide small{display:block;margin-top:4px;line-height:1.45}
@@ -405,6 +407,19 @@ header .lights{margin:0 10px 0 4px}
 .guideRow:has(button):hover{background:var(--hover);cursor:pointer}
 .guideRow button{padding:3px;color:var(--accent)}
 .gesture{max-width:48%;text-align:right}
+/* 手势和键盘是两个独立控件。用原生菜单负责键盘与读屏操作，当前值可以按语言换行。 */
+.guideRow.trackpad{display:grid;grid-template-columns:minmax(0,1fr) 34% 18%;gap:12px}
+.guideRow.trackpad button{justify-self:end;max-width:100%;gap:2px;flex-wrap:wrap;white-space:normal;justify-content:flex-end}
+.gestureChoice{position:relative;gap:6px;padding:6px 9px;min-height:30px;border-radius:6px;background:var(--button);box-shadow:var(--shade);cursor:pointer}
+.gestureChoice:focus-within{outline:2px solid var(--accent);outline-offset:1px}
+.gestureChoice .gesture{flex:1;min-width:0;max-width:none;line-height:1.35;color:var(--ink);text-align:start;overflow-wrap:anywhere}
+.gestureChoice .ico{color:var(--muted)}
+.gestureChoice select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.gestureChoice option{color:CanvasText;background:Canvas}
+@container (max-width:490px){
+ .guideRow.trackpad{grid-template-columns:minmax(0,1fr) 32%;gap:7px 12px}
+ .guideRow.trackpad>.fill{grid-column:1/-1}
+}
 .binding output{display:block;text-align:center;padding:18px;background:var(--bar);border-radius:10px;margin-top:12px}
 .binding output[aria-invalid=true]{outline:2px solid #e35454}
 .binding .actions{flex-wrap:wrap;gap:6px}
@@ -484,7 +499,7 @@ html[dir=rtl] #app,html[dir=rtl] :is(.systemOption input[role=switch],kbd,.tabst
 html[dir=rtl] :is(#app nav,#app .finder input,#app .side-item,.listhead .sortTitle,footer .cut,#info,#note,dialog,#popup){direction:rtl;text-align:start}
 html[dir=rtl] #popup button{text-align:start}
 html[dir=rtl] .systemOption :is(select,input[role=switch]){margin:0 auto 0 0}
-html[dir=rtl] .gesture{text-align:left}
+html[dir=rtl] .guideRow>.gesture{text-align:left}
 html[dir=rtl] .permissionButtons{direction:ltr}
 html[dir=rtl] .permissionButtons .btn{direction:rtl}
 html[dir=rtl] .row .cut,html[dir=rtl] .caption,html[dir=rtl] .fileText{unicode-bidi:plaintext}
@@ -1273,8 +1288,7 @@ const translationRows=[
  ["恢复默认","Restore Default","Restaurar original","استعادة الافتراضي","डिफ़ॉल्ट वापस लाएँ","По умолчанию","Valeur par défaut","Restaurar padrão"],
  ["恢复快捷键","Reset Shortcuts","Restaurar atajos","إعادة ضبط الاختصارات","शॉर्टकट रीसेट करें","Сброс сочетаний","Réinitialiser les raccourcis","Redefinir atalhos"],
  ["修改快捷键","Edit Shortcut","Editar atajo","تعديل الاختصار","शॉर्टकट बदलें","Изменить сочетание","Modifier le raccourci","Editar atalho"],
- ["恢复全部默认快捷键？","Reset all shortcuts to their defaults?","¿Restaurar todos los atajos originales?","هل تريد استعادة كل الاختصارات الافتراضية؟","सभी डिफ़ॉल्ट शॉर्टकट वापस लाएँ?","Вернуть все исходные сочетания клавиш?","Rétablir tous les raccourcis d’origine ?","Restaurar todos os atalhos padrão?"],
- ["将重置 {0} 项自定义设置，其他偏好保持不变。","Custom shortcuts to reset: {0}. Other preferences will stay the same.","Se restablecerán los atajos personalizados ({0}). Los demás ajustes no cambiarán.","ستُعاد الاختصارات المخصّصة ({0}) فقط وتبقى بقية التفضيلات.","कस्टम शॉर्टकट ({0}) रीसेट होंगे। अन्य सेटिंग्ज़ नहीं बदलेंगी।","Будут сброшены сочетания клавиш ({0}). Остальные настройки не изменятся.","Raccourcis personnalisés à réinitialiser : {0}. Les autres réglages restent inchangés.","Atalhos personalizados a redefinir: {0}. Os outros ajustes serão mantidos."],
+ ["将重置 {0} 项自定义设置，其他偏好保持不变。","This will reset {0} custom bindings. Other preferences will stay the same.","Se restablecerán {0} asignaciones. Los demás ajustes no cambiarán.","ستُعاد {0} تعيينات مخصّصة وتبقى التفضيلات الأخرى كما هي.","{0} कस्टम सेटिंग रीसेट होंगी। अन्य प्राथमिकताएँ नहीं बदलेंगी।","Будут сброшены пользовательские назначения ({0}). Другие настройки не изменятся.","Les réglages personnalisés ({0}) seront réinitialisés. Les autres préférences resteront intactes.","Serão redefinidas {0} atribuições. As outras preferências não serão alteradas."],
  ["全部恢复","Reset All","Restaurar todo","استعادة الكل","सभी रीसेट करें","Сбросить всё","Tout rétablir","Redefinir tudo"],
  ["未设置","Not Set","Sin asignar","غير معيّن","सेट नहीं","Не задано","Non défini","Não definido"],
  ["      默认  ","      Default: ","      Original: ","      الافتراضي: ","      डिफ़ॉल्ट: ","      По умолчанию: ","      Par défaut : ","      Padrão: "],
@@ -1287,6 +1301,24 @@ const translationRows=[
  ["与当前设置相同，请换一组按键","That’s the current shortcut. Choose another.","Es el atajo actual. Prueba otro.","هذا هو الاختصار الحالي. اختر غيره.","यह मौजूदा शॉर्टकट है। दूसरा चुनें।","Это текущее сочетание. Выберите другое.","C’est le raccourci actuel. Choisissez-en un autre.","É o atalho atual. Escolha outro."],
  ["按回车保存，或继续按键更换","Press Return to save, or enter a different shortcut","Pulsa Intro para guardar o escribe otro atajo","اضغط على رجوع للحفظ أو أدخل اختصارًا آخر","सहेजने के लिए Return दबाएँ या दूसरा शॉर्टकट चुनें","Нажмите Return для сохранения или введите другое сочетание","Entrée pour enregistrer, ou saisissez un autre raccourci","Pressione Return para salvar ou digite outro atalho"],
  ["常用操作","Common Actions","Uso frecuente","إجراءات شائعة","आम कार्य","Частые действия","Actions courantes","Ações comuns"],
+ ["触控板手势","Trackpad Gestures","Gestos del trackpad","إيماءات لوحة التعقب","ट्रैकपैड जेस्चर","Жесты трекпада","Gestes du trackpad","Gestos do trackpad"],
+ ["双指向内捏合","Pinch In","Juntar dos dedos","ضمّ إصبعين","दो उँगलियाँ पास लाएँ","Свести два пальца","Pincer à deux doigts","Juntar dois dedos"],
+ ["双指向外张开","Spread Fingers","Separar dos dedos","إبعاد إصبعين","दो उँगलियाँ फैलाएँ","Развести два пальца","Écarter deux doigts","Afastar dois dedos"],
+ ["双指右滑","Swipe Right","Deslizar a la derecha","السحب لليمين بإصبعين","दाएँ स्वाइप करें","Смахнуть вправо","Balayer à droite","Deslizar à direita"],
+ ["双指左滑","Swipe Left","Deslizar a la izquierda","السحب لليسار بإصبعين","बाएँ स्वाइप करें","Смахнуть влево","Balayer à gauche","Deslizar à esquerda"],
+ ["不使用手势","No Gesture","Sin gesto","بلا إيماءة","कोई जेस्चर नहीं","Без жеста","Aucun geste","Sem gesto"],
+ ["恢复默认手势","Reset Gestures","Restablecer gestos","استعادة الإيماءات","जेस्चर रीसेट करें","Сбросить жесты","Réinitialiser les gestes","Redefinir gestos"],
+ ["选择手势或点按键帽修改","Choose a gesture or click a keycap","Elige un gesto o pulsa una tecla","اختر إيماءة أو انقر على مفتاح","जेस्चर चुनें या कीकैप पर क्लिक करें","Выберите жест или нажмите на клавишу","Choisissez un geste ou cliquez sur une touche","Escolha um gesto ou clique numa tecla"],
+ ["修改「{0}」的手势","Change gesture for “{0}”","Cambiar gesto para «{0}»","تغيير إيماءة «{0}»","“{0}” का जेस्चर बदलें","Изменить жест для «{0}»","Modifier le geste pour « {0} »","Alterar gesto de “{0}”"],
+ ["{0}（与「{1}」交换）","{0} (swap with “{1}”)","{0} (intercambiar con «{1}»)","{0} (تبديل مع «{1}»)","{0} (“{1}” से अदला-बदली करें)","{0} (обменять с «{1}»)","{0} (échanger avec « {1} »)","{0} (trocar com “{1}”)"],
+ ["{0}（从「{1}」移到这里）","{0} (move from “{1}”)","{0} (mover desde «{1}»)","{0} (نقل من «{1}»)","{0} (“{1}” से यहाँ लाएँ)","{0} (перенести из «{1}»)","{0} (réattribuer depuis « {1} »)","{0} (mover de “{1}”)"],
+ ["恢复全部默认快捷键和手势？","Reset all shortcuts and gestures?","¿Restablecer todos los atajos y gestos?","هل تريد إعادة ضبط كل الاختصارات والإيماءات؟","सभी शॉर्टकट और जेस्चर रीसेट करें?","Сбросить все сочетания клавиш и жесты?","Réinitialiser tous les raccourcis et gestes ?","Redefinir todos os atalhos e gestos?"],
+ ["双击文件区空白处","Double-click empty space in the file area","Doble clic en un espacio vacío del área de archivos","انقر مرتين على مساحة فارغة في منطقة الملفات","फ़ाइल क्षेत्र में खाली जगह पर डबल-क्लिक करें","Дважды нажмите на пустое место в области файлов","Double-cliquez sur un espace vide de la zone des fichiers","Clique duas vezes em um espaço vazio na área de arquivos"],
+ ["鼠标后退侧键","Mouse Back button","Botón Atrás del ratón","زر الرجوع الجانبي للفأرة","माउस का पीछे बटन","Кнопка мыши «Назад»","Bouton Précédent de la souris","Botão Voltar do mouse"],
+ ["鼠标前进侧键","Mouse Forward button","Botón Adelante del ratón","زر التقدّم الجانبي للفأرة","माउस का आगे बटन","Кнопка мыши «Вперёд»","Bouton Suivant de la souris","Botão Avançar do mouse"],
+ ["在文件区用双指操作。更改手势不会影响键盘快捷键。","Use two fingers in the file area. Gesture changes leave keyboard shortcuts unchanged.","Usa dos dedos en el área de archivos. Cambiar los gestos no afecta a los atajos de teclado.","استخدم إصبعين في منطقة الملفات. لا يؤثر تغيير الإيماءات في اختصارات لوحة المفاتيح.","फ़ाइल क्षेत्र में दो उँगलियों का उपयोग करें। जेस्चर बदलने से कीबोर्ड शॉर्टकट नहीं बदलते।","Используйте два пальца в области файлов. Изменение жестов не влияет на сочетания клавиш.","Utilisez deux doigts dans la zone des fichiers. Les gestes et les raccourcis clavier se règlent séparément.","Use dois dedos na área de arquivos. Alterar os gestos não afeta os atalhos de teclado."],
+ ["操作","Action","Acción","الإجراء","कार्रवाई","Действие","Action","Ação"],
+ ["手势","Gesture","Gesto","الإيماءة","जेस्चर","Жест","Geste","Gesto"],
  ["目录导航","Navigation","Navegación","التنقل","नेविगेशन","Навигация","Navigation","Navegação"],
  ["文件管理","File Management","Archivos","إدارة الملفات","फ़ाइल प्रबंधन","Файлы","Fichiers","Arquivos"],
  ["复制与移动","Copy and Move","Copiar y mover","النسخ والنقل","कॉपी और मूव","Копии и перенос","Copie et déplacement","Cópia e movimento"],
@@ -1296,12 +1328,8 @@ const translationRows=[
  ["拖放与收藏","Drag and Favorites","Arrastre y favoritos","السحب والمفضلة","ड्रैग और पसंदीदा","Мышь и избранное","Glisser et favoris","Arrastar e favoritos"],
  ["系统与访达","System and Finder","Sistema y Finder","النظام وFinder","सिस्टम और Finder","Система и Finder","Système et Finder","Sistema e Finder"],
  ["返回上级目录","Go to Parent Folder","Subir a la carpeta superior","الانتقال إلى المجلد الأب","मूल फ़ोल्डर में जाएँ","Перейти на уровень выше","Remonter au dossier parent","Ir para a pasta superior"],
- ["触控板双指向内捏合，或双击文件区空白处","Pinch in with two fingers on the trackpad or double-click empty space in the file area","Junta dos dedos en el trackpad o haz doble clic en un espacio vacío del área de archivos","قرّب إصبعين على لوحة التعقب أو انقر مرتين في مساحة فارغة في منطقة الملفات","ट्रैकपैड पर दो उँगलियाँ पास लाएँ या फ़ाइल क्षेत्र में खाली जगह पर डबल-क्लिक करें","Сведите два пальца на трекпаде или дважды щёлкните по пустому месту в области файлов","Rapprochez deux doigts sur le trackpad ou double-cliquez dans un espace vide de la zone des fichiers","Junte dois dedos no trackpad ou clique duas vezes em um espaço vazio na área de arquivos"],
  ["进入文件夹","Enter Folder","Entrar en la carpeta","الدخول إلى المجلد","फ़ोल्डर में जाएँ","Перейти в папку","Ouvrir le dossier","Entrar na pasta"],
- ["触控板双指向外张开","Spread two fingers on the trackpad","Separa dos dedos en el trackpad","باعِد بين إصبعين على لوحة التعقب","ट्रैकपैड पर दो उँगलियाँ फैलाएँ","Разведите два пальца на трекпаде","Écartez deux doigts sur le trackpad","Afaste dois dedos no trackpad"],
- ["优先进入选中的文件夹，未选择时进入指针下的文件夹","Enter the selected folder, or the folder under the pointer if nothing is selected","Entra en la carpeta seleccionada o, si no hay selección, en la que está bajo el puntero","ادخل المجلد المحدد، أو المجلد تحت المؤشر إذا لم تحدد أي عنصر","चुने हुए फ़ोल्डर में जाएँ। कुछ न चुना हो तो पॉइंटर के नीचे वाले फ़ोल्डर में जाएँ","Открывается выбранная папка, а если ничего не выбрано — папка под указателем","Ouvre le dossier sélectionné ou, sans sélection, celui sous le pointeur","Entra na pasta selecionada ou, se nada estiver selecionado, na pasta sob o cursor"],
- ["触控板双指右滑，或按鼠标后退侧键","Swipe right with two fingers or use the mouse’s Back button","Desliza dos dedos a la derecha o usa el botón Atrás del ratón","اسحب بإصبعين إلى اليمين أو اضغط زر الرجوع بالفأرة","दो उँगलियों से दाएँ स्वाइप करें या माउस का पीछे बटन दबाएँ","Смахните двумя пальцами вправо или нажмите «Назад» на мыши","Balayez vers la droite avec deux doigts ou utilisez le bouton Précédent de la souris","Deslize dois dedos para a direita ou use o botão Voltar do mouse"],
- ["触控板双指左滑，或按鼠标前进侧键","Swipe left with two fingers or use the mouse’s Forward button","Desliza dos dedos a la izquierda o usa el botón Adelante del ratón","اسحب بإصبعين إلى اليسار أو اضغط زر التقدّم بالفأرة","दो उँगलियों से बाएँ स्वाइप करें या माउस का आगे बटन दबाएँ","Смахните двумя пальцами влево или нажмите «Вперёд» на мыши","Balayez vers la gauche avec deux doigts ou utilisez le bouton Suivant de la souris","Deslize dois dedos para a esquerda ou use o botão Avançar do mouse"],
+ ["未选择时，手势可进入指针下的文件夹","With no selection, the gesture enters the folder under the pointer","Sin selección, el gesto abre la carpeta bajo el puntero","عند عدم التحديد، تفتح الإيماءة المجلد تحت المؤشر","चयन न हो तो जेस्चर पॉइंटर के नीचे वाला फ़ोल्डर खोलता है","Без выделения жест открывает папку под указателем","Sans sélection, le geste ouvre le dossier sous le pointeur","Sem seleção, o gesto abre a pasta sob o cursor"],
  ["打开选中项目","Open Selected Items","Abrir selección","فتح المحدد","चुने आइटम खोलें","Открыть выбранное","Ouvrir la sélection","Abrir seleção"],
  ["回车","Return","Intro","رجوع","Return","Ввод","Entrée","Return"],
  ["输入文件路径可定位并选中文件","Enter a file path to locate and select it","Escribe la ruta de un archivo para seleccionarlo","أدخل مسار الملف لتحديد موقعه واختياره","फ़ाइल चुनने के लिए उसका पथ लिखें","Введите путь к файлу, чтобы выделить его","Saisissez un chemin pour sélectionner le fichier","Digite o caminho para localizar e selecionar o arquivo"],
@@ -1384,7 +1412,6 @@ const translationRows=[
  ["快捷键与操作","Shortcuts and Actions","Atajos y acciones","الاختصارات والإجراءات","शॉर्टकट और कार्य","Команды и сочетания","Raccourcis et actions","Atalhos e ações"],
  ["搜索操作或快捷键","Find actions or shortcuts","Buscar acciones o atajos","ابحث عن إجراء أو اختصار","कार्य या शॉर्टकट खोजें","Поиск команд и сочетаний","Rechercher une action ou un raccourci","Buscar ações ou atalhos"],
  ["搜索所有操作和快捷键","Search all actions and shortcuts","Buscar todas las acciones y atajos","البحث في كل الإجراءات والاختصارات","सभी कार्य और शॉर्टकट खोजें","Искать все команды и сочетания","Rechercher parmi toutes les actions et raccourcis","Buscar em todas as ações e atalhos"],
- ["点按键帽修改快捷键","Click a keycap to edit a shortcut","Pulsa una tecla para editar el atajo","انقر على مفتاح لتعديل الاختصار","बदलने के लिए कुंजी पर क्लिक करें","Нажмите клавишу для изменения","Cliquez sur une touche pour modifier le raccourci","Clique em uma tecla para editar o atalho"],
  ["搜索结果 · ","Results · ","Resultados · ","النتائج · ","नतीजे · ","Результаты · ","Résultats · ","Resultados · "],
  ["修改「{0}」的快捷键","Edit shortcut for “{0}”","Editar el atajo de «{0}»","تعديل اختصار «{0}»","“{0}” का शॉर्टकट बदलें","Изменить сочетание для «{0}»","Modifier le raccourci de « {0} »","Editar atalho para “{0}”"],
  ["由 macOS 控制","Controlled by macOS","Lo controla macOS","يتحكم به macOS","macOS द्वारा नियंत्रित","Управляется macOS","Géré par macOS","Controlado pelo macOS"],
@@ -1961,7 +1988,7 @@ function sidebar(){
 function toolbar(){
  const t=tab(), blocked=!t.sel.length
  return (!side&&!mobile()?windowLights():'')+tool('panel-left',tr('切换侧边栏'),'side','',19)+separator+
- tool('chevron-left',tr('后退'),'back','',20,!t.back.length)+tool('chevron-right',tr('前进'),'forward','',20,!t.forward.length)+tool('arrow-up',tr('上一级'),'up','wide',19,!upTarget(t))+tool('history',tr('最近访问的文件夹'),'history','history',18)+separator+
+ tool('chevron-left',navigationHint('back'),'back','',20,!t.back.length)+tool('chevron-right',navigationHint('forward'),'forward','',20,!t.forward.length)+tool('arrow-up',navigationHint('up'),'up','wide',19,!upTarget(t))+tool('history',tr('最近访问的文件夹'),'history','history',18)+separator+
  `<button type="button" class="tool createMenu" title="${tr('新建文件夹、文件或从模板新建')}" aria-label="${tr('新建')}" aria-haspopup="menu" data-act="createMenu" ${canCreate(t.id)?'':'disabled'}>${icon('plus',19)}${icon('chevron-down',11)}</button>`+tool('copy',tr('复制'),'copy','optional',18,blocked)+tool('trash-2',tr('移到废纸篓'),'delete','wide',18,blocked)+separator+
  tool('tag',tr('设置标签'),'tag','optional',18,blocked)+tool('eye',[tr('快速查看'),keyHint('空格')].filter(Boolean).join(' · '),'preview','wide',20,blocked)+tool('ellipsis',tr('更多工具 · 拖入文件即可暂存'),'more')+stretch+
  `<label class="finder">${icon('search',16)}<input type="search" id="search" placeholder="${tr('搜索')}" aria-label="${tr('搜索当前文件夹')}" autocomplete="off" value="${esc(t.query)}"><kbd>${esc(keyHint('⌘ F'))}</kbd></label>`+
@@ -2303,10 +2330,10 @@ function demoOptions(){
  $('#color').onchange=e=>{tint=e.target.checked;render()}
 }
 const guideRows=[
- ["目录导航", "返回上级目录", "⌘ ↑", "触控板双指向内捏合，或双击文件区空白处", "", true],
- ["目录导航", "进入文件夹", "", "优先进入选中的文件夹，未选择时进入指针下的文件夹", "触控板双指向外张开", false],
- ["目录导航", "后退", "⌘ [", "触控板双指右滑，或按鼠标后退侧键", "", false],
- ["目录导航", "前进", "⌘ ]", "触控板双指左滑，或按鼠标前进侧键", "", false],
+ ["目录导航", "返回上级目录", "⌘ ↑", "双击文件区空白处", "", true, "up", "pinchIn"],
+ ["目录导航", "进入文件夹", "", "未选择时，手势可进入指针下的文件夹", "", false, "enter", "pinchOut"],
+ ["目录导航", "后退", "⌘ [", "鼠标后退侧键", "", false, "back", "swipeRight"],
+ ["目录导航", "前进", "⌘ ]", "鼠标前进侧键", "", false, "forward", "swipeLeft"],
  ["目录导航", "打开选中项目", "回车", "", "", false],
  ["目录导航", "编辑路径", "⌘ L", "输入文件路径可定位并选中文件", "", false],
  ["目录导航", "复制并选中当前路径", "", "", "点按地址栏的当前目录名", false],
@@ -2361,8 +2388,9 @@ const guideRows=[
  ["系统与访达", "跳转到指定目录", "⇧ ⌘ G", "在打开或存储面板中使用，再粘贴路径并回车", "", false],
  ["系统与访达", "从程序坞打开文件夹", "", "", "拖到 Twinly 图标上", false]
 ]
-// 窗口恢复偏好保存在浏览器，其他系统选项和快捷键只在当前页演示。
-// 快捷键目录由 Swift 自动同步，只有展示字段翻译，命令映射仍使用第 3 列的原始键位。
+// 窗口恢复偏好保存在浏览器，其他系统选项、快捷键和手势只在当前页演示。
+// 快捷键目录由 Swift 自动同步。只翻译展示字段，保留原文供跨语言搜索。
+const guideText=new Map(guideRows.map(r=>[r,[r[1],r[3],r[4]].join(' ')]))
 for(const row of guideRows)for(const i of [0,1,3,4])row[i]=tr(row[i])
 const customKeys=new Map(), systemDemo={viewer:false,desktop:false,login:false,reuse:true,destination:0}
 function settingsTabs(files=false){
@@ -2553,19 +2581,46 @@ function systemSettings(){
  $('#destination').onchange=e=>systemDemo.destination=e.target.selectedIndex
  refreshSettings()
 }
+// 目录导航、手势分类和搜索共享同一行。只保存偏离默认值的设置，空字符串表示主动解绑。
+const gestureRows=guideRows.filter(row=>row[6]),customGestures=new Map()
+const trackpadGestures={
+ pinchIn:{name:'双指向内捏合',symbol:'minimize-2',side:'up'},
+ pinchOut:{name:'双指向外张开',symbol:'maximize-2',side:'down'},
+ swipeRight:{name:'双指右滑',symbol:'arrow-right',side:'back'},
+ swipeLeft:{name:'双指左滑',symbol:'arrow-left',side:'forward'}
+}
+const gestureName=id=>trackpadGestures[id]?.name||'不使用手势'
+const gestureFor=row=>customGestures.get(row)??row[7]
+const gestureOwner=id=>id&&gestureRows.find(row=>gestureFor(row)===id)
+function changeGesture(row,id){
+ const old=gestureFor(row),holder=gestureOwner(id)
+ if(old===id)return
+ function assign(target,value){
+  if(value===target[7])customGestures.delete(target)
+  else customGestures.set(target,value)
+ }
+ // 选择已占用的手势时对调。当前项未绑定，原占用者就得到未绑定状态。
+ if(holder)assign(holder,old)
+ assign(row,id)
+}
 const keysFor=row=>customKeys.get(row)??row[2]
 // 备用键只随默认绑定生效，校验、分发与菜单共用同一份设置。
 const alternateKeys={'回车':['⌘ O','⌘ ↓'],'⌘ ↑':['⌫'],'⌘ [':['⌥ ←'],'⌘ ]':['⌥ →'],'⌘ L':['F4'],'⇧ ⌘ N':['F7'],'⌘ ⌫':['F8','⌦']}
-const bindable=guideRows.filter(r=>r[2]&&![tr('取消拖放'),tr('跳转到指定目录')].includes(r[1]))
-const bindings=(row,value=keysFor(row))=>value===row[2]?[value,...alternateKeys[value]||[]]:value?[value]:[]
+const bindable=guideRows.filter(r=>r[6]||r[2]&&![tr('取消拖放'),tr('跳转到指定目录')].includes(r[1]))
+const bindings=(row,value=keysFor(row))=>!value?[]:value===row[2]?[value,...alternateKeys[value]||[]]:[value]
 const reservedKeys=new Set(['⌘Q','⌘H','⌘M','⌘Tab','⇧⌘Tab','⌘空格','⌃空格','⌘`','⌥⌘Esc','⌃⌘Q','⇧⌘3','⇧⌘4','⇧⌘5','⇧⌘6'])
 const keyHint=key=>keyName(keysFor(bindable.find(r=>r[2]===key)))
 const caps=keys=>keys?keys.split(' ').map(k=>`<kbd>${esc(tr(k))}</kbd>`).join(''):tr('未设置')
 function matchGuide(row,input,binding){
- const [group,title,,note,gesture,common]=row
- if(input==='双指缩放')return title===tr('返回上级目录')||title===tr('进入文件夹')
+ const [group,title,,note,gesture,common,action]=row
+ if(['手势','触控板','触控板手势',tr('手势').toLowerCase(),tr('触控板手势').toLowerCase()].includes(input))return !!action
+ const id=gestureFor(row),trackpad=action?gestureName(id):''
+ if(input==='双指缩放'||input==='缩放')return id==='pinchIn'||id==='pinchOut'
+ if(['缩小','双指缩小','双指捏合'].includes(input))return id==='pinchIn'
+ if(['放大','双指放大','双指张开'].includes(input))return id==='pinchOut'
+ if(['横滑','轻扫','双指横滑'].includes(input))return id==='swipeRight'||id==='swipeLeft'
  const text=(({改名:tr('重命名'),删除:tr('移到废纸篓'),复制路径:tr('复制完整路径'),finder:tr('访达'),上一级:tr('上级目录'),快速查看:tr('快速预览')})[input]||input).toLowerCase()
- if(group.toLowerCase()===text||[title,note,gesture].join(' ').toLowerCase().includes(text)||common&&text===tr('常用操作').toLowerCase())return true
+ if(group.toLowerCase()===text||[guideText.get(row),title,note,gesture,trackpad,tr(trackpad)].join(' ').toLowerCase().includes(text)||common&&text===tr('常用操作').toLowerCase())return true
  const names={control:'⌃',ctrl:'⌃',command:'⌘',cmd:'⌘',shift:'⇧',option:'⌥',alt:'⌥',space:'空格',return:'回车',enter:'回车',delete:'⌫'}
  const chord=text.replaceAll(tr('空格').toLowerCase(),'空格').replaceAll(tr('回车').toLowerCase(),'回车').replace(/[+\s]/g,'').replace(/control|ctrl|command|cmd|shift|option|alt|space|return|enter|delete/g,k=>names[k])
  const flags=[...'⌃⌥⇧⌘'].filter(k=>chord.includes(k))
@@ -2573,20 +2628,35 @@ function matchGuide(row,input,binding){
  if(!key)return flags.length&&(flags.every(k=>keys.includes(k))||flags.every(k=>gesture.includes(k)))
  return keys.pop()===key&&(!flags.length||flags.length===keys.length&&flags.every(k=>keys.includes(k)))
 }
+function navigationHint(action){
+ const row=gestureRows.find(r=>r[6]===action),id=gestureFor(row)
+ return esc([row[1],keyName(keysFor(row)),id&&tr(gestureName(id))].filter(Boolean).join(' · '))
+}
+function gestureMenu(row){
+ const current=gestureFor(row),hint=esc(tr('修改「{0}」的手势',row[1]))
+ const choices=[...Object.keys(trackpadGestures),''].map(id=>{
+  const holder=gestureOwner(id),name=tr(gestureName(id))
+  const label=!holder||holder===row?name:current?tr('{0}（与「{1}」交换）',name,holder[1]):tr('{0}（从「{1}」移到这里）',name,holder[1])
+  return `<option value="${id}" ${id===current?'selected':''}>${esc(label)}</option>`
+ })
+ return `<label class="line gestureChoice">${current?icon(trackpadGestures[current].symbol,14):''}<span class="gesture" aria-hidden="true">${esc(tr(gestureName(current)))}</span>${icon('chevron-down',14)}
+  <select data-gesture="${row[6]}" aria-label="${hint}" title="${hint}">${choices.join('')}</select></label>`
+}
 function shortcuts(section=tr('常用操作'),query=''){
- const groups=[tr('常用操作'),...new Set(guideRows.map(r=>r[0]))]
- const symbols=['star','history','folder','copy','columns-2','search','layers-3','arrow-down-circle','settings']
+ const trackpad=tr('触控板手势')
+ const groups=[tr('常用操作'),trackpad,...new Set(guideRows.map(r=>r[0]))]
+ const symbols=['star','maximize-2','history','folder','copy','columns-2','search','layers-3','arrow-down-circle','settings']
  modal(tr('快捷键与操作'),`<div class="guideGrid">
  <div class="guideTabs">${groups.map((g,i)=>`<button>${icon(symbols[i],16)}${esc(g)}</button>`).join('')}</div>
  <div class="guideBody"><input id="guideSearch" type="search" class="field" placeholder="${tr('搜索操作或快捷键')}" aria-label="${tr('搜索所有操作和快捷键')}" autofocus>
  <h3 id="guideHeading" aria-live="polite"></h3><div id="guideList"></div></div></div>
- <div class="line guideFoot"><span>${tr('点按键帽修改快捷键')}</span>${stretch}<button class="btn" id="resetKeys">${tr('全部恢复默认…')}</button><button class="btn primary" data-act="dismiss">${tr('完成')}</button></div>`,'guide')
+ <div class="line guideFoot"><span>${tr('选择手势或点按键帽修改')}</span>${stretch}<button class="btn" id="resetKeys">${tr('全部恢复默认…')}</button><button class="btn primary" data-act="dismiss">${tr('完成')}</button></div>`,'guide')
  const field=$('#guideSearch'),tabs=$$('.guideTabs button'),list=$('#guideList')
  function refresh(){
   const q=field.value.trim().toLowerCase()
   const matched=new Map()
   const rows=guideRows.filter(r=>{
-   if(!q)return section===tr('常用操作')?r[5]:r[0]===section
+   if(!q)return section===trackpad?!!r[6]:section===tr('常用操作')?r[5]:r[0]===section
    const chord=[keysFor(r),...bindings(r).slice(1)].find(k=>matchGuide(r,q,k))
    if(chord===undefined)return false
    matched.set(r,chord)
@@ -2594,26 +2664,43 @@ function shortcuts(section=tr('常用操作'),query=''){
   })
   tabs.forEach((b,i)=>b.setAttribute('aria-pressed',String(!q&&groups[i]===section)))
   $('#guideHeading').textContent=q?tr('搜索结果 · ')+rows.length:section
+  $('#resetKeys').disabled=!customKeys.size&&!customGestures.size
   list.innerHTML=rows.map(r=>{
-   const [,title,keys,note,gesture]=r
+   const [,title,keys,note,gesture,,action]=r
    const binding=gesture?`<span class="gesture">${esc(gesture)}</span>`:[tr('取消拖放'),tr('跳转到指定目录')].includes(title)?caps(keys):
-    `<button aria-label="${tr('修改快捷键 ·')+' ·'} ${esc(title)}" title="${tr('修改快捷键')}" data-binding="${guideRows.indexOf(r)}">${caps(matched.get(r)??keysFor(r))}</button>`
-   return `<div class="guideRow"><div class="fill">${esc(title)}${note?`<small>${esc(note)}</small>`:''}</div>${binding}</div>`
+    `<button aria-label="${tr('修改快捷键')} · ${esc(title)}" title="${tr('修改快捷键')}" data-binding="${guideRows.indexOf(r)}">${caps(matched.get(r)??keysFor(r))}</button>`
+   return `<div class="guideRow${action?' trackpad':''}"><div class="fill">${esc(title)}${note?`<small>${esc(note)}</small>`:''}</div>${action?gestureMenu(r):''}${binding}</div>`
   }).join('')||`<p>${tr('没有匹配的操作')}</p><button class="btn" id="clearGuide">${tr('清除搜索')}</button>`
+  if(!q&&section===trackpad){
+   list.insertAdjacentHTML('beforeend',`<div class="line gestureHelp"><small class="fill">${tr('在文件区用双指操作。更改手势不会影响键盘快捷键。')}</small><button class="btn" id="resetGestures">${tr('恢复默认手势')}</button></div>`)
+   $('#resetGestures').disabled=!customGestures.size
+   $('#resetGestures').onclick=()=>{customGestures.clear();chromeUI();refresh()}
+  }
   list.scrollTop=0
   if(!rows.length)$('#clearGuide').onclick=()=>{field.value='';refresh();field.focus()}
  }
  tabs.forEach((b,i)=>b.onclick=()=>{section=groups[i];field.value='';refresh()})
+ list.onchange=e=>{
+  const action=e.target.dataset.gesture
+  if(!action)return
+  const top=list.scrollTop
+  changeGesture(gestureRows.find(r=>r[6]===action),e.target.value)
+  chromeUI();refresh()
+  list.scrollTop=top
+  const next=list.querySelector('[data-gesture="'+action+'"]')||field
+  next.focus({preventScroll:true})
+ }
  list.onclick=e=>{
+  if(e.target.closest('.gestureChoice'))return
   const button=e.target.closest('.guideRow')?.querySelector('[data-binding]')
   if(button)editBinding(guideRows[+button.dataset.binding],()=>shortcuts(section,field.value))
  }
- $('#resetKeys').disabled=!customKeys.size
  $('#resetKeys').onclick=()=>{
-  modal(tr('恢复快捷键'),`<p>${tr('恢复全部默认快捷键？')} `+tr('将重置 {0} 项自定义设置，其他偏好保持不变。',customKeys.size)+`</p><div class="actions line"><button class="btn" id="cancelReset">${tr('取消')}</button><button class="btn primary" id="confirmReset">${tr('全部恢复')}</button></div>`)
+  const count=customKeys.size+customGestures.size
+  modal(tr('恢复快捷键'),`<p>${tr('恢复全部默认快捷键和手势？')} `+tr('将重置 {0} 项自定义设置，其他偏好保持不变。',count)+`</p><div class="actions line"><button class="btn" id="cancelReset">${tr('取消')}</button><button class="btn primary" id="confirmReset">${tr('全部恢复')}</button></div>`)
   $('#cancelReset').onclick=()=>shortcuts(section,field.value)
   dialog.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();$('#cancelReset').click()}}
-  $('#confirmReset').onclick=()=>{customKeys.clear();chromeUI();shortcuts(section,field.value)}
+  $('#confirmReset').onclick=()=>{customKeys.clear();customGestures.clear();chromeUI();shortcuts(section,field.value)}
  }
  field.value=query;field.oninput=refresh;refresh();field.focus()
 }
@@ -2675,7 +2762,7 @@ function guideCommand(e,t){
  const row=bindable.find(r=>bindings(r).includes(chord))
  if(!row)return [...customKeys.keys()].some(r=>bindings(r,r[2]).includes(chord))
  const key=row[2]
- const action=guideActions[key]
+ const action=row[6]||guideActions[key]
  if(e.repeat&&(key==='⌘ W'||['preview','new','newFile'].includes(action)))return true
  if(action)execute(action)
  else if(key==='⌘ F')$('#search').select()
@@ -2843,6 +2930,11 @@ function execute(action,el,ev){
   }
   break
  }
+ case 'enter':{
+  const target=enterTarget(t)
+  if(target)go(target,t)
+  break
+ }
  case 'back':case 'forward':
  if(t[a].length){t[a==='back'?'forward':'back'].push(t.id);go(t[a].pop(),t,false)}
  break
@@ -2905,17 +2997,35 @@ function anchorFolder(s){
  if(left>=right||top>=bottom)return
  s.box.style.transformOrigin=((left+right)/2-bounds.left)+'px '+((top+bottom)/2-bounds.top)+'px'
 }
-function beginFeedback(s,arrow){
+// 起手时记录本次可能执行的两个动作和目标。横滑也可以进入文件夹，不能到达阈值后才命中行。
+function startGesture(e,area,ids){
+ const actions=Object.fromEntries(ids.map(id=>[id,gestureOwner(id)?.[6]]))
+ if(!Object.values(actions).some(Boolean))return null
+ const index=+area.closest('section').dataset.pane,t=tab(index)
+ const column=e.target.closest('.column')
+ const hover=!t.sel.length&&(!column||column.dataset.place===t.id)?e.target.closest('[data-file]')?.dataset.file:null
+ const targets={up:upTarget(t),back:t.back.at(-1),forward:t.forward.at(-1)}
+ if(Object.values(actions).includes('enter'))targets.enter=enterTarget(t,hover)
+ return {area,index,box:area.querySelector('.scroller'),tab:t,origin:t.id,hover,actions,targets,peak:0}
+}
+function beginFeedback(s,gesture){
+ s.gesture=gesture
+ s.action=s.actions[gesture]
+ if(!s.action||gestureOwner(gesture)?.[6]!==s.action)return false
+ s.target=s.targets[s.action]
  cancelPathClick()
  s.area.querySelector('.swipeHint')?.remove()
  for(const motion of s.box.getAnimations())motion.cancel()
- if(!s.target)return
- if(s.action==='down'&&!reduceMotion.matches)anchorFolder(s)
+ if(!s.target)return true
+ if(s.action==='enter'&&s.zoomDirection&&!reduceMotion.matches)anchorFolder(s)
+ // 提示位置和跟手动效服从手指方向，箭头和目录名说明松手后将执行的操作。
+ const arrow={up:'arrow-up',enter:'arrow-down',back:'arrow-left',forward:'arrow-right'}[s.action]
  s.hint=document.createElement('div')
- s.hint.className='swipeHint '+s.action
+ s.hint.className='swipeHint '+trackpadGestures[gesture].side
  s.hint.innerHTML=icon(arrow,20)+'<bdi class="cut">'+esc(title(s.target))+'</bdi>'
  s.area.append(s.hint)
  if(!reduceMotion.matches)s.hint.animate([{opacity:0},{opacity:1}],{duration:75,easing:'ease-out'})
+ return true
 }
 function followHint(s,ready,amount){
  if(!s.hint)return
@@ -2925,9 +3035,10 @@ function followHint(s,ready,amount){
  s.hint.style.transform=(s.zoomDirection?'translateX':'translateY')+'(-50%) scale('+(.88+.12*progress)+')'
 }
 function currentGestureTarget(s){
- if(!s.zoomDirection)return s.tab[s.action].at(-1)
- if(s.tab.id!==s.origin)return
- return s.action==='up'?upTarget(s.tab):enterTarget(s.tab,s.hover)
+ if(s.tab.id!==s.origin||gestureOwner(s.gesture)?.[6]!==s.action)return
+ if(s.action==='up')return upTarget(s.tab)
+ if(s.action==='enter')return enterTarget(s.tab,s.hover)
+ return s.tab[s.action].at(-1)
 }
 function finishFeedback(s,commit){
  if(!s.area.isConnected)return
@@ -2937,7 +3048,7 @@ function finishFeedback(s,commit){
   const other='section[data-pane="'+(1-s.index)+'"] .fileViewport'
   const offsets=$$(other+' :is(.scroller,.column)').map(el=>[el.scrollLeft,el.scrollTop])
   active=s.index
-  execute(s.action==='down'?'go:'+s.target:s.action)
+  execute(s.action==='enter'?'go:'+s.target:s.action)
   $$(other+' :is(.scroller,.column)').forEach((el,i)=>el.scrollTo(...offsets[i]))
   focusFiles()
   if(animate)$('section.current .fileViewport>.scroller').animate([
@@ -2992,9 +3103,12 @@ function followPinch(s,scale){
  if(!s.zoomDirection){
   if(Math.abs(delta)<150)return
   s.zoomDirection=Math.sign(delta)
-  s.action=delta>0?'down':'up'
-  s.target=delta>0?s.down:s.up
-  beginFeedback(s,'arrow-'+s.action)
+  if(!beginFeedback(s,delta>0?'pinchOut':'pinchIn')){
+   // 已禁用的方向也要结束本次识别，避免回拉时误触另一个已绑定方向。
+   s.disabled=true
+   zoomClaimed=false
+   return cancelPinch()
+  }
  }
  const amount=delta*s.zoomDirection
  if(amount<=0||amount<s.peak-400)return cancelPinch()
@@ -3014,7 +3128,7 @@ function trackPinch(e){
  lastZoom=e.timeStamp
  // 原生捏合有时还会产生滚轮事件。已收手的尾帧也只抑制页面缩放，不再跳转第二级。
  if(!native&&(pinch?.native||!first&&zoomClaimed&&!pinch)){
-  if(area&&e.cancelable)e.preventDefault()
+  if(area&&!pinch?.disabled&&e.cancelable)e.preventDefault()
   return
  }
  if(first){
@@ -3023,18 +3137,16 @@ function trackPinch(e){
   endPinch(false)
   if(!area||e.defaultPrevented||!e.cancelable||controlDown||e.altKey||e.shiftKey||e.metaKey||e.buttons||
      e.target.closest('button,input,textarea,select,[contenteditable]')||gestureBlocked())return
-  const index=+area.closest('section').dataset.pane,t=tab(index)
-  const column=e.target.closest('.column')
-  const hover=!t.sel.length&&(!column||column.dataset.place===t.id)?e.target.closest('[data-file]')?.dataset.file:null
+  const start=startGesture(e,area,['pinchIn','pinchOut'])
+  if(!start)return
   zoomClaimed=true
-  pinch={area,index,box:area.querySelector('.scroller'),tab:t,native,origin:t.id,hover,
-   up:upTarget(t),down:enterTarget(t,hover),peak:0,scale:1}
+  pinch={...start,native,scale:1}
  }
  const s=pinch
  if(!s||native!==s.native)return
- if(e.cancelable)e.preventDefault()
  if(area!==s.area||!s.area.isConnected||gestureBlocked()||controlDown||e.altKey||e.shiftKey||e.metaKey||e.buttons)cancelPinch()
  if(!s.cancelled&&e.type!=='gesturecancel')followPinch(s,native?(e.scale??s.scale):s.scale*Math.exp(-e.deltaY/100))
+ if(!s.disabled&&e.cancelable)e.preventDefault()
  if(e.type==='gestureend'||e.type==='gesturecancel'){
   endPinch(e.type==='gestureend')
   return
@@ -3068,7 +3180,7 @@ document.addEventListener('wheel',e=>{
   return trackPinch(e)
  }
  if(pinch?.native&&!pinch.cancelled){
-  if(e.cancelable&&pinch.area.contains(e.target))e.preventDefault()
+  if(pinch.zoomDirection&&e.cancelable&&pinch.area.contains(e.target))e.preventDefault()
   return
  }
  if(pinch&&(e.deltaX||e.deltaY))cancelPinch()
@@ -3088,7 +3200,9 @@ document.addEventListener('wheel',e=>{
   const box=area.querySelector('.scroller')
   // 分栏等内容有水平滚动范围时，首尾两端也保留原滚动行为。
   if(box.scrollWidth>box.clientWidth||[...box.querySelectorAll('.column')].some(c=>c.scrollWidth>c.clientWidth))return
-  swipe={area,box,index,tab:tab(index),x:0,y:0,peak:0}
+  const start=startGesture(e,area,['swipeRight','swipeLeft'])
+  if(!start)return
+  swipe={...start,x:0,y:0}
  }
  const s=swipe
  if(s.area!==area)return cancelSwipe()
@@ -3097,14 +3211,12 @@ document.addEventListener('wheel',e=>{
  const distance=Math.abs(s.x)
  if(!s.sign&&Math.max(distance,s.y)<7)return
  if(distance<s.y*2||distance<s.peak-10||s.sign&&Math.sign(s.x)!==s.sign)return cancelSwipe()
- if(e.cancelable)e.preventDefault()
  if(!s.sign){
-  momentumPane=index
   s.sign=Math.sign(s.x)
-  s.action=s.sign<0?'back':'forward'
-  s.target=s.tab[s.action].at(-1)
-  beginFeedback(s,s.sign<0?'arrow-left':'arrow-right')
+  if(!beginFeedback(s,s.sign<0?'swipeRight':'swipeLeft'))return cancelSwipe()
+  momentumPane=index
  }
+ if(e.cancelable)e.preventDefault()
  s.peak=Math.max(s.peak,distance)
  // 用峰值判定已经越过的阈值，忽略末尾几像素抖动。主动回拉超过 10 像素则在上方取消。
  const ready=!!s.target&&s.peak>=swipeThreshold&&distance>=swipeThreshold-4

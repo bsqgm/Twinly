@@ -13,7 +13,7 @@ final class FileArea: Surface {
 
     let rows = Rows()
     private let hint = NavigationHint()
-    private var arrival: (version: Int, direction: NavigationGestures.Direction)?
+    private var arrival: (version: Int, motion: TrackpadGesture)?
     private var reduceMotion = false
     private var zoomOrigin: NSPoint?
 
@@ -44,11 +44,11 @@ final class FileArea: Surface {
         rows.place(rows.frame.minX, 0, bounds.width, bounds.height)
         rows.needsDisplay = true
         let width = min(240, bounds.width * 0.7, hint.intrinsicContentSize.width)
-        if hint.direction.isZoom {
-            let y: CGFloat = hint.direction == .up ? 12 : bounds.height - 54
+        if hint.motion.isZoom {
+            let y: CGFloat = hint.motion == .pinchIn ? 12 : bounds.height - 54
             hint.place((bounds.width - width) / 2, y, width, 42)
         } else {
-            hint.place(hint.direction == .back ? 12 : bounds.width - width - 12, bounds.midY - 21, width, 42)
+            hint.place(hint.motion == .swipeRight ? 12 : bounds.width - width - 12, bounds.midY - 21, width, 42)
         }
     }
 
@@ -56,7 +56,7 @@ final class FileArea: Surface {
         !isHiddenOrHasHiddenAncestor && bounds.contains(convert(windowPoint, from: nil))
     }
 
-    func begin(_ direction: NavigationGestures.Direction, target: URL?, origin: NSPoint? = nil,
+    func begin(_ motion: TrackpadGesture, direction: NavigationGestures.Direction, target: URL?, origin: NSPoint? = nil,
                reduceMotion: Bool = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion) {
         self.reduceMotion = reduceMotion
         zoomOrigin = origin
@@ -64,6 +64,7 @@ final class FileArea: Surface {
         rows.layer?.removeAnimation(forKey: "history.fade")
         rows.layer?.removeAnimation(forKey: "navigation.radius")
         hint.layer?.removeAnimation(forKey: "history.fade")
+        hint.motion = motion
         hint.direction = direction
         hint.title = target.map(Directory.title)
         if target != nil && !reduceMotion { fade(hint, from: 0, to: 1, duration: 0.075) }
@@ -74,17 +75,17 @@ final class FileArea: Surface {
 
     func follow(distance: CGFloat, ready: Bool) {
         let available = hint.title != nil
-        let progress = reduceMotion ? 1 : min(1, distance / hint.direction.threshold)
+        let progress = reduceMotion ? 1 : min(1, distance / hint.motion.threshold)
         if !reduceMotion {
-            if hint.direction.isZoom {
-                let amount = (available ? 0.16 : 0.026) * (1 - exp(-distance / hint.direction.threshold))
-                let scale = hint.direction == .up ? 1 - amount : 1 + amount
+            if hint.motion.isZoom {
+                let amount = (available ? 0.16 : 0.026) * (1 - exp(-distance / hint.motion.threshold))
+                let scale = hint.motion == .pinchIn ? 1 - amount : 1 + amount
                 setZoom(scale, radius: progress * (available ? 10 : 3))
             } else {
                 // 位移先跟手，随后逐渐减速。无历史时只让文件区轻微让步。
                 let limit = available ? min(112, bounds.width * 0.3) : 16
                 let offset = limit * (1 - exp(-distance / (available ? 105 : 82)))
-                rows.setFrameOrigin(NSPoint(x: hint.direction == .back ? offset : -offset, y: 0))
+                rows.setFrameOrigin(NSPoint(x: hint.motion == .swipeRight ? offset : -offset, y: 0))
             }
         }
         hint.ready = ready
@@ -95,7 +96,7 @@ final class FileArea: Surface {
         }
     }
 
-    /// 只变换显示图层，补偿 AppKit 管理的锚点。放大时目标图标保持原位，收拢和入场时保持中心不动。
+    /// 只变换显示图层，补偿 AppKit 管理的锚点。进入文件夹时绕目标图标缩放，其他缩放和入场以文件区中心为准。
     private func zoomTransform(_ scale: CGFloat, around origin: NSPoint? = nil) -> CATransform3D {
         let anchor = rows.layer?.anchorPoint ?? .zero
         let focus = origin ?? NSPoint(x: rows.bounds.midX, y: rows.bounds.midY)
@@ -124,7 +125,7 @@ final class FileArea: Surface {
         // 确认后先让旧列表停在手指松开的位置，给目录读取留出时间。
         // 如果是慢盘或读取失败，旧页也能自行复位，避免文件长期偏出窗口。
         let delay: TimeInterval = navigating ? 0.08 : 0
-        if hint.direction.isZoom {
+        if hint.motion.isZoom {
             let zoom = rows.layer?.transform ?? CATransform3DIdentity
             let radius = rows.layer?.cornerRadius ?? 0
             setZoom(1, radius: 0)
@@ -135,8 +136,8 @@ final class FileArea: Surface {
         if opacity > 0 { fade(hint, from: opacity, to: 0, duration: 0.115) }
     }
 
-    func expectArrival(version: Int, direction: NavigationGestures.Direction) {
-        arrival = (version, direction)
+    func expectArrival(version: Int, motion: TrackpadGesture) {
+        arrival = (version, motion)
     }
 
     /// 只给本次滑动实际读出的目录做入场。读取失败、后续刷新或切换标签页不能带出旧动画。
@@ -144,11 +145,11 @@ final class FileArea: Surface {
         guard let pending = arrival else { return }
         arrival = nil
         guard pending.version == version, !reduceMotion else { return }
-        if pending.direction.isZoom {
-            let scale: CGFloat = pending.direction == .up ? 1.045 : 0.955
-            animateZoom(from: zoomTransform(scale), radius: pending.direction == .up ? 0 : 6, delay: 0)
+        if pending.motion.isZoom {
+            let scale: CGFloat = pending.motion == .pinchIn ? 1.045 : 0.955
+            animateZoom(from: zoomTransform(scale), radius: pending.motion == .pinchIn ? 0 : 6, delay: 0)
         } else {
-            animate("transform.translation.x", from: pending.direction == .back ? -32.0 : 32.0, to: 0, duration: 0.19)
+            animate("transform.translation.x", from: pending.motion == .swipeRight ? -32.0 : 32.0, to: 0, duration: 0.19)
         }
         fade(rows, from: 0.6, to: 1, duration: 0.19)
     }
@@ -183,6 +184,8 @@ final class FileArea: Surface {
 }
 
 private final class NavigationHint: Surface {
+    // 提示所在的边缘跟随手势，箭头指向命令对应的方向。
+    var motion: TrackpadGesture = .swipeRight
     var direction: NavigationGestures.Direction = .back
     var scale: CGFloat = 1 { didSet { if scale != oldValue { needsDisplay = true } } }
     var title: String?
@@ -202,7 +205,7 @@ private final class NavigationHint: Surface {
         NSGraphicsContext.saveGraphicsState()
         defer { NSGraphicsContext.restoreGraphicsState() }
         let transform = NSAffineTransform()
-        let anchor = direction.isZoom ? bounds.midX : (direction == .back ? 0 : bounds.width)
+        let anchor = motion.isZoom ? bounds.midX : (motion == .swipeRight ? 0 : bounds.width)
         transform.translateX(by: anchor * (1 - scale), yBy: bounds.midY * (1 - scale))
         transform.scale(by: scale)
         transform.concat()
@@ -210,9 +213,9 @@ private final class NavigationHint: Surface {
         let box = bounds.insetBy(dx: 1, dy: 1)
         box.paint(.controlBackgroundColor, radius: 20)
         if ready { box.paint(Palette.selected, radius: 20) }
-        let circle = NSRect(x: direction == .forward ? bounds.width - 36 : 6, y: 6, width: 30, height: 30)
+        let circle = NSRect(x: motion == .swipeLeft ? bounds.width - 36 : 6, y: 6, width: 30, height: 30)
         circle.paint(ready ? Palette.accent : Palette.selected, radius: 15)
-        let text = NSRect(x: direction == .forward ? 14 : 44, y: 0, width: bounds.width - 58, height: bounds.height)
+        let text = NSRect(x: motion == .swipeLeft ? 14 : 44, y: 0, width: bounds.width - 58, height: bounds.height)
         title.paint(text, font: font, align: .center)
         let path = NSBezierPath()
         func point(_ along: CGFloat, _ across: CGFloat = 0) -> NSPoint {

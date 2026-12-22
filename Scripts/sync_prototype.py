@@ -82,12 +82,19 @@ def catalog(swift):
     for line in body.splitlines():
         if not line.strip():
             continue
-        match = re.fullmatch(r'\.init\(\.(\w+), "([^"]+)"(?:, "([^"]+)")?(?:, action: \.\w+)?'
-                             r'(?:, note: "([^"]+)")?(?:, gesture: "([^"]+)")?(, common: true)?\),?', line.strip())
+        match = re.fullmatch(r'\.init\(\.(\w+), "([^"]+)"(?:, "([^"]+)")?(?:, action: \.(\w+))?'
+                             r'(?:, note: "([^"]+)")?(?:, gesture: "([^"]+)")?'
+                             r'(?:, trackpad: \.(\w+))?(, common: true)?\),?', line.strip())
         if not match:
             raise ValueError("无法同步快捷键条目 " + line)
-        section, name, keys, note, gesture, common = match.groups()
-        rows.append([sections[section], name, keys or "", note or "", gesture or "", bool(common)])
+        section, name, keys, action, note, gesture, trackpad, common = match.groups()
+        row = [sections[section], name, keys or "", note or "", gesture or "", bool(common)]
+        # 可配置的导航手势要带上稳定标识，避免按译名或键盘默认值分发。
+        if trackpad:
+            if not action or gesture:
+                raise ValueError("触控板手势需要独立的操作标识 " + name)
+            row.extend([action, trackpad])
+        rows.append(row)
     if not rows or sections.get("common") != "常用操作":
         raise ValueError("未找到完整快捷键目录")
     return ",\n".join(" " + json.dumps(row, ensure_ascii=False).replace("<", r"\u003c") for row in rows)

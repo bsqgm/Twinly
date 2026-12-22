@@ -220,7 +220,7 @@ final class NavigationGestureTests: XCTestCase {
             let offset = pane.board.scroll.contentView.bounds.origin
             for back in [true, false] {
                 window.appearance = NSAppearance(named: back ? .aqua : .darkAqua)
-                area.begin(back ? .back : .forward, target: back ? second : longTitle, reduceMotion: false)
+                area.begin(back ? .swipeRight : .swipeLeft, direction: back ? .back : .forward, target: back ? second : longTitle, reduceMotion: false)
                 area.follow(distance: 30, ready: false)
                 let initial = area.rows.frame.minX
                 if mode == .list { try draw(host.root, name: back ? "Swipe-start-light" : "Swipe-start-dark") }
@@ -236,19 +236,19 @@ final class NavigationGestureTests: XCTestCase {
                 XCTAssertEqual(area.rows.frame.minX, 0)
                 let move = try XCTUnwrap(layer.animation(forKey: "history.move") as? CABasicAnimation)
                 XCTAssertGreaterThan(move.duration, 0)
-                area.expectArrival(version: 7, direction: back ? .back : .forward)
+                area.expectArrival(version: 7, motion: back ? .swipeRight : .swipeLeft)
                 area.arrive(version: 7)
                 let entry = try XCTUnwrap(layer.animation(forKey: "history.move") as? CABasicAnimation)
                 XCTAssertEqual(entry.fromValue as? CGFloat, back ? -32 : 32)
                 XCTAssertNotNil(layer.animation(forKey: "history.fade"))
             }
         }
-        area.begin(.back, target: second, reduceMotion: true)
+        area.begin(.swipeRight, direction: .back, target: second, reduceMotion: true)
         area.follow(distance: 150, ready: true)
         try draw(host.root, name: "Swipe-reduced")
         XCTAssertEqual(area.rows.frame.minX, 0)
         area.retract()
-        area.expectArrival(version: 9, direction: .back)
+        area.expectArrival(version: 9, motion: .swipeRight)
         area.arrive(version: 9)
         XCTAssertNil(layer.animation(forKey: "history.move"))
         XCTAssertNil(layer.animation(forKey: "history.fade"))
@@ -542,7 +542,7 @@ final class NavigationGestureTests: XCTestCase {
             for dark in [false, true] {
                 window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
                 for direction in [NavigationGestures.Direction.up, .enter] {
-                    area.begin(direction, target: direction == .up ? second : pane.board.items.first?.url, reduceMotion: false)
+                    area.begin(direction == .up ? .pinchIn : .pinchOut, direction: direction, target: direction == .up ? second : pane.board.items.first?.url, reduceMotion: false)
                     area.follow(distance: 0.06, ready: false)
                     let initial = layer.transform.m11
                     XCTAssertTrue(direction == .up ? initial < 1 : initial > 1)
@@ -562,7 +562,7 @@ final class NavigationGestureTests: XCTestCase {
                     XCTAssertEqual(layer.cornerRadius, 0)
                     let rebound = try XCTUnwrap(layer.animation(forKey: "history.move") as? CABasicAnimation)
                     XCTAssertEqual(rebound.keyPath, "transform")
-                    area.expectArrival(version: 1, direction: direction)
+                    area.expectArrival(version: 1, motion: direction == .up ? .pinchIn : .pinchOut)
                     area.arrive(version: 1)
                     let entry = try XCTUnwrap(layer.animation(forKey: "history.move") as? CABasicAnimation)
                     let start = try XCTUnwrap(entry.fromValue as? NSValue)
@@ -571,21 +571,190 @@ final class NavigationGestureTests: XCTestCase {
             }
         }
         for direction in [NavigationGestures.Direction.up, .enter] {
-            area.begin(direction, target: nil, reduceMotion: false)
+            area.begin(direction == .up ? .pinchIn : .pinchOut, direction: direction, target: nil, reduceMotion: false)
             area.follow(distance: 0.75, ready: false)
             XCTAssertTrue((0.974...1.026).contains(layer.transform.m11))
             area.retract()
-            area.begin(direction, target: second, reduceMotion: true)
+            area.begin(direction == .up ? .pinchIn : .pinchOut, direction: direction, target: second, reduceMotion: true)
             area.follow(distance: 0.5, ready: true)
             try draw(host.root, name: direction == .up ? "Pinch-reduced" : "Spread-reduced")
             XCTAssertTrue(CATransform3DIsIdentity(layer.transform))
             area.retract()
-            area.expectArrival(version: 2, direction: direction)
+            area.expectArrival(version: 2, motion: direction == .up ? .pinchIn : .pinchOut)
             area.arrive(version: 2)
             XCTAssertNil(layer.animation(forKey: "history.move"))
             XCTAssertNil(layer.animation(forKey: "history.fade"))
             XCTAssertNil(layer.animation(forKey: "navigation.radius"))
         }
+    }
+
+    /// 四种物理手势均可绑定四个目录命令。故意让上级、后退、前进和选中项各不相同。
+    @MainActor
+    func testEveryMotionFollowsItsBindingWithoutChangingItsAnimation() async throws {
+        let host = try await browser()
+        defer { host.window?.close() }
+        let pane = host.right, area = pane.fileArea
+        let rows = try XCTUnwrap(area.rows.layer)
+        let child = try XCTUnwrap(pane.board.items.first?.url)
+        let destinations: [(ShortcutAction, URL)] = [(.back, first), (.forward, root), (.up, second), (.enter, child)]
+        let other = host.left.listingVersion
+        for motion in TrackpadGesture.allCases {
+            for (action, destination) in destinations {
+                if pane.tab.location != third {
+                    pane.go(third)
+                    try await finish(host)
+                }
+                pane.tab.back = [first]
+                pane.tab.forward = [root]
+                pane.board.select(0)
+                host.activate(host.left)
+                host.shortcuts.setGesture(motion, for: action)
+                let amount: CGFloat = motion == .pinchIn ? -0.25 : 0.25
+                if motion.isZoom {
+                    pinch(host, .began, amount)
+                } else {
+                    XCTAssertTrue(send(host, .began, motion == .swipeRight ? 96 : -96))
+                }
+                XCTAssertTrue(host.active === host.left)
+                XCTAssertFalse(pane.reading)
+                if !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
+                    switch motion {
+                    case .pinchIn: XCTAssertLessThan(rows.transform.m11, 1)
+                    case .pinchOut: XCTAssertGreaterThan(rows.transform.m11, 1)
+                    case .swipeRight: XCTAssertGreaterThan(area.rows.frame.minX, 0)
+                    case .swipeLeft: XCTAssertLessThan(area.rows.frame.minX, 0)
+                    }
+                }
+                if motion.isZoom { pinch(host, .ended, amount) }
+                else { XCTAssertTrue(send(host, .ended)) }
+                try await finish(host)
+                XCTAssertEqual(pane.tab.location.path, destination.path, "\(motion) / \(action)")
+                XCTAssertTrue(host.active === pane)
+                XCTAssertTrue(CATransform3DIsIdentity(rows.transform))
+                XCTAssertEqual(area.rows.frame.minX, 0)
+            }
+        }
+        XCTAssertEqual(host.left.listingVersion, other)
+    }
+
+    @MainActor
+    func testDisabledGesturesAndChangesDuringTracking() async throws {
+        let host = try await browser()
+        defer { host.window?.close() }
+        let pane = host.right, area = pane.fileArea
+        let rows = try XCTUnwrap(area.rows.layer)
+        let version = pane.listingVersion
+        pane.board.select(0)
+        host.shortcuts.setGesture(nil, for: .back)
+        host.shortcuts.setGesture(nil, for: .enter)
+        XCTAssertFalse(send(host, .began, 2))
+        XCTAssertFalse(send(host, .changed, 110))
+        XCTAssertFalse(send(host, .ended))
+        XCTAssertFalse(send(host, [], 80, momentum: .began))
+        XCTAssertFalse(send(host, [], momentum: .ended))
+        pinch(host, .began, 0)
+        pinch(host, .changed, 0.32)
+        pinch(host, .ended, 0.32)
+        XCTAssertEqual(area.rows.frame.minX, 0)
+        XCTAssertTrue(CATransform3DIsIdentity(rows.transform))
+        XCTAssertNil(rows.animation(forKey: "history.move"))
+        XCTAssertTrue(pane.magnification.isEnabled)
+        host.shortcuts.setGesture(nil, for: .up)
+        XCTAssertFalse(host.left.magnification.isEnabled)
+        XCTAssertFalse(host.right.magnification.isEnabled)
+        host.shortcuts.resetGestures()
+        XCTAssertTrue(host.left.magnification.isEnabled)
+        XCTAssertTrue(host.right.magnification.isEnabled)
+        XCTAssertTrue(send(host, .began, 100))
+        host.shortcuts.setGesture(nil, for: .back)
+        XCTAssertEqual(area.rows.frame.minX, 0)
+        XCTAssertFalse(send(host, .ended))
+        XCTAssertFalse(send(host, [], 100, momentum: .changed))
+        pinch(host, .began, -0.24)
+        host.shortcuts.setGesture(.pinchIn, for: .enter)
+        XCTAssertTrue(CATransform3DIsIdentity(rows.transform))
+        pinch(host, .ended, -0.24)
+        // 即使重置后命令又与起始值一致，中断过的手势也不能在松手时生效。
+        XCTAssertTrue(send(host, .began, -2))
+        host.shortcuts.resetGestures()
+        XCTAssertFalse(send(host, .changed, -110))
+        XCTAssertFalse(send(host, .ended))
+        XCTAssertEqual(pane.listingVersion, version)
+        XCTAssertTrue(host.active === host.left)
+    }
+
+    @MainActor
+    func testSwipeIntoFolderLocksInitialHitAndRejectsUnsafeSelections() async throws {
+        try Data().write(to: third.appendingPathComponent("不应打开.txt"))
+        try FileManager.default.createDirectory(at: third.appendingPathComponent("示例.app"), withIntermediateDirectories: false)
+        let host = try await browser()
+        defer { host.window?.close() }
+        let pane = host.right, board = pane.board
+        host.shortcuts.setGesture(.swipeRight, for: .enter)
+        let version = pane.listingVersion
+        let firstPoint = point(in: board, at: 0), nextPoint = point(in: board, at: 1)
+        func start() {
+            XCTAssertTrue(host.navigationGestures.track(in: host, at: firstPoint, phase: .began, dx: 2, dy: 0))
+        }
+        func release() {
+            _ = host.navigationGestures.track(in: host, at: nextPoint, phase: .changed, dx: 86, dy: 0)
+            send(host, .ended)
+        }
+        for index in board.items.indices where !board.items[index].folder || board.items[index].isPackage {
+            board.select(index)
+            start()
+            release()
+        }
+        board.select(0)
+        board.select(1, modifiers: .command)
+        start()
+        release()
+        board.select(0)
+        start()
+        board.select(1)
+        release()
+        pane.tab.scope = .trash
+        start()
+        release()
+        pane.tab.scope = .recent
+        board.select(nil)
+        start()
+        release()
+        pane.tab.scope = nil
+        XCTAssertEqual(pane.listingVersion, version)
+        XCTAssertTrue(host.active === host.left)
+        let folder = board.items[0].url
+        start()
+        release()
+        try await finish(host)
+        XCTAssertEqual(pane.tab.location.path, folder.path)
+    }
+
+    @MainActor
+    func testPinchInReboundUsesSelectedIconAndCommandHint() async throws {
+        let host = try await browser()
+        let window = try XCTUnwrap(host.window)
+        defer { window.close() }
+        let pane = host.right, board = pane.board, area = pane.fileArea
+        let rows = try XCTUnwrap(area.rows.layer)
+        host.shortcuts.setGesture(.pinchIn, for: .enter)
+        board.select(0)
+        let icon = board.iconRect(board.cell(0))
+        let focus = board.canvas.convert(NSPoint(x: icon.midX, y: icon.midY), to: area.rows)
+        let before = rows.convert(focus, to: area.layer)
+        pinch(host, .began, -0.24)
+        try draw(host.root, name: "Remapped-pinch-enter")
+        let after = rows.convert(focus, to: area.layer)
+        XCTAssertEqual(after.x, before.x, accuracy: 0.5)
+        XCTAssertEqual(after.y, before.y, accuracy: 0.5)
+        pinch(host, .cancelled, -0.24)
+        window.appearance = NSAppearance(named: .darkAqua)
+        host.shortcuts.setGesture(.swipeLeft, for: .up)
+        XCTAssertTrue(send(host, .began, -108))
+        try draw(host.root, name: "Remapped-swipe-up")
+        XCTAssertTrue(send(host, .cancelled))
+        XCTAssertTrue(host.active === host.left)
+        XCTAssertEqual(pane.tab.location, third)
     }
 
     @MainActor

@@ -1,15 +1,16 @@
 import AppKit
 
-/// 同一份目录为快捷键面板、菜单和窗口提供默认绑定。鼠标手势与外部系统操作仅供查阅。
+/// 同一份目录为快捷键面板、菜单、窗口和离线原型提供默认绑定。鼠标操作与系统命令仅供查阅。
 struct Shortcut {
     enum Section: String, CaseIterable {
-        case common = "常用操作", navigation = "目录导航", files = "文件管理", transfer = "复制与移动"
+        case common = "常用操作", trackpad = "触控板手势", navigation = "目录导航", files = "文件管理", transfer = "复制与移动"
         case views = "视图与布局", search = "搜索与定位", tabs = "窗口与标签页"
         case drag = "拖放与收藏", system = "系统与访达"
 
         var symbolName: String {
             switch self {
             case .common: return "star.fill"
+            case .trackpad: return "rectangle.and.hand.point.up.left"
             case .navigation: return "arrow.triangle.turn.up.right.diamond"
             case .files: return "folder"
             case .transfer: return "doc.on.doc"
@@ -28,24 +29,26 @@ struct Shortcut {
     var keys: [String]
     let note: String
     let gesture: String
+    let trackpad: TrackpadGesture?
     let common: Bool
 
     init(_ section: Section, _ title: String, _ keys: String = "", action: ShortcutAction? = nil, note: String = "",
-         gesture: String = "", common: Bool = false) {
+         gesture: String = "", trackpad: TrackpadGesture? = nil, common: Bool = false) {
         self.section = section
         self.title = title
         self.action = action
         self.keys = keys.split(separator: " ").map(String.init)
         self.note = note
         self.gesture = gesture
+        self.trackpad = trackpad
         self.common = common
     }
 
     static let all: [Shortcut] = [
-        .init(.navigation, "返回上级目录", "⌘ ↑", action: .up, note: "触控板双指向内捏合，或双击文件区空白处", common: true),
-        .init(.navigation, "进入文件夹", note: "优先进入选中的文件夹，未选择时进入指针下的文件夹", gesture: "触控板双指向外张开"),
-        .init(.navigation, "后退", "⌘ [", action: .back, note: "触控板双指右滑，或按鼠标后退侧键"),
-        .init(.navigation, "前进", "⌘ ]", action: .forward, note: "触控板双指左滑，或按鼠标前进侧键"),
+        .init(.navigation, "返回上级目录", "⌘ ↑", action: .up, note: "双击文件区空白处", trackpad: .pinchIn, common: true),
+        .init(.navigation, "进入文件夹", action: .enter, note: "未选择时，手势可进入指针下的文件夹", trackpad: .pinchOut),
+        .init(.navigation, "后退", "⌘ [", action: .back, note: "鼠标后退侧键", trackpad: .swipeRight),
+        .init(.navigation, "前进", "⌘ ]", action: .forward, note: "鼠标前进侧键", trackpad: .swipeLeft),
         .init(.navigation, "打开选中项目", "回车", action: .open),
         .init(.navigation, "编辑路径", "⌘ L", action: .path, note: "输入文件路径可定位并选中文件"),
         .init(.navigation, "复制并选中当前路径", gesture: "点按地址栏的当前目录名"),
@@ -109,14 +112,33 @@ struct Shortcut {
     ]
 
     // 组合键同时支持符号和英文写法，修饰键顺序不影响结果。
-    static func results(in section: Section, query: String, overrides: [ShortcutAction: [String]] = [:]) -> [Shortcut] {
+    static func results(in section: Section, query: String, overrides: [ShortcutAction: [String]] = [:],
+                        gestures: [ShortcutAction: TrackpadGesture] = TrackpadGesture.defaults) -> [Shortcut] {
         let current = all.map { entry -> Shortcut in
             var item = entry
             if let action = item.action, let keys = overrides[action] { item.keys = keys }
             return item
         }
         let input = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        if input == "双指缩放" { return current.filter { $0.action == .up || $0.title == "进入文件夹" } }
+        let trackpadNames = ["手势", "触控板", Section.trackpad.rawValue, L("手势").lowercased(), L(Section.trackpad.rawValue).lowercased()]
+        if (input.isEmpty && section == .trackpad) || trackpadNames.contains(input) {
+            return current.filter { $0.trackpad != nil }
+        }
+        // 用户搜索物理动作时，按当前分配查找，不能把“放大”固定指向进入文件夹。
+        let motions: [TrackpadGesture]
+        switch input {
+        case "双指缩放", "缩放": motions = [.pinchIn, .pinchOut]
+        case "缩小", "双指缩小", "双指捏合": motions = [.pinchIn]
+        case "放大", "双指放大", "双指张开": motions = [.pinchOut]
+        case "横滑", "轻扫", "双指横滑": motions = [.swipeRight, .swipeLeft]
+        default: motions = []
+        }
+        if !motions.isEmpty {
+            return current.filter { item in
+                guard let action = item.action, let gesture = gestures[action] else { return false }
+                return motions.contains(gesture)
+            }
+        }
         let aliases = ["改名": "重命名", "删除": "移到废纸篓", "复制路径": "复制完整路径",
                        "finder": "访达", "上一级": "上级目录", "快速查看": "快速预览"]
         let text = aliases[input] ?? input
@@ -134,7 +156,9 @@ struct Shortcut {
         let key = String(chord.filter { !modifiers.contains($0) })
         return current.compactMap { item in
             // 保留原目录供键位持久化、原型同步和中文别名匹配。搜索也接受界面当前显示的译文。
-            let original = [item.title, item.note, item.gesture]
+            let binding = item.action.flatMap { gestures[$0] }
+            let gestureName = item.trackpad == nil ? item.gesture : binding?.title ?? "不使用手势"
+            let original = [item.title, item.note, gestureName]
             let words = (original + original.map { L($0) }).joined(separator: " ").lowercased()
             if item.section.rawValue == text || L(item.section.rawValue).lowercased() == input || words.contains(text) { return item }
             if text == Section.common.rawValue || input == L(Section.common.rawValue).lowercased() { return item.common ? item : nil }
@@ -196,7 +220,7 @@ final class ShortcutGuide: NSPanel, NSSearchFieldDelegate {
             let button = SectionButton(section)
             button.invoke = { [weak self] in self?.choose(section) }
             body.addSubview(button)
-            button.place(12, 75 + CGFloat(index * 42) + (index == 0 ? 0 : 18), 198, 36)
+            button.place(12, 75 + CGFloat(index * 39) + (index == 0 ? 0 : 18), 198, 36)
             buttons.append(button)
         }
 
@@ -227,7 +251,7 @@ final class ShortcutGuide: NSPanel, NSSearchFieldDelegate {
         reset.action = #selector(clearSearch)
         reset.place(470, 248, 148, 30)
 
-        let legend = NSTextField(labelWithString: L("点按键帽修改快捷键"))
+        let legend = NSTextField(labelWithString: L("选择手势或点按键帽修改"))
         legend.font = .systemFont(ofSize: 12)
         legend.textColor = .secondaryLabelColor
         body.addSubview(legend)
@@ -251,10 +275,14 @@ final class ShortcutGuide: NSPanel, NSSearchFieldDelegate {
     required init?(coder: NSCoder) { fatalError("仅使用代码创建") }
 
     @objc private func bindingsChanged() {
-        if editor == nil { refresh() }
+        guard editor == nil else { return }
+        let offset = scroll.documentVisibleRect.origin
+        refresh()
+        list.scroll(offset)
     }
 
     @objc private func resetAll() { edit(nil) }
+    @objc private func resetGestures() { settings.resetGestures() }
 
     func edit(_ action: ShortcutAction?) {
         guard editor == nil, let body = contentView else { return }
@@ -299,9 +327,9 @@ final class ShortcutGuide: NSPanel, NSSearchFieldDelegate {
 
     func refresh() {
         guard editor == nil else { return }
-        restoreAll.isEnabled = !settings.overrides.isEmpty
+        restoreAll.isEnabled = settings.customizationCount > 0
         let query = search.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
-        entries = Shortcut.results(in: section, query: query, overrides: settings.overrides)
+        entries = Shortcut.results(in: section, query: query, overrides: settings.overrides, gestures: settings.gestures)
         heading.stringValue = query.isEmpty ? L(section.rawValue) : L("搜索结果 · ") + String(entries.count)
         for button in buttons {
             button.selected = query.isEmpty && section == button.section
@@ -311,20 +339,59 @@ final class ShortcutGuide: NSPanel, NSSearchFieldDelegate {
         reset.isHidden = !entries.isEmpty
         scroll.isHidden = entries.isEmpty
         list.subviews.forEach { $0.removeFromSuperview() }
-        // 各分类最多九行，保持整组可见，跨分类搜索仍可滚动。
-        let height = max(40, min(46, floor(scroll.bounds.height / CGFloat(max(1, entries.count)))))
+        // 手势分类单列出四个命令。其他分类和跨分类搜索仍共用这些控件。
+        let trackpad = section == .trackpad && query.isEmpty
+        let top: CGFloat = trackpad ? 32 : 0
+        let height: CGFloat = trackpad ? 61 : max(40, min(46, floor(scroll.bounds.height / CGFloat(max(1, entries.count)))))
         list.place(0, 0, scroll.bounds.width, max(scroll.bounds.height, height * CGFloat(entries.count)))
         scroll.tile()
         list.setFrameSize(NSSize(width: scroll.contentSize.width, height: list.frame.height))
+        // 按最长的自定义组合给键帽留出空间，保持每行的下拉菜单对齐。
+        let keyboard = max(96, entries.filter { $0.trackpad != nil }.map(ShortcutRow.bindingWidth).max() ?? 0)
+        let menuWidth: CGFloat = 185
+        let menuX = list.bounds.width - 26 - keyboard - 16 - menuWidth
+        if trackpad { addGestureLabels(menuX: menuX, menuWidth: menuWidth, bottom: top + height * CGFloat(entries.count)) }
         for (index, item) in entries.enumerated() {
             let custom = item.action.map { settings.overrides[$0] != nil } ?? false
             let row = ShortcutRow(item, first: index == 0, custom: custom)
             if let action = item.action { row.invoke = { [weak self] in self?.edit(action) } }
             list.addSubview(row)
-            row.place(0, CGFloat(index) * height, list.bounds.width, height)
+            row.place(0, top + CGFloat(index) * height, list.bounds.width, height)
             row.autoresizingMask = [.width]
+            if let action = item.action, item.trackpad != nil {
+                let picker = GesturePicker(action, settings: settings)
+                list.addSubview(picker)
+                picker.place(menuX, row.frame.midY - 13, menuWidth, 26)
+                row.gestureColumn = menuX
+            }
         }
         list.scroll(.zero)
+    }
+
+    private func addGestureLabels(menuX: CGFloat, menuWidth: CGFloat, bottom: CGFloat) {
+        func column(_ title: String, x: CGFloat, width: CGFloat, align: NSTextAlignment = .left) {
+            let label = NSTextField(labelWithString: title)
+            label.font = .systemFont(ofSize: 11.5, weight: .medium)
+            label.textColor = .secondaryLabelColor
+            label.alignment = align
+            list.addSubview(label)
+            label.place(x, 11, width, 18)
+        }
+        column(L("操作"), x: 24, width: menuX - 32)
+        column(L("手势"), x: menuX + 4, width: menuWidth - 8)
+        let keysX = menuX + menuWidth + 6
+        column(L("快捷键"), x: keysX, width: list.bounds.width - keysX - 24, align: .right)
+        let note = NSTextField(wrappingLabelWithString: L("在文件区用双指操作。更改手势不会影响键盘快捷键。"))
+        note.font = .systemFont(ofSize: 12)
+        note.textColor = .secondaryLabelColor
+        let button = NSButton(title: L("恢复默认手势"), target: self, action: #selector(resetGestures))
+        button.bezelStyle = .rounded
+        button.isEnabled = settings.gestures != TrackpadGesture.defaults
+        list.install(note, button)
+        button.place(list.bounds.width - 211, bottom + 19, 190, 32)
+        let width = button.frame.minX - 42
+        let height = note.cell?.cellSize(forBounds: NSRect(x: 0, y: 0, width: width, height: 70)).height ?? 34
+        note.place(24, button.frame.midY - height / 2, width, ceil(height))
     }
 
     @objc private func finish() { sheetParent?.endSheet(self) }
@@ -394,11 +461,25 @@ private final class SectionButton: ToolButton {
     }
 }
 
-/// 整行可点击，避免小键帽难以命中。系统快捷键和手势保留静态说明。
+/// 键盘录入保留整行点击区域，独立的手势菜单在上层优先响应。
 final class ShortcutRow: ToolButton {
     private let item: Shortcut
     private let first: Bool
     private let custom: Bool
+    var gestureColumn: CGFloat?
+
+    private static func keycap(_ key: String) -> (font: NSFont, width: CGFloat) {
+        let font = NSFont.systemFont(ofSize: key.count == 1 ? 14 : 12, weight: .medium)
+        return (font, max(27, ceil((key as NSString).size(withAttributes: [.font: font]).width) + 16))
+    }
+
+    static func bindingWidth(_ item: Shortcut) -> CGFloat {
+        if item.keys.isEmpty {
+            let size = (L("未设置") as NSString).size(withAttributes: [.font: NSFont.systemFont(ofSize: 12)])
+            return 25 + max(62, ceil(size.width) + 2)
+        }
+        return 25 + item.keys.reduce(0) { $0 + keycap(L($1)).width + 5 }
+    }
 
     init(_ item: Shortcut, first: Bool, custom: Bool) {
         self.item = item
@@ -431,9 +512,10 @@ final class ShortcutRow: ToolButton {
                      in: NSRect(x: right - 14, y: bounds.midY - 7, width: 14, height: 14))
             right -= 25
             if item.keys.isEmpty {
-                L("未设置").paint(NSRect(x: right - 62, y: 0, width: 62, height: bounds.height),
+                let width = Self.bindingWidth(item) - 25
+                L("未设置").paint(NSRect(x: right - width, y: 0, width: width, height: bounds.height),
                             font: .systemFont(ofSize: 12), color: color, align: .right)
-                right -= 62
+                right -= width
             }
         }
         if !L(item.gesture).isEmpty {
@@ -445,8 +527,7 @@ final class ShortcutRow: ToolButton {
         }
         for token in item.keys.reversed() {
             let key = L(token)
-            let font = NSFont.systemFont(ofSize: key.count == 1 ? 14 : 12, weight: .medium)
-            let width = max(27, ceil((key as NSString).size(withAttributes: [.font: font]).width) + 16)
+            let (font, width) = Self.keycap(key)
             let cap = NSRect(x: right - width, y: floor(bounds.midY) - 12, width: width, height: 25)
             cap.paint(custom ? Palette.accent.withAlphaComponent(0.4) : .separatorColor, radius: 6)
             let face = NSRect(x: cap.minX + 1, y: cap.minY + 1, width: width - 2, height: 22)
@@ -455,13 +536,20 @@ final class ShortcutRow: ToolButton {
             key.paint(face, font: font, align: .center)
             right = cap.minX - 5
         }
-        let width = right - inset - 12
-        let detail = !L(item.note).isEmpty
-        L(item.title).paint(NSRect(x: inset, y: detail ? bounds.midY - 19 : 0, width: width, height: detail ? 21 : bounds.height),
+        let width = (gestureColumn ?? right) - inset - 12
+        let note = L(item.note)
+        let detail = !note.isEmpty
+        let font = NSFont.systemFont(ofSize: 11.5)
+        let wrap = bounds.height >= 60 && (note as NSString).size(withAttributes: [.font: font]).width > width
+        let y = bounds.midY - (wrap ? 26 : 19)
+        L(item.title).paint(NSRect(x: inset, y: detail ? y : 0, width: width, height: detail ? 21 : bounds.height),
                          font: .systemFont(ofSize: 13.5, weight: .medium))
-        if detail {
-            L(item.note).paint(NSRect(x: inset, y: bounds.midY + 1, width: width, height: 17),
-                            font: .systemFont(ofSize: 11.5), color: .secondaryLabelColor)
+        if wrap {
+            (note as NSString).draw(with: NSRect(x: inset, y: y + 21, width: width, height: 32),
+                                    options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine],
+                                    attributes: [.font: font, .foregroundColor: NSColor.secondaryLabelColor])
+        } else if detail {
+            note.paint(NSRect(x: inset, y: y + 20, width: width, height: 17), font: font, color: .secondaryLabelColor)
         }
     }
 }

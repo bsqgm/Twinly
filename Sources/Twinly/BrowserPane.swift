@@ -10,6 +10,7 @@ final class BrowserPane: Surface {
     let tabs = TabStrip()
     let address = PathBar()
     let fileArea = FileArea()
+    private(set) lazy var magnification = NSMagnificationGestureRecognizer(target: self, action: #selector(pinchFiles(_:)))
     let board = FileBoard()
     var parents: [FileBoard] = []
     let scale = NSSlider(value: 140, minValue: 83, maxValue: 240, target: nil, action: nil)
@@ -55,7 +56,7 @@ final class BrowserPane: Surface {
         board.pane = self
         install(tabs, address, fileArea, busy, retry, scale, seek, matchCount)
         fileArea.rows.addSubview(board)
-        fileArea.addGestureRecognizer(NSMagnificationGestureRecognizer(target: self, action: #selector(pinchFiles(_:))))
+        fileArea.addGestureRecognizer(magnification)
         addSubview(closeQuick)
         closeQuick.isHidden = true
         closeQuick.primaryColor = .secondaryLabelColor
@@ -468,6 +469,19 @@ final class BrowserPane: Surface {
 
     func openSelected() {
         if let item = board.selectedItem { open(item) }
+    }
+
+    /// “进入文件夹”只导航目录。按键和手势都不能借此打开普通文件、应用或废纸篓项目。
+    func enterableFolder(at index: Int) -> URL? {
+        guard !inTrash, board.items.indices.contains(index) else { return nil }
+        let item = board.items[index]
+        return item.folder && !item.isPackage ? item.url : nil
+    }
+
+    func enterSelectedFolder() {
+        guard !reading, spring == nil, board.selected.count == 1,
+              let index = board.selected.first, let url = enterableFolder(at: index) else { return }
+        go(url)
     }
 
     func filter(_ text: String) {

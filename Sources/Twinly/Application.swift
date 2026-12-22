@@ -309,6 +309,7 @@ extension TwinlyWindow {
     func performShortcut(_ action: ShortcutAction) {
         switch action {
         case .up: active.up()
+        case .enter: active.enterSelectedFolder()
         case .back: active.back()
         case .forward: active.forward()
         case .open: active.openSelected()

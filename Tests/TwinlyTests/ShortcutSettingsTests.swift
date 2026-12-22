@@ -65,6 +65,99 @@ final class ShortcutSettingsTests: XCTestCase {
     }
 
     @MainActor
+    func testGestureChangesPersistApartFromKeyBindings() async throws {
+        let id = "TwinlyGestureKeys-" + UUID().uuidString
+        let prefs = try XCTUnwrap(UserDefaults(suiteName: id))
+        defer { prefs.removePersistentDomain(forName: id) }
+        let settings = ShortcutSettings(prefs)
+        XCTAssertEqual(Set(settings.gestures.values), Set(TrackpadGesture.allCases))
+        XCTAssertEqual(settings.customizationCount, 0)
+        XCTAssertFalse(settings.set(["回车"], for: .enter))
+        XCTAssertTrue(settings.set(["F10"], for: .enter))
+        settings.setGesture(.pinchOut, for: .trash)
+        XCTAssertNil(settings.gestures[.trash])
+        settings.setGesture(.pinchOut, for: .up)
+        settings.setGesture(nil, for: .back)
+        XCTAssertEqual(settings.customizationCount, 4)
+        let reopened = ShortcutSettings(prefs)
+        XCTAssertEqual(reopened.action(for: .pinchOut), .up)
+        XCTAssertEqual(reopened.action(for: .pinchIn), .enter)
+        XCTAssertNil(reopened.action(for: .swipeRight))
+        XCTAssertEqual(reopened.keys(for: .enter), ["F10"])
+        reopened.setGesture(.pinchIn, for: .back)
+        XCTAssertNil(reopened.gestures[.enter])
+        XCTAssertEqual(reopened.action(for: .pinchIn), .back)
+        XCTAssertTrue(reopened.set([], for: .up))
+        XCTAssertEqual(reopened.action(for: .pinchOut), .up)
+        for action in TrackpadGesture.defaults.keys { reopened.setGesture(nil, for: action) }
+        let disabled = ShortcutSettings(prefs)
+        XCTAssertTrue(disabled.gestures.isEmpty)
+        disabled.resetGestures()
+        XCTAssertEqual(ShortcutSettings(prefs).gestures, TrackpadGesture.defaults)
+        XCTAssertEqual(disabled.keys(for: .enter), ["F10"])
+        XCTAssertTrue(disabled.keys(for: .up).isEmpty)
+        prefs.set(["up": "pinchOut", "trash": "swipeRight"], forKey: "trackpadGestures.v1")
+        let invalid = ShortcutSettings(prefs)
+        XCTAssertEqual(invalid.gestures, TrackpadGesture.defaults)
+        XCTAssertEqual(invalid.keys(for: .enter), ["F10"])
+        invalid.resetAll()
+        XCTAssertNil(prefs.object(forKey: "trackpadGestures.v1"))
+        XCTAssertEqual(ShortcutSettings(prefs).customizationCount, 0)
+    }
+
+    @MainActor
+    func testEnterKeyOnlyNavigatesToASingleSelectedFolder() async throws {
+        _ = NSApplication.shared
+        let id = "TwinlyEnterKey-" + UUID().uuidString
+        let prefs = try XCTUnwrap(UserDefaults(suiteName: id))
+        let fm = FileManager.default
+        let root = fm.temporaryDirectory.appendingPathComponent(id, isDirectory: true)
+        let folder = root.appendingPathComponent("素材", isDirectory: true)
+        try fm.createDirectory(at: folder, withIntermediateDirectories: true)
+        let windows = BrowserWindows(defaults: prefs, isolated: true, left: root, right: root)
+        defer {
+            for host in windows.all { host.window?.close() }
+            prefs.removePersistentDomain(forName: id)
+            try? fm.removeItem(at: root)
+        }
+        try Data().write(to: root.appendingPathComponent("说明.txt"))
+        let first = windows.create(), second = windows.create()
+        let pane = second.active
+        let board = pane.board
+        let window = try XCTUnwrap(second.window)
+        let shortcut = try key(109, "\u{f70d}", .function, in: window)
+        for _ in 0..<100 where pane.reading { try await Task.sleep(nanoseconds: 20_000_000) }
+        let index = try XCTUnwrap(board.items.firstIndex { $0.folder })
+        let file = try XCTUnwrap(board.items.firstIndex { !$0.folder })
+        let version = pane.listingVersion
+        first.shortcuts.setGesture(.pinchOut, for: .up)
+        let up = try XCTUnwrap(second.root.bar.subviews.first { $0.toolTip?.hasPrefix(L("返回上级目录")) == true })
+        XCTAssertTrue(up.toolTip?.contains(L("双指向外张开")) == true)
+        first.shortcuts.setGesture(nil, for: .enter)
+        XCTAssertTrue(first.shortcuts.set(["F10"], for: .enter))
+        XCTAssertEqual(second.shortcuts.action(for: shortcut), .enter)
+        board.select(nil)
+        XCTAssertTrue(second.route(shortcut))
+        board.select(file)
+        XCTAssertTrue(second.route(shortcut))
+        board.select(index, modifiers: .command)
+        XCTAssertTrue(second.route(shortcut))
+        board.select(index)
+        pane.tab.scope = .trash
+        XCTAssertTrue(second.route(shortcut))
+        pane.tab.scope = nil
+        second.root.bar.search.selectText(nil)
+        XCTAssertFalse(second.route(shortcut))
+        XCTAssertEqual(pane.listingVersion, version)
+        second.activate(pane)
+        XCTAssertTrue(second.route(shortcut))
+        for _ in 0..<100 where pane.reading { try await Task.sleep(nanoseconds: 20_000_000) }
+        XCTAssertEqual(pane.tab.location.path, folder.path)
+        XCTAssertEqual(first.active.tab.location.path, root.path)
+        XCTAssertEqual(second.other.tab.location.path, root.path)
+    }
+
+    @MainActor
     func testGuideRecordingAndCancellation() async throws {
         _ = NSApplication.shared
         let id = "TwinlyCapture-" + UUID().uuidString

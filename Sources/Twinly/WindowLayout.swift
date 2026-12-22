@@ -62,7 +62,7 @@ final class TopBar: Surface, NSSearchFieldDelegate {
     }
     required init?(coder: NSCoder) { fatalError("仅使用代码创建") }
 
-    @objc func updateShortcutHints() {
+    func updateShortcutHints() {
         guard let host else { return }
         host.left.address.refresh()
         host.right.address.refresh()
@@ -73,7 +73,8 @@ final class TopBar: Surface, NSSearchFieldDelegate {
         ]
         for (button, action) in links {
             let keys = host.shortcuts.keys(for: action).map { L($0) }.joined()
-            button.toolTip = L(action.entry.title) + (keys.isEmpty ? "" : " · " + keys)
+            let gesture = host.shortcuts.gestures[action].map { L($0.title) } ?? ""
+            button.toolTip = [L(action.entry.title), keys, gesture].filter { !$0.isEmpty }.joined(separator: " · ")
             button.setAccessibilityLabel(button.toolTip)
         }
         updateSelection()
@@ -167,13 +168,23 @@ final class WindowContent: Surface {
     private var start: CGFloat = 0
     private var available: CGFloat = 0
 
+    @objc private func applyShortcuts() {
+        guard let host else { return }
+        // 另一窗口也能更改手势。不要沿用已失效的提示或在两种缩放都解绑后拦截操作。
+        host.navigationGestures.cancel()
+        let zoom = host.shortcuts.gestures.values.contains { $0.isZoom }
+        host.left.magnification.isEnabled = zoom
+        host.right.magnification.isEnabled = zoom
+        bar.updateShortcutHints()
+    }
+
     func configure(_ host: TwinlyWindow) {
         self.host = host
         sidebar.host = host
         bar.host = host
-        NotificationCenter.default.addObserver(bar, selector: #selector(TopBar.updateShortcutHints),
+        NotificationCenter.default.addObserver(self, selector: #selector(applyShortcuts),
                                                name: ShortcutSettings.changed, object: host.shortcuts)
-        bar.updateShortcutHints()
+        applyShortcuts()
         info.host = host
         install(sidebar, bar, host.left, host.right, divider, info, notice)
         divider.onMove = { [weak self] x in

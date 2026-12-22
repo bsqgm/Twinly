@@ -43,8 +43,8 @@ final class ShortcutEditor: Surface {
         cancel.place(336, 449, 115, 36)
         save.place(460, 449, 160, 36)
         guard let action else {
-            label(L("恢复全部默认快捷键？"), at: 205, size: 20, bold: true)
-            label(L("将重置 {0} 项自定义设置，其他偏好保持不变。", settings.overrides.count), at: 246, size: 13)
+            label(L("恢复全部默认快捷键和手势？"), at: 205, size: 20, bold: true)
+            label(L("将重置 {0} 项自定义设置，其他偏好保持不变。", settings.customizationCount), at: 246, size: 13)
             save.title = L("全部恢复")
             return
         }
@@ -59,7 +59,8 @@ final class ShortcutEditor: Surface {
         let current = settings.keys(for: action)
         label(L(action.entry.title), at: 119, size: 21, bold: true)
         let value = current.isEmpty ? L("未设置") : TwinlyLanguage.keyNames(current)
-        let baseline = current == action.entry.keys ? "" : L("      默认  ") + TwinlyLanguage.keyNames(action.entry.keys)
+        let initial = action.entry.keys.isEmpty ? L("未设置") : TwinlyLanguage.keyNames(action.entry.keys)
+        let baseline = current == action.entry.keys ? "" : L("      默认  ") + initial
         label(L("当前快捷键  ") + value + baseline, at: 159, size: 13)
         display.alignment = .center
         display.place(42, 226, 557, 38)
