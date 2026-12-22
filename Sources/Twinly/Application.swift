@@ -235,7 +235,7 @@ extension FileCanvas {
 extension TwinlyWindow {
     /// 窗口内快捷键只使用应用本地事件。桌面双击由用户单独启用，生命周期与这里的窗口无关。
     func route(_ e: NSEvent) -> Bool {
-        guard let window, window.attachedSheet == nil else { historySwipe.cancel(); return false }
+        guard let window, window.attachedSheet == nil else { navigationGestures.cancel(); return false }
         // 鼠标事件不能读取 keyCode。先按事件类型分流，兼容带前进、后退侧键的鼠标。
         if e.type == .keyDown, let look, (e.window ?? NSApp.keyWindow) === look {
             if look.handleClose(e, shortcuts: shortcuts) { return true }
@@ -249,8 +249,8 @@ extension TwinlyWindow {
         guard e.window === window else { return false }
         // 等待慢点时任何新输入都应取消计时。编辑框外的点击先交还文本焦点，再由原控件处理。
         inlineName.cancelPending()
-        if e.type == .scrollWheel { return historySwipe.handle(e, in: self) }
-        historySwipe.cancel()
+        if e.type == .scrollWheel { return navigationGestures.handle(e, in: self) }
+        navigationGestures.cancel()
         if e.type == .leftMouseDown || e.type == .rightMouseDown || e.type == .otherMouseDown {
             if let target = inlineName.board {
                 let input = inlineName.field

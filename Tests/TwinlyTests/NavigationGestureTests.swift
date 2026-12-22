@@ -2,8 +2,8 @@ import AppKit
 import XCTest
 @testable import Twinly
 
-/// 只向隔离窗口传递手势阶段和像素增量，不向系统注入事件，也不读取桌面。
-final class HistorySwipeTests: XCTestCase {
+/// 只向隔离窗口传递手势阶段、像素增量和缩放比例，不向系统注入事件，也不读取桌面。
+final class NavigationGestureTests: XCTestCase {
     private let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
     private var first: URL { root.appendingPathComponent("设计项目", isDirectory: true) }
     private var second: URL { first.appendingPathComponent("展览资料", isDirectory: true) }
@@ -53,8 +53,8 @@ final class HistorySwipeTests: XCTestCase {
     @discardableResult
     private func send(_ host: TwinlyWindow, _ phase: NSEvent.Phase, _ x: CGFloat = 0, _ y: CGFloat = 0,
                       over view: NSView? = nil, momentum: NSEvent.Phase = []) -> Bool {
-        host.historySwipe.track(in: host, at: center(view ?? host.right.fileArea), phase: phase,
-                                momentum: momentum, dx: x, dy: y)
+        host.navigationGestures.track(in: host, at: center(view ?? host.right.fileArea), phase: phase,
+                                      momentum: momentum, dx: x, dy: y)
     }
 
     @MainActor
@@ -220,7 +220,7 @@ final class HistorySwipeTests: XCTestCase {
             let offset = pane.board.scroll.contentView.bounds.origin
             for back in [true, false] {
                 window.appearance = NSAppearance(named: back ? .aqua : .darkAqua)
-                area.begin(back: back, target: back ? second : longTitle, reduceMotion: false)
+                area.begin(back ? .back : .forward, target: back ? second : longTitle, reduceMotion: false)
                 area.follow(distance: 30, ready: false)
                 let initial = area.rows.frame.minX
                 if mode == .list { try draw(host.root, name: back ? "Swipe-start-light" : "Swipe-start-dark") }
@@ -236,22 +236,196 @@ final class HistorySwipeTests: XCTestCase {
                 XCTAssertEqual(area.rows.frame.minX, 0)
                 let move = try XCTUnwrap(layer.animation(forKey: "history.move") as? CABasicAnimation)
                 XCTAssertGreaterThan(move.duration, 0)
-                area.expectArrival(version: 7, back: back)
+                area.expectArrival(version: 7, direction: back ? .back : .forward)
                 area.arrive(version: 7)
                 let entry = try XCTUnwrap(layer.animation(forKey: "history.move") as? CABasicAnimation)
                 XCTAssertEqual(entry.fromValue as? CGFloat, back ? -32 : 32)
                 XCTAssertNotNil(layer.animation(forKey: "history.fade"))
             }
         }
-        area.begin(back: true, target: second, reduceMotion: true)
+        area.begin(.back, target: second, reduceMotion: true)
         area.follow(distance: 150, ready: true)
         try draw(host.root, name: "Swipe-reduced")
         XCTAssertEqual(area.rows.frame.minX, 0)
         area.retract()
-        area.expectArrival(version: 9, back: true)
+        area.expectArrival(version: 9, direction: .back)
         area.arrive(version: 9)
         XCTAssertNil(layer.animation(forKey: "history.move"))
         XCTAssertNil(layer.animation(forKey: "history.fade"))
+    }
+
+    @MainActor
+    private func pinch(_ host: TwinlyWindow, _ state: NSGestureRecognizer.State, _ value: CGFloat,
+                       over view: NSView? = nil) {
+        host.navigationGestures.pinch(in: host.right, at: center(view ?? host.right.fileArea),
+                                      state: state, magnification: value)
+    }
+
+    @MainActor
+    func testPinchGoesUpOneLevelIndependentOfHistory() async throws {
+        let host = try await browser()
+        defer { host.window?.close() }
+        let pane = host.right
+        let recognizers = pane.fileArea.gestureRecognizers.compactMap { $0 as? NSMagnificationGestureRecognizer }
+        XCTAssertEqual(recognizers.count, 1)
+        XCTAssertTrue(recognizers.first?.target as? BrowserPane === pane)
+        XCTAssertNotNil(recognizers.first?.action)
+        // 模拟直接从另一条路径打开深层文件夹，后退和返回上级的目标不同。
+        pane.tab.back = [first]
+        pane.tab.forward = [root]
+        let otherVersion = host.left.listingVersion
+        let size = pane.tab.iconSize
+        pinch(host, .began, 0)
+        pinch(host, .changed, -0.12)
+        pinch(host, .changed, -0.19)
+        XCTAssertTrue(host.active === host.left)
+        XCTAssertEqual(pane.tab.location, third)
+        XCTAssertFalse(pane.reading)
+        pinch(host, .ended, -0.175)
+        try await finish(host)
+        XCTAssertTrue(host.active === pane)
+        XCTAssertEqual(pane.tab.location, second)
+        XCTAssertEqual(pane.tab.back, [first, third])
+        XCTAssertTrue(pane.tab.forward.isEmpty)
+        XCTAssertEqual(pane.board.selectedItem?.url.path, third.path)
+        XCTAssertEqual(pane.tab.iconSize, size)
+        pinch(host, .ended, -0.8)
+        XCTAssertFalse(pane.reading)
+        XCTAssertEqual(host.left.listingVersion, otherVersion)
+        XCTAssertEqual(host.left.tab.location, first)
+        // 仍可通过横滑回到刚离开的子目录。
+        XCTAssertTrue(send(host, .began, 83))
+        XCTAssertTrue(send(host, .ended))
+        try await finish(host)
+        XCTAssertEqual(pane.tab.location, third)
+    }
+
+    @MainActor
+    func testShortOutwardReversedAndInterruptedPinchesCancel() async throws {
+        let host = try await browser()
+        defer { host.window?.close() }
+        let pane = host.right
+        let version = pane.listingVersion
+        let layer = try XCTUnwrap(pane.fileArea.rows.layer)
+        for amounts: [CGFloat] in [[-0.1, -0.1, -0.1], [0.08, -0.3], [-0.31, -0.26, -0.42], [-0.19, -0.16]] {
+            pinch(host, .began, 0)
+            for amount in amounts { pinch(host, .changed, amount) }
+            pinch(host, .ended, try XCTUnwrap(amounts.last))
+            XCTAssertTrue(CATransform3DIsIdentity(layer.transform))
+        }
+        pinch(host, .began, -0.24)
+        pinch(host, .cancelled, -0.24)
+        pinch(host, .began, -0.24)
+        pinch(host, .ended, -0.24, over: host.left.fileArea)
+        pinch(host, .began, -0.23, over: pane.address)
+        pinch(host, .ended, -0.23)
+        pinch(host, .began, -0.2)
+        host.windowDidResignKey(Notification(name: NSWindow.didResignKeyNotification))
+        pinch(host, .ended, -0.2)
+        host.root.bar.search.selectText(nil)
+        pinch(host, .began, -0.3)
+        pinch(host, .ended, -0.3)
+        XCTAssertTrue(host.window?.firstResponder is NSTextView)
+        XCTAssertTrue(host.active === host.left)
+        XCTAssertEqual(pane.listingVersion, version)
+        XCTAssertEqual(pane.tab.location, third)
+        XCTAssertTrue(CATransform3DIsIdentity(layer.transform))
+        host.activate(host.left)
+        pinch(host, .began, -0.3)
+        pane.addTab(first)
+        pinch(host, .ended, -0.3)
+        try await finish(host)
+        XCTAssertEqual(pane.tab.location, first)
+        XCTAssertTrue(CATransform3DIsIdentity(layer.transform))
+    }
+
+    @MainActor
+    func testPinchFromColumnsAndCollectionDoesNotDoubleNavigate() async throws {
+        let host = try await browser()
+        defer { host.window?.close() }
+        let pane = host.right
+        pane.changeMode(.columns)
+        let parent = try XCTUnwrap(pane.parents.last)
+        pinch(host, .began, -0.03, over: parent)
+        pinch(host, .changed, -0.4, over: parent)
+        send(host, .began, 140)
+        send(host, .ended)
+        XCTAssertFalse(pane.reading)
+        pinch(host, .ended, -0.4, over: parent)
+        try await finish(host)
+        XCTAssertEqual(pane.tab.location, second)
+        pane.showCollection(.recent)
+        try await finish(host)
+        let history = pane.tab.back
+        XCTAssertEqual(pane.tab.parentTarget, second)
+        pinch(host, .began, -0.24)
+        pinch(host, .ended, -0.24)
+        try await finish(host)
+        XCTAssertNil(pane.tab.scope)
+        XCTAssertEqual(pane.tab.location, second)
+        XCTAssertEqual(pane.tab.back, history)
+        XCTAssertNil(BrowserTab(URL(fileURLWithPath: "/")).parentTarget)
+    }
+
+    @MainActor
+    func testPinchScalesAroundCenterAndRespectsReducedMotion() async throws {
+        let host = try await browser()
+        let window = try XCTUnwrap(host.window)
+        defer { window.close() }
+        let pane = host.right
+        let area = pane.fileArea
+        let layer = try XCTUnwrap(area.rows.layer)
+        window.setContentSize(NSSize(width: 1050, height: 580))
+        for mode in ViewMode.allCases {
+            pane.changeMode(mode)
+            host.root.layoutSubtreeIfNeeded()
+            let frame = pane.board.frame
+            let scroll = pane.board.scroll.contentView.bounds
+            let iconSize = pane.tab.iconSize
+            let other = host.left.fileArea.frame
+            for dark in [false, true] {
+                window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+                area.begin(.up, target: second, reduceMotion: false)
+                area.follow(distance: 0.06, ready: false)
+                let initial = layer.transform.m11
+                XCTAssertLessThan(initial, 1)
+                area.follow(distance: 0.22, ready: true)
+                try draw(host.root, name: "Pinch-\(mode.rawValue)-\(dark ? "dark" : "light")")
+                XCTAssertLessThan(layer.transform.m11, initial)
+                XCTAssertGreaterThanOrEqual(layer.transform.m11, 0.84)
+                XCTAssertEqual(layer.transform.m11, layer.transform.m22)
+                XCTAssertEqual(layer.frame.midX, area.bounds.midX, accuracy: 0.5)
+                XCTAssertEqual(layer.frame.midY, area.bounds.midY, accuracy: 0.5)
+                XCTAssertEqual(pane.board.frame, frame)
+                XCTAssertEqual(pane.board.scroll.contentView.bounds, scroll)
+                XCTAssertEqual(pane.tab.iconSize, iconSize)
+                XCTAssertEqual(host.left.fileArea.frame, other)
+                area.retract()
+                XCTAssertTrue(CATransform3DIsIdentity(layer.transform))
+                XCTAssertEqual(layer.cornerRadius, 0)
+                let rebound = try XCTUnwrap(layer.animation(forKey: "history.move") as? CABasicAnimation)
+                XCTAssertEqual(rebound.keyPath, "transform")
+                area.expectArrival(version: 1, direction: .up)
+                area.arrive(version: 1)
+                let entry = try XCTUnwrap(layer.animation(forKey: "history.move") as? CABasicAnimation)
+                let start = try XCTUnwrap(entry.fromValue as? NSValue)
+                XCTAssertEqual(start.caTransform3DValue.m11, 1.045, accuracy: 0.001)
+            }
+        }
+        area.begin(.up, target: nil, reduceMotion: false)
+        area.follow(distance: 0.75, ready: false)
+        XCTAssertGreaterThanOrEqual(layer.transform.m11, 0.974)
+        area.retract()
+        area.begin(.up, target: second, reduceMotion: true)
+        area.follow(distance: 0.5, ready: true)
+        try draw(host.root, name: "Pinch-reduced")
+        XCTAssertTrue(CATransform3DIsIdentity(layer.transform))
+        area.retract()
+        area.expectArrival(version: 2, direction: .up)
+        area.arrive(version: 2)
+        XCTAssertNil(layer.animation(forKey: "history.move"))
+        XCTAssertNil(layer.animation(forKey: "history.fade"))
+        XCTAssertNil(layer.animation(forKey: "navigation.radius"))
     }
 
     @MainActor

@@ -55,6 +55,7 @@ final class BrowserPane: Surface {
         board.pane = self
         install(tabs, address, fileArea, busy, retry, scale, seek, matchCount)
         fileArea.rows.addSubview(board)
+        fileArea.addGestureRecognizer(NSMagnificationGestureRecognizer(target: self, action: #selector(pinchFiles(_:))))
         addSubview(closeQuick)
         closeQuick.isHidden = true
         closeQuick.primaryColor = .secondaryLabelColor
@@ -95,6 +96,19 @@ final class BrowserPane: Surface {
     override func draw(_ dirtyRect: NSRect) { paintPane() }
     override func mouseDown(with event: NSEvent) { activate() }
 
+    // 只把识别器装在文件区。缩放量由 AppKit 按本次捏合累计，不能再逐帧相加。
+    @objc private func pinchFiles(_ pinch: NSMagnificationGestureRecognizer) {
+        guard let host = windowHost else { return }
+        guard window?.isKeyWindow == true, NSEvent.pressedMouseButtons == 0,
+              NSEvent.modifierFlags.intersection([.control, .option, .shift, .command]).isEmpty else {
+            host.navigationGestures.cancel(in: self)
+            return
+        }
+        host.inlineName.cancelPending()
+        host.navigationGestures.pinch(in: self, at: pinch.location(in: nil),
+                                       state: pinch.state, magnification: pinch.magnification)
+    }
+
     func activate() { windowHost?.activate(self) }
 
     func start() { read(tab.location, newTab: true) }
@@ -130,8 +144,7 @@ final class BrowserPane: Surface {
     func forward() { if let url = tab.forward.last { go(url, via: .forward) } }
     func up() {
         if tab.scope != nil { showCollection(nil); return }
-        guard tab.location.path != "/" else { return }
-        go(tab.location.deletingLastPathComponent())
+        if let parent = tab.parentTarget { go(parent) }
     }
 
     func go(_ url: URL, via: BrowserTab.Navigation = .visit, selecting: URL? = nil) {
@@ -205,7 +218,7 @@ final class BrowserPane: Surface {
 
     private func read(_ url: URL, via: BrowserTab.Navigation = .visit, selecting: URL? = nil,
                       refreshing: Bool = false, newTab: Bool = false, externalSelection: Set<URL>? = nil) {
-        windowHost?.historySwipe.cancel(in: self)
+        windowHost?.navigationGestures.cancel(in: self)
         if editingName { windowHost?.inlineName.cancel(refocus: false) }
         serial += 1
         let generation = serial

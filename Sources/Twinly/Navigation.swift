@@ -30,6 +30,11 @@ final class BrowserTab {
     var forward: [URL] = []
     /// 从最近项目、标签或废纸篓后退时，先回到打开集合前的目录。
     var backTarget: URL? { scope == nil ? back.last : location }
+    /// 上一级取自实际路径，独立于浏览历史。集合沿用进入前的目录，根目录没有上一级。
+    var parentTarget: URL? {
+        if scope != nil { return location }
+        return location.path == "/" ? nil : location.deletingLastPathComponent()
+    }
     var view: ViewMode
     var order: Order = .name
     var ascending = true

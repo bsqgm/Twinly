@@ -42,7 +42,7 @@ struct Shortcut {
     }
 
     static let all: [Shortcut] = [
-        .init(.navigation, "返回上级目录", "⌘ ↑", action: .up, note: "也可以双击文件区空白处", common: true),
+        .init(.navigation, "返回上级目录", "⌘ ↑", action: .up, note: "触控板双指向内捏合，或双击文件区空白处", common: true),
         .init(.navigation, "后退", "⌘ [", action: .back, note: "触控板双指右滑，或按鼠标后退侧键"),
         .init(.navigation, "前进", "⌘ ]", action: .forward, note: "触控板双指左滑，或按鼠标前进侧键"),
         .init(.navigation, "打开选中项目", "回车", action: .open),
@@ -116,7 +116,7 @@ struct Shortcut {
         }
         let input = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         let aliases = ["改名": "重命名", "删除": "移到废纸篓", "复制路径": "复制完整路径",
-                       "finder": "访达", "上一级": "上级目录", "快速查看": "快速预览"]
+                       "finder": "访达", "上一级": "上级目录", "双指缩放": "捏合", "快速查看": "快速预览"]
         let text = aliases[input] ?? input
         guard !text.isEmpty else { return current.filter { section == .common ? $0.common : $0.section == section } }
         var chord = text.replacingOccurrences(of: "+", with: "").replacingOccurrences(of: " ", with: "")
