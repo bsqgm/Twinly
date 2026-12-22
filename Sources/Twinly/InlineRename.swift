@@ -168,11 +168,7 @@ final class InlineRename: NSObject, NSTextFieldDelegate {
         cell.paint(Palette.selected, radius: 6)
         let type = draft.template.flatMap { UTType(filenameExtension: $0.ext) }
         let icon = NSWorkspace.shared.icon(for: draft.folder ? .folder : (type ?? .data))
-        let side: CGFloat = target.mode == .columns || target.compact ? 20 : 25
-        let rect = target.mode == .grid
-            ? NSRect(x: cell.minX + 4, y: cell.minY + 4, width: cell.width - 8, height: cell.height - 29)
-            : NSRect(x: cell.minX + 9, y: cell.midY - side / 2, width: side, height: side)
-        drawIcon(icon, in: rect)
+        drawIcon(icon, in: target.iconRect(cell))
         paintBorder()
     }
 

@@ -301,7 +301,7 @@ final class NavigationGestureTests: XCTestCase {
     }
 
     @MainActor
-    func testShortOutwardReversedAndInterruptedPinchesCancel() async throws {
+    func testShortReversedAndInterruptedPinchesCancel() async throws {
         let host = try await browser()
         defer { host.window?.close() }
         let pane = host.right
@@ -368,6 +368,162 @@ final class NavigationGestureTests: XCTestCase {
     }
 
     @MainActor
+    private func point(in board: FileBoard, at index: Int) -> NSPoint {
+        let row = board.cell(index)
+        return board.canvas.convert(NSPoint(x: row.midX, y: row.midY), to: nil)
+    }
+
+    @MainActor
+    func testSpreadReentersSelectedFolderAfterPinchingUpInEveryView() async throws {
+        try FileManager.default.createDirectory(at: second.appendingPathComponent("其他目录"), withIntermediateDirectories: false)
+        let host = try await browser()
+        defer { host.window?.close() }
+        let pane = host.right
+        let otherVersion = host.left.listingVersion
+        for mode in ViewMode.allCases {
+            pane.changeMode(mode)
+            pinch(host, .began, -0.18)
+            pinch(host, .ended, -0.18)
+            try await finish(host)
+            XCTAssertEqual(pane.tab.location, second)
+            XCTAssertEqual(pane.board.selectedURLs.map(\.path), [third.path])
+            let other = try XCTUnwrap(pane.board.items.firstIndex { $0.name == "其他目录" })
+            let pointer = point(in: pane.board, at: other)
+            // 指针在另一个文件夹上，仍应优先进入刚刚选中的目录。
+            host.activate(host.left)
+            host.navigationGestures.pinch(in: pane, at: pointer, state: .began, magnification: 0)
+            pinch(host, .changed, 0.18)
+            XCTAssertTrue(host.active === host.left)
+            XCTAssertFalse(pane.reading)
+            pinch(host, .ended, 0.175)
+            try await finish(host)
+            XCTAssertEqual(pane.tab.location, third)
+            XCTAssertTrue(host.active === pane)
+            XCTAssertEqual(pane.tab.back.last, second)
+            pinch(host, .ended, 0.45)
+            XCTAssertFalse(pane.reading)
+        }
+        XCTAssertEqual(host.left.listingVersion, otherVersion)
+    }
+
+    @MainActor
+    func testSpreadWithoutSelectionLocksTheHoveredFolderBeforeScaling() async throws {
+        let host = try await browser()
+        defer { host.window?.close() }
+        let pane = host.right
+        let board = pane.board
+        for mode in ViewMode.allCases {
+            pane.changeMode(mode)
+            board.select(nil)
+            host.root.layoutSubtreeIfNeeded()
+            if let parent = pane.parents.last {
+                pinch(host, .began, 0.24, over: parent)
+                pinch(host, .ended, 0.24, over: parent)
+                XCTAssertFalse(pane.reading)
+            }
+            let last = board.items.count - 1
+            board.reveal(last)
+            let start = point(in: board, at: last)
+            let folder = board.items[last].url
+            host.navigationGestures.pinch(in: pane, at: start, state: .began, magnification: -0.005)
+            pinch(host, .changed, 0.32)
+            pinch(host, .ended, 0.32)
+            try await finish(host)
+            XCTAssertEqual(pane.tab.location.path, folder.path)
+            pane.up()
+            try await finish(host)
+            XCTAssertEqual(pane.tab.location, third)
+        }
+    }
+
+    @MainActor
+    func testSpreadDoesNotMoveTheTargetIconAtEitherEdge() async throws {
+        let host = try await browser()
+        let window = try XCTUnwrap(host.window)
+        window.setContentSize(NSSize(width: 1050, height: 580))
+        defer { window.close() }
+        let pane = host.right, board = pane.board, area = pane.fileArea
+        let rows = try XCTUnwrap(area.rows.layer)
+        for mode in ViewMode.allCases {
+            pane.changeMode(mode)
+            host.root.layoutSubtreeIfNeeded()
+            for index in [0, board.items.count - 1] {
+                board.select(index, reveal: true)
+                let rect = board.iconRect(board.cell(index)).intersection(board.canvas.visibleRect)
+                XCTAssertFalse(rect.isEmpty)
+                let focus = board.canvas.convert(NSPoint(x: rect.midX, y: rect.midY), to: area.rows)
+                let before = rows.convert(focus, to: area.layer)
+                pinch(host, .began, 0.02)
+                pinch(host, .changed, 0.42)
+                try draw(host.root, name: "Target-\(mode.rawValue)-\(index)")
+                let after = rows.convert(focus, to: area.layer)
+                XCTAssertEqual(after.x, before.x, accuracy: 0.5)
+                XCTAssertEqual(after.y, before.y, accuracy: 0.5)
+                pinch(host, .cancelled, 0.42)
+                XCTAssertTrue(CATransform3DIsIdentity(rows.transform))
+            }
+        }
+    }
+
+    @MainActor
+    func testSpreadIgnoresFilesMultipleSelectionTrashAndStaleTargets() async throws {
+        try Data().write(to: third.appendingPathComponent("请勿打开.txt"))
+        let host = try await browser()
+        defer { host.window?.close() }
+        let pane = host.right
+        let board = pane.board
+        let version = pane.listingVersion
+        let file = try XCTUnwrap(board.items.firstIndex { !$0.folder })
+        let point = point(in: board, at: 0)
+        func spread() {
+            host.navigationGestures.pinch(in: pane, at: point, state: .began, magnification: 0.28)
+            pinch(host, .ended, 0.28)
+        }
+        board.select(file)
+        spread()
+        board.select(0)
+        board.select(1, modifiers: .command)
+        spread()
+        board.select(0)
+        pane.tab.scope = .trash
+        spread()
+        pane.tab.scope = .recent
+        board.select(nil)
+        spread()
+        pane.tab.scope = nil
+        board.select(0)
+        pinch(host, .began, 0.22)
+        board.select(1)
+        pinch(host, .ended, 0.22)
+        XCTAssertEqual(board.selected, IndexSet(integer: 1))
+        XCTAssertEqual(pane.listingVersion, version)
+        XCTAssertTrue(host.active === host.left)
+        XCTAssertEqual(pane.tab.location, third)
+    }
+
+    @MainActor
+    func testSpreadLocksDirectionAndCancelsWithoutChangingFocus() async throws {
+        let host = try await browser()
+        defer { host.window?.close() }
+        let pane = host.right
+        pane.board.select(0)
+        let version = pane.listingVersion
+        for values: [CGFloat] in [[0.12, 0.12], [0.24, 0.19, 0.36], [0.2, -0.25], [-0.2, 0.25], [0.18, 0.16]] {
+            pinch(host, .began, 0)
+            for value in values { pinch(host, .changed, value) }
+            pinch(host, .ended, try XCTUnwrap(values.last))
+        }
+        pinch(host, .began, 0.25)
+        pinch(host, .cancelled, 0.25)
+        pinch(host, .began, 0.25)
+        pinch(host, .ended, 0.25, over: host.left.fileArea)
+        XCTAssertTrue(host.active === host.left)
+        XCTAssertEqual(pane.listingVersion, version)
+        XCTAssertEqual(pane.tab.location, third)
+        XCTAssertEqual(pane.board.selected, IndexSet(integer: 0))
+    }
+
+    @MainActor
     func testPinchScalesAroundCenterAndRespectsReducedMotion() async throws {
         let host = try await browser()
         let window = try XCTUnwrap(host.window)
@@ -385,47 +541,51 @@ final class NavigationGestureTests: XCTestCase {
             let other = host.left.fileArea.frame
             for dark in [false, true] {
                 window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
-                area.begin(.up, target: second, reduceMotion: false)
-                area.follow(distance: 0.06, ready: false)
-                let initial = layer.transform.m11
-                XCTAssertLessThan(initial, 1)
-                area.follow(distance: 0.22, ready: true)
-                try draw(host.root, name: "Pinch-\(mode.rawValue)-\(dark ? "dark" : "light")")
-                XCTAssertLessThan(layer.transform.m11, initial)
-                XCTAssertGreaterThanOrEqual(layer.transform.m11, 0.84)
-                XCTAssertEqual(layer.transform.m11, layer.transform.m22)
-                XCTAssertEqual(layer.frame.midX, area.bounds.midX, accuracy: 0.5)
-                XCTAssertEqual(layer.frame.midY, area.bounds.midY, accuracy: 0.5)
-                XCTAssertEqual(pane.board.frame, frame)
-                XCTAssertEqual(pane.board.scroll.contentView.bounds, scroll)
-                XCTAssertEqual(pane.tab.iconSize, iconSize)
-                XCTAssertEqual(host.left.fileArea.frame, other)
-                area.retract()
-                XCTAssertTrue(CATransform3DIsIdentity(layer.transform))
-                XCTAssertEqual(layer.cornerRadius, 0)
-                let rebound = try XCTUnwrap(layer.animation(forKey: "history.move") as? CABasicAnimation)
-                XCTAssertEqual(rebound.keyPath, "transform")
-                area.expectArrival(version: 1, direction: .up)
-                area.arrive(version: 1)
-                let entry = try XCTUnwrap(layer.animation(forKey: "history.move") as? CABasicAnimation)
-                let start = try XCTUnwrap(entry.fromValue as? NSValue)
-                XCTAssertEqual(start.caTransform3DValue.m11, 1.045, accuracy: 0.001)
+                for direction in [NavigationGestures.Direction.up, .enter] {
+                    area.begin(direction, target: direction == .up ? second : pane.board.items.first?.url, reduceMotion: false)
+                    area.follow(distance: 0.06, ready: false)
+                    let initial = layer.transform.m11
+                    XCTAssertTrue(direction == .up ? initial < 1 : initial > 1)
+                    area.follow(distance: 0.22, ready: true)
+                    try draw(host.root, name: "\(direction == .up ? "Pinch" : "Spread")-\(mode.rawValue)-\(dark ? "dark" : "light")")
+                    XCTAssertGreaterThan(abs(layer.transform.m11 - 1), abs(initial - 1))
+                    XCTAssertTrue((0.84...1.16).contains(layer.transform.m11))
+                    XCTAssertEqual(layer.transform.m11, layer.transform.m22)
+                    XCTAssertEqual(layer.frame.midX, area.bounds.midX, accuracy: 0.5)
+                    XCTAssertEqual(layer.frame.midY, area.bounds.midY, accuracy: 0.5)
+                    XCTAssertEqual(pane.board.frame, frame)
+                    XCTAssertEqual(pane.board.scroll.contentView.bounds, scroll)
+                    XCTAssertEqual(pane.tab.iconSize, iconSize)
+                    XCTAssertEqual(host.left.fileArea.frame, other)
+                    area.retract()
+                    XCTAssertTrue(CATransform3DIsIdentity(layer.transform))
+                    XCTAssertEqual(layer.cornerRadius, 0)
+                    let rebound = try XCTUnwrap(layer.animation(forKey: "history.move") as? CABasicAnimation)
+                    XCTAssertEqual(rebound.keyPath, "transform")
+                    area.expectArrival(version: 1, direction: direction)
+                    area.arrive(version: 1)
+                    let entry = try XCTUnwrap(layer.animation(forKey: "history.move") as? CABasicAnimation)
+                    let start = try XCTUnwrap(entry.fromValue as? NSValue)
+                    XCTAssertEqual(start.caTransform3DValue.m11, direction == .up ? 1.045 : 0.955, accuracy: 0.001)
+                }
             }
         }
-        area.begin(.up, target: nil, reduceMotion: false)
-        area.follow(distance: 0.75, ready: false)
-        XCTAssertGreaterThanOrEqual(layer.transform.m11, 0.974)
-        area.retract()
-        area.begin(.up, target: second, reduceMotion: true)
-        area.follow(distance: 0.5, ready: true)
-        try draw(host.root, name: "Pinch-reduced")
-        XCTAssertTrue(CATransform3DIsIdentity(layer.transform))
-        area.retract()
-        area.expectArrival(version: 2, direction: .up)
-        area.arrive(version: 2)
-        XCTAssertNil(layer.animation(forKey: "history.move"))
-        XCTAssertNil(layer.animation(forKey: "history.fade"))
-        XCTAssertNil(layer.animation(forKey: "navigation.radius"))
+        for direction in [NavigationGestures.Direction.up, .enter] {
+            area.begin(direction, target: nil, reduceMotion: false)
+            area.follow(distance: 0.75, ready: false)
+            XCTAssertTrue((0.974...1.026).contains(layer.transform.m11))
+            area.retract()
+            area.begin(direction, target: second, reduceMotion: true)
+            area.follow(distance: 0.5, ready: true)
+            try draw(host.root, name: direction == .up ? "Pinch-reduced" : "Spread-reduced")
+            XCTAssertTrue(CATransform3DIsIdentity(layer.transform))
+            area.retract()
+            area.expectArrival(version: 2, direction: direction)
+            area.arrive(version: 2)
+            XCTAssertNil(layer.animation(forKey: "history.move"))
+            XCTAssertNil(layer.animation(forKey: "history.fade"))
+            XCTAssertNil(layer.animation(forKey: "navigation.radius"))
+        }
     }
 
     @MainActor

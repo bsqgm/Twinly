@@ -43,7 +43,7 @@ final class FileCanvas: Surface, NSDraggingSource {
                 self?.setNeedsDisplay(frame)
             }
             if grid {
-                let slot = NSRect(x: frame.minX + 4, y: frame.minY + 4, width: frame.width - 8, height: frame.height - 29)
+                let slot = board.iconRect(frame)
                 if Thumbnails.shared.isPhoto(entry) {
                     drawPhotograph(image, in: slot)
                 } else { drawIcon(image, in: slot) }
@@ -82,8 +82,7 @@ final class FileCanvas: Surface, NSDraggingSource {
 
     private func drawRow(_ entry: Entry, _ frame: NSRect, _ image: NSImage, _ board: FileBoard) {
         let column = board.mode == .columns
-        let side: CGFloat = column || board.compact ? 20 : 25
-        let iconRect = NSRect(x: frame.minX + 9, y: frame.midY - side / 2, width: side, height: side)
+        let iconRect = board.iconRect(frame)
         drawIcon(image, in: iconRect)
         if entry.symbolic {
             "↗".paint(iconRect.offsetBy(dx: -3, dy: 6), font: .boldSystemFont(ofSize: 11), color: .secondaryLabelColor)

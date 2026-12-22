@@ -43,6 +43,7 @@ struct Shortcut {
 
     static let all: [Shortcut] = [
         .init(.navigation, "返回上级目录", "⌘ ↑", action: .up, note: "触控板双指向内捏合，或双击文件区空白处", common: true),
+        .init(.navigation, "进入文件夹", note: "优先进入选中的文件夹，未选择时进入指针下的文件夹", gesture: "触控板双指向外张开"),
         .init(.navigation, "后退", "⌘ [", action: .back, note: "触控板双指右滑，或按鼠标后退侧键"),
         .init(.navigation, "前进", "⌘ ]", action: .forward, note: "触控板双指左滑，或按鼠标前进侧键"),
         .init(.navigation, "打开选中项目", "回车", action: .open),
@@ -115,8 +116,9 @@ struct Shortcut {
             return item
         }
         let input = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        if input == "双指缩放" { return current.filter { $0.action == .up || $0.title == "进入文件夹" } }
         let aliases = ["改名": "重命名", "删除": "移到废纸篓", "复制路径": "复制完整路径",
-                       "finder": "访达", "上一级": "上级目录", "双指缩放": "捏合", "快速查看": "快速预览"]
+                       "finder": "访达", "上一级": "上级目录", "快速查看": "快速预览"]
         let text = aliases[input] ?? input
         guard !text.isEmpty else { return current.filter { section == .common ? $0.common : $0.section == section } }
         var chord = text.replacingOccurrences(of: "+", with: "").replacingOccurrences(of: " ", with: "")
@@ -309,7 +311,7 @@ final class ShortcutGuide: NSPanel, NSSearchFieldDelegate {
         reset.isHidden = !entries.isEmpty
         scroll.isHidden = entries.isEmpty
         list.subviews.forEach { $0.removeFromSuperview() }
-        // 常用操作和文件管理各有九行，保持整组可见，跨分类搜索仍可滚动。
+        // 各分类最多九行，保持整组可见，跨分类搜索仍可滚动。
         let height = max(40, min(46, floor(scroll.bounds.height / CGFloat(max(1, entries.count)))))
         list.place(0, 0, scroll.bounds.width, max(scroll.bounds.height, height * CGFloat(entries.count)))
         scroll.tile()

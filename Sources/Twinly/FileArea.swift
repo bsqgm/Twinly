@@ -15,6 +15,7 @@ final class FileArea: Surface {
     private let hint = NavigationHint()
     private var arrival: (version: Int, direction: NavigationGestures.Direction)?
     private var reduceMotion = false
+    private var zoomOrigin: NSPoint?
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
@@ -43,8 +44,9 @@ final class FileArea: Surface {
         rows.place(rows.frame.minX, 0, bounds.width, bounds.height)
         rows.needsDisplay = true
         let width = min(240, bounds.width * 0.7, hint.intrinsicContentSize.width)
-        if hint.direction == .up {
-            hint.place((bounds.width - width) / 2, 12, width, 42)
+        if hint.direction.isZoom {
+            let y: CGFloat = hint.direction == .up ? 12 : bounds.height - 54
+            hint.place((bounds.width - width) / 2, y, width, 42)
         } else {
             hint.place(hint.direction == .back ? 12 : bounds.width - width - 12, bounds.midY - 21, width, 42)
         }
@@ -54,9 +56,10 @@ final class FileArea: Surface {
         !isHiddenOrHasHiddenAncestor && bounds.contains(convert(windowPoint, from: nil))
     }
 
-    func begin(_ direction: NavigationGestures.Direction, target: URL?,
+    func begin(_ direction: NavigationGestures.Direction, target: URL?, origin: NSPoint? = nil,
                reduceMotion: Bool = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion) {
         self.reduceMotion = reduceMotion
+        zoomOrigin = origin
         rows.layer?.removeAnimation(forKey: "history.move")
         rows.layer?.removeAnimation(forKey: "history.fade")
         rows.layer?.removeAnimation(forKey: "navigation.radius")
@@ -73,9 +76,10 @@ final class FileArea: Surface {
         let available = hint.title != nil
         let progress = reduceMotion ? 1 : min(1, distance / hint.direction.threshold)
         if !reduceMotion {
-            if hint.direction == .up {
-                let shrink = (available ? 0.16 : 0.026) * (1 - exp(-distance / hint.direction.threshold))
-                setZoom(1 - shrink, radius: progress * (available ? 10 : 3))
+            if hint.direction.isZoom {
+                let amount = (available ? 0.16 : 0.026) * (1 - exp(-distance / hint.direction.threshold))
+                let scale = hint.direction == .up ? 1 - amount : 1 + amount
+                setZoom(scale, radius: progress * (available ? 10 : 3))
             } else {
                 // 位移先跟手，随后逐渐减速。无历史时只让文件区轻微让步。
                 let limit = available ? min(112, bounds.width * 0.3) : 16
@@ -91,20 +95,20 @@ final class FileArea: Surface {
         }
     }
 
-    /// AppKit 管理视图图层的锚点。补偿锚点和视图中心的距离，避免缩向左上角。
-    /// 只缩放显示图层，不改图标大小、列宽、滚动位置或命中区域。
-    private func centeredZoom(_ scale: CGFloat) -> CATransform3D {
+    /// 只变换显示图层，补偿 AppKit 管理的锚点。放大时目标图标保持原位，收拢和入场时保持中心不动。
+    private func zoomTransform(_ scale: CGFloat, around origin: NSPoint? = nil) -> CATransform3D {
         let anchor = rows.layer?.anchorPoint ?? .zero
+        let focus = origin ?? NSPoint(x: rows.bounds.midX, y: rows.bounds.midY)
         var transform = CATransform3DMakeScale(scale, scale, 1)
-        transform.m41 = rows.bounds.width * (0.5 - anchor.x) * (1 - scale)
-        transform.m42 = rows.bounds.height * (0.5 - anchor.y) * (1 - scale)
+        transform.m41 = (focus.x - rows.bounds.width * anchor.x) * (1 - scale)
+        transform.m42 = (focus.y - rows.bounds.height * anchor.y) * (1 - scale)
         return transform
     }
 
     private func setZoom(_ scale: CGFloat, radius: CGFloat) {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
-        rows.layer?.transform = centeredZoom(scale)
+        rows.layer?.transform = zoomTransform(scale, around: zoomOrigin)
         rows.layer?.cornerRadius = radius
         CATransaction.commit()
     }
@@ -114,12 +118,13 @@ final class FileArea: Surface {
         let opacity = hint.layer?.presentation().map { CGFloat($0.opacity) } ?? hint.alphaValue
         hint.layer?.removeAnimation(forKey: "history.fade")
         rows.setFrameOrigin(.zero)
+        zoomOrigin = nil
         hint.alphaValue = 0
         guard !reduceMotion else { return }
         // 确认后先让旧列表停在手指松开的位置，给目录读取留出时间。
         // 如果是慢盘或读取失败，旧页也能自行复位，避免文件长期偏出窗口。
         let delay: TimeInterval = navigating ? 0.08 : 0
-        if hint.direction == .up {
+        if hint.direction.isZoom {
             let zoom = rows.layer?.transform ?? CATransform3DIdentity
             let radius = rows.layer?.cornerRadius ?? 0
             setZoom(1, radius: 0)
@@ -139,8 +144,9 @@ final class FileArea: Surface {
         guard let pending = arrival else { return }
         arrival = nil
         guard pending.version == version, !reduceMotion else { return }
-        if pending.direction == .up {
-            animateZoom(from: centeredZoom(1.045), radius: 0, delay: 0)
+        if pending.direction.isZoom {
+            let scale: CGFloat = pending.direction == .up ? 1.045 : 0.955
+            animateZoom(from: zoomTransform(scale), radius: pending.direction == .up ? 0 : 6, delay: 0)
         } else {
             animate("transform.translation.x", from: pending.direction == .back ? -32.0 : 32.0, to: 0, duration: 0.19)
         }
@@ -196,7 +202,7 @@ private final class NavigationHint: Surface {
         NSGraphicsContext.saveGraphicsState()
         defer { NSGraphicsContext.restoreGraphicsState() }
         let transform = NSAffineTransform()
-        let anchor = direction == .up ? bounds.midX : (direction == .back ? 0 : bounds.width)
+        let anchor = direction.isZoom ? bounds.midX : (direction == .back ? 0 : bounds.width)
         transform.translateX(by: anchor * (1 - scale), yBy: bounds.midY * (1 - scale))
         transform.scale(by: scale)
         transform.concat()
@@ -214,6 +220,7 @@ private final class NavigationHint: Surface {
             case .back: return NSPoint(x: circle.midX - along, y: circle.midY + across)
             case .forward: return NSPoint(x: circle.midX + along, y: circle.midY + across)
             case .up: return NSPoint(x: circle.midX + across, y: circle.midY - along)
+            case .enter: return NSPoint(x: circle.midX + across, y: circle.midY + along)
             }
         }
         path.move(to: point(-7))

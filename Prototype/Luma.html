@@ -104,7 +104,9 @@ section{display:flex;flex-direction:column;position:relative;min-width:0;flex:1;
 .fileViewport{position:relative;display:flex;flex-direction:column;flex:1;min-height:0;overflow:clip;background:var(--bar);overscroll-behavior-x:contain}
 .fileViewport>.scroller{background:var(--paper);overscroll-behavior-x:contain}
 .swipeHint{position:absolute;left:12px;top:50%;transform:translateY(-50%);transform-origin:left center;display:flex;align-items:center;gap:8px;max-width:min(70%,240px);padding:5px 14px 5px 5px;pointer-events:none;border-radius:22px;box-shadow:var(--shade),0 5px 18px #0a13331c;background:var(--over);font-size:13px;font-weight:550}
-.swipeHint.up{left:50%;top:14px;width:max-content;transform:translateX(-50%);transform-origin:center top}
+.swipeHint.up,.swipeHint.down{left:50%;width:max-content;transform:translateX(-50%)}
+.swipeHint.up{top:14px;transform-origin:center top}
+.swipeHint.down{top:auto;bottom:14px;transform-origin:center bottom}
 .fileViewport.pinching{background:var(--shelf)}
 .pinching>.scroller{border-radius:10px;box-shadow:var(--shade)}
 .swipeHint.forward{left:auto;right:12px;transform-origin:right center;flex-direction:row-reverse;padding:5px 5px 5px 14px}
@@ -1295,6 +1297,9 @@ const translationRows=[
  ["系统与访达","System and Finder","Sistema y Finder","النظام وFinder","सिस्टम और Finder","Система и Finder","Système et Finder","Sistema e Finder"],
  ["返回上级目录","Go to Parent Folder","Subir a la carpeta superior","الانتقال إلى المجلد الأب","मूल फ़ोल्डर में जाएँ","Перейти на уровень выше","Remonter au dossier parent","Ir para a pasta superior"],
  ["触控板双指向内捏合，或双击文件区空白处","Pinch in with two fingers on the trackpad or double-click empty space in the file area","Junta dos dedos en el trackpad o haz doble clic en un espacio vacío del área de archivos","قرّب إصبعين على لوحة التعقب أو انقر مرتين في مساحة فارغة في منطقة الملفات","ट्रैकपैड पर दो उँगलियाँ पास लाएँ या फ़ाइल क्षेत्र में खाली जगह पर डबल-क्लिक करें","Сведите два пальца на трекпаде или дважды щёлкните по пустому месту в области файлов","Rapprochez deux doigts sur le trackpad ou double-cliquez dans un espace vide de la zone des fichiers","Junte dois dedos no trackpad ou clique duas vezes em um espaço vazio na área de arquivos"],
+ ["进入文件夹","Enter Folder","Entrar en la carpeta","الدخول إلى المجلد","फ़ोल्डर में जाएँ","Перейти в папку","Ouvrir le dossier","Entrar na pasta"],
+ ["触控板双指向外张开","Spread two fingers on the trackpad","Separa dos dedos en el trackpad","باعِد بين إصبعين على لوحة التعقب","ट्रैकपैड पर दो उँगलियाँ फैलाएँ","Разведите два пальца на трекпаде","Écartez deux doigts sur le trackpad","Afaste dois dedos no trackpad"],
+ ["优先进入选中的文件夹，未选择时进入指针下的文件夹","Enter the selected folder, or the folder under the pointer if nothing is selected","Entra en la carpeta seleccionada o, si no hay selección, en la que está bajo el puntero","ادخل المجلد المحدد، أو المجلد تحت المؤشر إذا لم تحدد أي عنصر","चुने हुए फ़ोल्डर में जाएँ। कुछ न चुना हो तो पॉइंटर के नीचे वाले फ़ोल्डर में जाएँ","Открывается выбранная папка, а если ничего не выбрано — папка под указателем","Ouvre le dossier sélectionné ou, sans sélection, celui sous le pointeur","Entra na pasta selecionada ou, se nada estiver selecionado, na pasta sob o cursor"],
  ["触控板双指右滑，或按鼠标后退侧键","Swipe right with two fingers or use the mouse’s Back button","Desliza dos dedos a la derecha o usa el botón Atrás del ratón","اسحب بإصبعين إلى اليمين أو اضغط زر الرجوع بالفأرة","दो उँगलियों से दाएँ स्वाइप करें या माउस का पीछे बटन दबाएँ","Смахните двумя пальцами вправо или нажмите «Назад» на мыши","Balayez vers la droite avec deux doigts ou utilisez le bouton Précédent de la souris","Deslize dois dedos para a direita ou use o botão Voltar do mouse"],
  ["触控板双指左滑，或按鼠标前进侧键","Swipe left with two fingers or use the mouse’s Forward button","Desliza dos dedos a la izquierda o usa el botón Adelante del ratón","اسحب بإصبعين إلى اليسار أو اضغط زر التقدّم بالفأرة","दो उँगलियों से बाएँ स्वाइप करें या माउस का आगे बटन दबाएँ","Смахните двумя пальцами влево или нажмите «Вперёд» на мыши","Balayez vers la gauche avec deux doigts ou utilisez le bouton Suivant de la souris","Deslize dois dedos para a esquerda ou use o botão Avançar do mouse"],
  ["打开选中项目","Open Selected Items","Abrir selección","فتح المحدد","चुने आइटम खोलें","Открыть выбранное","Ouvrir la sélection","Abrir seleção"],
@@ -2299,6 +2304,7 @@ function demoOptions(){
 }
 const guideRows=[
  ["目录导航", "返回上级目录", "⌘ ↑", "触控板双指向内捏合，或双击文件区空白处", "", true],
+ ["目录导航", "进入文件夹", "", "优先进入选中的文件夹，未选择时进入指针下的文件夹", "触控板双指向外张开", false],
  ["目录导航", "后退", "⌘ [", "触控板双指右滑，或按鼠标后退侧键", "", false],
  ["目录导航", "前进", "⌘ ]", "触控板双指左滑，或按鼠标前进侧键", "", false],
  ["目录导航", "打开选中项目", "回车", "", "", false],
@@ -2557,7 +2563,8 @@ const keyHint=key=>keyName(keysFor(bindable.find(r=>r[2]===key)))
 const caps=keys=>keys?keys.split(' ').map(k=>`<kbd>${esc(tr(k))}</kbd>`).join(''):tr('未设置')
 function matchGuide(row,input,binding){
  const [group,title,,note,gesture,common]=row
- const text=(({改名:tr('重命名'),删除:tr('移到废纸篓'),复制路径:tr('复制完整路径'),finder:tr('访达'),上一级:tr('上级目录'),双指缩放:tr('返回上级目录'),快速查看:tr('快速预览')})[input]||input).toLowerCase()
+ if(input==='双指缩放')return title===tr('返回上级目录')||title===tr('进入文件夹')
+ const text=(({改名:tr('重命名'),删除:tr('移到废纸篓'),复制路径:tr('复制完整路径'),finder:tr('访达'),上一级:tr('上级目录'),快速查看:tr('快速预览')})[input]||input).toLowerCase()
  if(group.toLowerCase()===text||[title,note,gesture].join(' ').toLowerCase().includes(text)||common&&text===tr('常用操作').toLowerCase())return true
  const names={control:'⌃',ctrl:'⌃',command:'⌘',cmd:'⌘',shift:'⇧',option:'⌥',alt:'⌥',space:'空格',return:'回车',enter:'回车',delete:'⌫'}
  const chord=text.replaceAll(tr('空格').toLowerCase(),'空格').replaceAll(tr('回车').toLowerCase(),'回车').replace(/[+\s]/g,'').replace(/control|ctrl|command|cmd|shift|option|alt|space|return|enter|delete/g,k=>names[k])
@@ -2887,11 +2894,23 @@ function gestureBlocked(){
  return dialog.open||!popup.hidden||app.classList.contains('hidden')||drag||draggingTab||movingPin||spring||composing||
   $('.location.editing,.nameEditor')||document.activeElement?.matches('input:not(#imeCapture),textarea,select,[contenteditable]')
 }
+// 只测量一次未缩放的图标，避免首尾行在张开时被推离视野。图标不可见时保留文件区中心。
+function anchorFolder(s){
+ const icon=s.box.querySelector('[data-file="'+s.target+'"] .fileicon')
+ if(!icon)return
+ const bounds=s.box.getBoundingClientRect(),rect=icon.getBoundingClientRect()
+ const clip=icon.closest('.column')?.getBoundingClientRect()||bounds
+ const left=Math.max(rect.left,bounds.left,clip.left),right=Math.min(rect.right,bounds.right,clip.right)
+ const top=Math.max(rect.top,bounds.top,clip.top),bottom=Math.min(rect.bottom,bounds.bottom,clip.bottom)
+ if(left>=right||top>=bottom)return
+ s.box.style.transformOrigin=((left+right)/2-bounds.left)+'px '+((top+bottom)/2-bounds.top)+'px'
+}
 function beginFeedback(s,arrow){
  cancelPathClick()
  s.area.querySelector('.swipeHint')?.remove()
  for(const motion of s.box.getAnimations())motion.cancel()
  if(!s.target)return
+ if(s.action==='down'&&!reduceMotion.matches)anchorFolder(s)
  s.hint=document.createElement('div')
  s.hint.className='swipeHint '+s.action
  s.hint.innerHTML=icon(arrow,20)+'<bdi class="cut">'+esc(title(s.target))+'</bdi>'
@@ -2903,39 +2922,56 @@ function followHint(s,ready,amount){
  s.hint.classList.toggle('ready',ready)
  const progress=reduceMotion.matches?1:Math.min(1,amount)
  s.hint.style.opacity=.94+.06*progress
- s.hint.style.transform=(s.action==='up'?'translateX':'translateY')+'(-50%) scale('+(.88+.12*progress)+')'
+ s.hint.style.transform=(s.zoomDirection?'translateX':'translateY')+'(-50%) scale('+(.88+.12*progress)+')'
+}
+function currentGestureTarget(s){
+ if(!s.zoomDirection)return s.tab[s.action].at(-1)
+ if(s.tab.id!==s.origin)return
+ return s.action==='up'?upTarget(s.tab):enterTarget(s.tab,s.hover)
 }
 function finishFeedback(s,commit){
  if(!s.area.isConnected)return
- const animate=!reduceMotion.matches,up=s.action==='up'
- if(commit&&s.target&&s.tab===tab(s.index)&&!gestureBlocked()&&
-    (up?upTarget(s.tab):s.tab[s.action].at(-1))===s.target){
+ const animate=!reduceMotion.matches
+ if(commit&&s.target&&s.tab===tab(s.index)&&!gestureBlocked()&&currentGestureTarget(s)===s.target){
   // 复用导航命令。重绘后给新列表做入场动画，不在旧节点上安排过渡。
   const other='section[data-pane="'+(1-s.index)+'"] .fileViewport'
   const offsets=$$(other+' :is(.scroller,.column)').map(el=>[el.scrollLeft,el.scrollTop])
   active=s.index
-  execute(s.action)
+  execute(s.action==='down'?'go:'+s.target:s.action)
   $$(other+' :is(.scroller,.column)').forEach((el,i)=>el.scrollTo(...offsets[i]))
   focusFiles()
   if(animate)$('section.current .fileViewport>.scroller').animate([
-   {transform:up?'scale(1.045)':'translateX('+(s.sign*32)+'px)',opacity:.6},
+   {transform:s.zoomDirection?'scale('+(1-s.zoomDirection*.045)+')':'translateX('+(s.sign*32)+'px)',opacity:.6},
    {transform:'none',opacity:1}
   ],{duration:190,easing:'cubic-bezier(.25,.75,.32,1.04)'})
   return
  }
  if(animate&&s.box.style.transform){
   const from={transform:s.box.style.transform},to={transform:'none'}
-  if(up){from.borderRadius='10px';to.borderRadius='0px'}
+  if(s.zoomDirection){from.borderRadius='10px';to.borderRadius='0px'}
+  // 锚点由回弹动画接管，结束或被新手势打断时随动画一起释放。
+  if(s.box.style.transformOrigin)from.transformOrigin=to.transformOrigin=s.box.style.transformOrigin
   s.box.animate([from,to],{duration:200,easing:'cubic-bezier(.25,.75,.32,1.04)'})
   if(s.hint)s.hint.animate([{opacity:s.hint.style.opacity},{opacity:0}],115).onfinish=()=>s.hint.remove()
  }else s.hint?.remove()
  s.area.classList.remove('pinching')
  s.box.style.transform=''
+ s.box.style.transformOrigin=''
 }
 
 // Safari 提供捏合阶段和相对缩放值；Chromium 用带 Control 标志的像素滚轮表达捏合。
 // 实际按下 Control 时保留浏览器操作，普通滚动、横滑和文件区外的缩放不参与。
 let pinch=null,controlDown=false,lastZoom=-Infinity,zoomClaimed=false
+// 有选择时只认单选目录。没有选择时，起始指针必须命中当前物理目录的直接子目录。
+// 提交前仍用起始命中项复核，避免内容放大后误入刚移到指针下的另一行。
+function enterTarget(t,hover){
+ const id=hover||t.sel[0]
+ if(!live(t.id)||!canPin(id)||/\.app$/i.test(title(id)))return
+ if(hover){
+  if(t.sel.length||isFilter(t.id)||t.filter?.deep||file(id).parent!==t.id)return
+ }else if(t.sel.length!==1)return
+ if(contents(t).some(f=>f.id===id))return id
+}
 function cancelPinch(){
  if(!pinch||pinch.cancelled)return
  pinch.cancelled=true
@@ -2949,18 +2985,25 @@ function endPinch(commit){
  if(!s.cancelled)finishFeedback(s,commit&&s.ready)
 }
 function followPinch(s,scale){
+ if(!Number.isFinite(scale)||scale<=0)return cancelPinch()
  s.scale=scale
- const amount=1-scale
- // 忽略开头不到 1.5% 的抖动，收拢后明显反向时取消本次手势。
- if(!Number.isFinite(scale)||scale<=0||amount<=-.015||amount<s.peak-.04||
-    (s.peak>0&&amount<=0))return cancelPinch()
- if(!s.peak&&amount<.015)return
- if(!s.peak)beginFeedback(s,'arrow-up')
+ // 用万分比消除 1.18 - 1 的浮点误差。越过 1.5% 后锁定方向，回拉超过 4 个百分点即取消。
+ const delta=Math.round((scale-1)*10000)
+ if(!s.zoomDirection){
+  if(Math.abs(delta)<150)return
+  s.zoomDirection=Math.sign(delta)
+  s.action=delta>0?'down':'up'
+  s.target=delta>0?s.down:s.up
+  beginFeedback(s,'arrow-'+s.action)
+ }
+ const amount=delta*s.zoomDirection
+ if(amount<=0||amount<s.peak-400)return cancelPinch()
  s.peak=Math.max(s.peak,amount)
- s.ready=!!s.target&&s.peak>=.18&&amount>=.17
- followHint(s,s.ready,amount/.18)
+ s.ready=!!s.target&&s.peak>=1800&&amount>=1700
+ const progress=amount/1800
+ followHint(s,s.ready,progress)
  if(!reduceMotion.matches){
-  const factor=1-(s.target ? .16 : .026)*(1-Math.exp(-amount/.18))
+  const factor=1+s.zoomDirection*(s.target ? .16 : .026)*(1-Math.exp(-progress))
   s.area.classList.add('pinching')
   s.box.style.transform='scale('+factor+')'
  }
@@ -2969,7 +3012,7 @@ function trackPinch(e){
  const native=e.type!=='wheel',first=native?e.type==='gesturestart':e.timeStamp-lastZoom>220
  const area=e.target.closest?.('.fileViewport')
  lastZoom=e.timeStamp
- // 原生捏合有时还会产生滚轮事件。已收手的尾帧也只抑制页面缩放，不再返回第二级。
+ // 原生捏合有时还会产生滚轮事件。已收手的尾帧也只抑制页面缩放，不再跳转第二级。
  if(!native&&(pinch?.native||!first&&zoomClaimed&&!pinch)){
   if(area&&e.cancelable)e.preventDefault()
   return
@@ -2980,9 +3023,12 @@ function trackPinch(e){
   endPinch(false)
   if(!area||e.defaultPrevented||!e.cancelable||controlDown||e.altKey||e.shiftKey||e.metaKey||e.buttons||
      e.target.closest('button,input,textarea,select,[contenteditable]')||gestureBlocked())return
-  const index=+area.closest('section').dataset.pane
+  const index=+area.closest('section').dataset.pane,t=tab(index)
+  const column=e.target.closest('.column')
+  const hover=!t.sel.length&&(!column||column.dataset.place===t.id)?e.target.closest('[data-file]')?.dataset.file:null
   zoomClaimed=true
-  pinch={area,index,box:area.querySelector('.scroller'),tab:tab(index),native,action:'up',target:upTarget(tab(index)),peak:0,scale:1}
+  pinch={area,index,box:area.querySelector('.scroller'),tab:t,native,origin:t.id,hover,
+   up:upTarget(t),down:enterTarget(t,hover),peak:0,scale:1}
  }
  const s=pinch
  if(!s||native!==s.native)return

@@ -181,6 +181,15 @@ final class FileBoard: Surface {
                       width: itemWidth, height: strideY).insetBy(dx: mode == .grid ? 5 : 2, dy: mode == .grid ? 5 : 1)
     }
 
+    /// 文件绘制、新建草稿和张开手势都以实际图标位置为准。
+    func iconRect(_ cell: NSRect) -> NSRect {
+        if mode == .grid {
+            return NSRect(x: cell.minX + 4, y: cell.minY + 4, width: cell.width - 8, height: cell.height - 29)
+        }
+        let side: CGFloat = mode == .columns || compact ? 20 : 25
+        return NSRect(x: cell.minX + 9, y: cell.midY - side / 2, width: side, height: side)
+    }
+
     func index(_ point: NSPoint) -> Int? {
         guard point.x >= inset, point.y >= inset, width > 2 * inset else { return nil }
         let across = countAcross
