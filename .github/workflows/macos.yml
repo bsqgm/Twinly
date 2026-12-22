@@ -7,6 +7,11 @@ on:
         required: true
         type: boolean
         default: false
+      intel:
+        description: 仅验证时使用 Intel Mac（默认使用 Apple 芯片）
+        required: false
+        type: boolean
+        default: false
 
 # 只允许人工启动。构建机只需读取当前仓库，不能回写或发布。
 permissions:
@@ -15,7 +20,8 @@ permissions:
 jobs:
   mac:
     name: macOS 原生验证
-    runs-on: macos-15
+    # Apple 芯片机器排队过久时可手动选择另一架构。每次只申请一台，打包始终保留原机型。
+    runs-on: ${{ inputs.intel && !inputs.package && 'macos-15-intel' || 'macos-15' }}
     # 源码验证只允许使用一分钟。安装包仍须单独明确选择。
     timeout-minutes: ${{ inputs.package && 3 || 1 }}
     steps:
@@ -35,7 +41,8 @@ jobs:
       - name: 运行离线测试
         env:
           TWINLY_PREVIEWS: ${{ github.workspace }}/dist
-        run: swift test -j 3
+        # 按当前机器分配的逻辑核心数编译，测试仍按原来的顺序运行。
+        run: swift test -j "$(sysctl -n hw.logicalcpu)"
       - name: 生成通用安装包
         if: ${{ inputs.package == true }}
         run: bash Scripts/package.sh
