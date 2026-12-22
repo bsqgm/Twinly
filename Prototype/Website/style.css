@@ -290,11 +290,34 @@ kbd {
 }
 .commands kbd { height: 27px; font-size: 14px; }
 .note { font-size: 14px; color: var(--subtle); }
-#permissions, #faq {
+#gestures, #permissions, #faq {
   display: grid; grid-template-columns: 34% minmax(0, 1fr); column-gap: 8%; align-items: start;
   padding: clamp(84px, 9vw, 140px) 0;
 }
-#permissions { border-bottom: 1px solid var(--rule); }
+#gestures, #permissions { border-bottom: 1px solid var(--rule); }
+
+/* 图示的方向是手指的物理运动。阿拉伯语只交换文案和图示的位置。 */
+#gestures { grid-template-columns: 40% minmax(0, 1fr); column-gap: 7%; }
+#gestures h2 { text-wrap: balance; }
+.gesture-demo {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px;
+  margin-top: 13px; color: var(--accent); font-weight: 600; text-underline-offset: .2em;
+}
+.gesture-demo:hover { text-decoration: underline; }
+.gesture-list > div { position: relative; padding-inline-start: 92px; }
+.gesture-list > div + div { margin-top: 21px; padding-top: 21px; border-top: 1px solid var(--rule); }
+.gesture-list dt { font-size: 18px; font-weight: 600; }
+.gesture-list dd { margin-top: 3px; line-height: 1.7; color: var(--text); }
+.gesture-list svg {
+  position: absolute; inset-inline-start: 0; margin-top: 5px;
+  width: 68px; padding: 5px; border: 1px solid var(--rule); border-radius: 9px;
+  color: var(--accent); background: var(--surface);
+}
+.gesture-list circle { fill: currentColor; }
+.gesture-list path {
+  stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; fill: none;
+}
+#gestures .note { margin-top: 26px; line-height: 1.75; }
 .permission-list h3 { font-size: 19px; margin-bottom: 7px; }
 .permission-list p { color: var(--text); line-height: 1.8; }
 .permission-list p + h3 { margin-top: 26px; }
@@ -402,8 +425,8 @@ footer .brand { margin-inline-end: auto; font-size: 19px; color: var(--ink); }
   .demo-intro br { display: none; }
   .example { margin-top: 28px; }
   .commands { justify-content: center; width: 100%; margin-top: 20px; }
-  .key-list, #faq, #permissions { grid-template-columns: 1fr; }
-  .permission-list { margin-top: 30px; }
+  .key-list, #gestures, #faq, #permissions { grid-template-columns: 1fr; }
+  .gesture-list, .permission-list { margin-top: 30px; }
   #consent { flex-direction: column; align-items: start; gap: 12px; }
   .questions { margin-top: 18px; }
   .key-list { margin-top: 20px; }
@@ -453,7 +476,11 @@ footer .brand { margin-inline-end: auto; font-size: 19px; color: var(--ink); }
   .key-list dd { gap: 4px; }
   kbd { min-width: 27px; height: 28px; padding-inline: 6px; font-size: 14px; }
   .note { font-size: 13px; }
-  #faq, #permissions { padding: 70px 0; }
+  #gestures, #faq, #permissions { padding: 70px 0; }
+  .gesture-list > div { padding-inline-start: 68px; }
+  .gesture-list svg { width: 53px; padding: 3px; }
+  .gesture-list dt { font-size: 16px; }
+  .gesture-list dd { font-size: 15px; }
   summary { padding: 19px 0; }
   #install .description br { display: none; }
   footer { flex-wrap: wrap; gap: 0 16px; font-size: 13px; padding-block: 22px; }

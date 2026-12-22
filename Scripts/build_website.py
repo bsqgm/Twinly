@@ -47,6 +47,8 @@ def translations() -> dict[str, dict[str, str]]:
     for filename, names in (
         ("Sources/Twinly/Localization/Messages.json", {
             "shortcuts": "快捷键", "move": "移动", "copy": "复制", "suffix": " 副本",
+            "gestureTitle": "触控板手势", "gesturePinch": "双指向内捏合",
+            "gestureSpread": "双指向外张开", "gestureParent": "返回上级目录",
         }),
         ("Prototype/Translations.json", {
             "projects": "设计项目", "exports": "交付文件", "references": "参考素材",
@@ -63,9 +65,16 @@ def translations() -> dict[str, dict[str, str]]:
     for key, row in messages.items():
         if len(row) != len(LOCALES) or any(not text.strip() for text in row):
             raise ValueError(f"{key} 存在缺失的翻译")
-        expected = int(key in ("selected", "moved", "copied"))
-        if any(text.count("{file}") != expected for text in row):
-            raise ValueError(f"{key} 的文件名占位符错误")
+        expected = ["{file}"] if key in ("selected", "moved", "copied") else []
+        if key == "gestureSettings":
+            expected = ["{gestures}"]
+        if any(re.findall(r"\{[^{}]*\}", text) != expected for text in row):
+            raise ValueError(f"{key} 的占位符错误")
+    # 令设置路径里的名称与应用界面一致。照片示例的文件名仍由浏览器在操作时填入。
+    messages["gestureSettings"] = [
+        text.replace("{gestures}", label)
+        for text, label in zip(messages["gestureSettings"], messages["gestureTitle"])
+    ]
     return {
         lang: {key: row[i] for key, row in messages.items()}
         for i, lang in enumerate(LOCALES)
@@ -96,7 +105,7 @@ def structured_data(lang: str, t: dict[str, str]) -> str:
             "operatingSystem": f"macOS {INFO['LSMinimumSystemVersion']}+",
             "inLanguage": list(LOCALES), "sameAs": REPO,
             "screenshot": ORIGIN + screenshot(lang, "light"),
-            "featureList": [t["demoLabel"], t["shortcutTitle"], t["keyNew"]],
+            "featureList": [t["demoLabel"], t["shortcutTitle"], t["keyNew"], t["gestureTitle"]],
         },
         {
             "@type": "FAQPage", "@id": URLS[lang] + "#faq", "inLanguage": lang,
@@ -206,6 +215,12 @@ def facts(translated: dict[str, dict[str, str]]) -> str:
         f"Twinly {VERSION} · {en['requires']} · {en['chips']}", "",
         "## Product pages", "",
         *(f"- [{LOCALES[code][0]}]({url})" for code, url in URLS.items()),
+        "", f"## {en['gestureTitle']}", "", en["gestureIntro"], "",
+        *(f"- {en[action]} — {en[result]}" for action, result in (
+            ("gesturePinch", "gestureParent"), ("gestureSpread", "gestureEnter"),
+            ("gestureSwipe", "gestureHistory"),
+        )),
+        "", en["gestureSettings"], "", f"- [{en['gestureTitle']}]({URLS['en']}#gestures)",
         "", "## Permissions and data", "",
         en["accessIntro"], "", en["desktopBody"], "", en["privacyA"], "", en["demoA"],
         "", "## Installation and sources", "", en["requirements"], "",

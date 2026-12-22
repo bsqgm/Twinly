@@ -31,6 +31,7 @@
     <symbol id="check" viewBox="0 0 24 24"><path d="m5 12 5 5L20 7"/></symbol>
     <symbol id="panes" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M12 4v16"/></symbol>
     <symbol id="keyboard" viewBox="0 0 24 24"><rect x="1" y="5" width="22" height="14" rx="3"/><path d="M5 9h.1m3.4 0h.1m3.4 0h.1m3.4 0h.1m3.4 0h.1M5 12h.1m3.4 0h.1m3.4 0h.1m3.4 0h.1m3.4 0h.1M9 15.2h6"/></symbol>
+    <symbol id="trackpad" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M2 15h20m-10 0v5"/></symbol>
     <symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.3" ry="9.5"/><path d="M3 9h18M3 15h18"/></symbol>
     <symbol id="shield" viewBox="0 0 24 24"><path d="M12 2c2 2 6 3 8 3v6q0 7-8 11-8-4-8-11V5c2 0 6-1 8-3Z"/><path d="m8.8 12 2 2 4.5-4.6"/></symbol>
   </svg>
@@ -44,6 +45,7 @@
       <nav aria-label="主导航" id="navigation">
         <a href="#demo">双栏演示</a>
         <a href="#shortcuts">快捷键</a>
+        <a href="#gestures">手势</a>
         <a href="#permissions">权限</a>
         <a href="#faq">常见问题</a>
       </nav>
@@ -108,7 +110,7 @@
       <div class="demo-intro">
         <p class="eyebrow"><svg class="icon" aria-hidden="true"><use href="#panes"/></svg>双栏演示</p>
         <h2 id="demo-title">右边挑照片，<br>左边放进项目。</h2>
-        <p class="description">点选右栏的照片，按 F5 复制到左栏，原图仍在右边。想移走原图，按 F6 就行。</p>
+        <p class="description">选中右栏的照片，按 F5 复制到左栏并保留原图，或按 F6 直接移到左栏。</p>
       </div>
       <!-- 两栏的位置对应原生版和示例文字。阿拉伯语仍从右栏选照片，栏内标题按本地顺序阅读。 -->
       <div class="example">
@@ -158,6 +160,50 @@
           <div><dt>在当前文件夹新建文件</dt><dd dir="ltr"><kbd aria-label="Option">⌥</kbd><kbd aria-label="Command">⌘</kbd><kbd>N</kbd></dd></div>
         </dl>
         <p class="note">⌘ 是 Command，⌥ 是 Option。部分 Mac 键盘需要同时按住 Fn 才能使用 F 键。在 Twinly 里，用 ⌘R 刷新当前目录。</p>
+      </div>
+    </section>
+
+    <!-- 图中圆点表示手指起点。手势交给完整原型处理，不拦截官网本身的缩放与导航。 -->
+    <section id="gestures" class="content" aria-labelledby="gestures-title">
+      <div>
+        <p class="eyebrow"><svg class="icon" aria-hidden="true"><use href="#trackpad"/></svg>触控板手势</p>
+        <h2 id="gestures-title">捏合返回，张开进入。</h2>
+        <p class="description">试试这些默认手势。在文件区用双指操作，箭头亮起后松手，另一栏保持原位。</p>
+        <a class="gesture-demo" href="../Luma.html?lang=zh-Hans&amp;example=photos" data-event="demo_launch" target="_blank" rel="noopener noreferrer">
+          在线体验<svg class="icon small" aria-hidden="true"><use href="#external"/></svg>
+        </a>
+      </div>
+      <div>
+        <dl class="gesture-list">
+          <div>
+            <dt>
+              <svg aria-hidden="true" viewBox="0 0 64 44">
+                <circle cx="11" cy="33" r="4"/><circle cx="53" cy="11" r="4"/>
+                <path d="m18 29 10-6m-8-2 8 2-2 8m20-16-10 6m8 2-8-2 2-8"/>
+              </svg>双指向内捏合
+            </dt>
+            <dd>返回上级目录</dd>
+          </div>
+          <div>
+            <dt>
+              <svg aria-hidden="true" viewBox="0 0 64 44">
+                <circle cx="25" cy="26" r="4"/><circle cx="39" cy="18" r="4"/>
+                <path d="m18 30-10 6m2-8-2 8 8 2m30-24 10-6m-8-2 8 2-2 8"/>
+              </svg>双指向外张开
+            </dt>
+            <dd>进入选中的文件夹。未选中任何项目时，进入指针下的子文件夹。</dd>
+          </div>
+          <div>
+            <dt>
+              <svg aria-hidden="true" viewBox="0 0 64 44">
+                <circle cx="25" cy="22" r="4"/><circle cx="39" cy="22" r="4"/>
+                <path d="M17 22H5m6-6-6 6 6 6m36-6h12m-6-6 6 6-6 6"/>
+              </svg>双指左右滑动
+            </dt>
+            <dd>前进或后退。需在 Mac 的触控板设置中开启双指轻扫切换页面。</dd>
+          </div>
+        </dl>
+        <p class="note">点左下角的键盘图标，在“触控板手势”里可更换或关闭单个手势，也能恢复默认手势。</p>
       </div>
     </section>
 

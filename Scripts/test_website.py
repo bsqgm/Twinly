@@ -73,10 +73,30 @@ class WebsiteTests(unittest.TestCase):
                         self.assertIn(href[1:], ids)
                     elif link.get("data-event") == "demo_launch":
                         self.assertEqual(href, f"/demo/?lang={lang}&example=photos")
-                self.assertEqual(html.count('data-event="demo_launch"'), 2)
+                self.assertEqual(html.count('data-event="demo_launch"'), 3)
 
         for key in ("title", "description", "accessTitle"):
             self.assertEqual(len({t[key] for t in self.words.values()}), len(web.LOCALES))
+
+    def test_gesture_guide_and_full_demo(self):
+        # 首页、设置里的原生术语和在线原型应对应同一轮改动。
+        self.assertEqual(self.files["demo/index.html"], (web.ROOT / "Prototype/Luma.html").read_bytes())
+        for lang, html in self.pages.items():
+            with self.subTest(lang=lang):
+                t = self.words[lang]
+                Page(html).one("a", href="#gestures")
+                section = html.split('<section id="gestures"', 1)[1].split("</section>", 1)[0]
+                doc = Page(section)
+                self.assertEqual(len(doc.all("dt")), 3)
+                self.assertEqual(len(doc.all("dd")), 3)
+                self.assertEqual(doc.one("a")["href"], f"/demo/?lang={lang}&example=photos")
+                self.assertIn(t["gestureTitle"], t["gestureSettings"])
+                for key in ("gestureTitle", "gestureHeadline", "gestureIntro", "gesturePinch",
+                            "gestureParent", "gestureSpread", "gestureEnter", "gestureSwipe",
+                            "gestureHistory", "gestureSettings"):
+                    self.assertIn(t[key], unescape(section))
+                self.assertNotIn("{gestures}", section)
+        self.assertIn(web.URLS["en"] + "#gestures", self.files["llms.txt"].decode())
 
     def test_content_and_machine_readable_answers_agree(self):
         for lang, html in self.pages.items():
@@ -88,6 +108,7 @@ class WebsiteTests(unittest.TestCase):
                 self.assertEqual(product["softwareVersion"], web.VERSION)
                 self.assertEqual(product["url"], web.URLS[lang])
                 self.assertEqual(product["screenshot"], web.ORIGIN + web.screenshot(lang, "light"))
+                self.assertIn(self.words[lang]["gestureTitle"], product["featureList"])
                 answers = entities["FAQPage"]["mainEntity"]
                 visible = re.findall(r'<details id="faq-\w+">\s*<summary>(.*?)</summary>\s*<p>(.*?)</p>', html)
                 self.assertEqual(len(visible), len(web.FAQ))

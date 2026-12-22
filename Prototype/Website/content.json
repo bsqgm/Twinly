@@ -302,11 +302,11 @@
       "Adicione ao projeto."
     ],
     "example": [
-      "点选右栏的照片，按 F5 复制到左栏，原图仍在右边。想移走原图，按 F6 就行。",
+      "选中右栏的照片，按 F5 复制到左栏并保留原图，或按 F6 直接移到左栏。",
       "Select a photo on the right. Press F5 to copy it to the left and keep the original, or F6 to move it.",
       "Selecciona una foto a la derecha. Pulsa F5 para copiarla a la izquierda y conservar el original o F6 para moverla.",
       "اختر صورة على اليمين. اضغط على F5 لنسخها إلى اليسار مع إبقاء الأصل، أو على F6 لنقلها.",
-      "दाईं ओर कोई फ़ोटो चुनें। F5 से उसकी कॉपी बाईं ओर बनेगी और मूल वहीं रहेगी। मूल फ़ोटो ले जाने के लिए F6 दबाएँ।",
+      "दाईं ओर कोई फ़ोटो चुनें। मूल फ़ोटो वहीं रखकर बाईं ओर कॉपी बनाने के लिए F5 दबाएँ, या उसे बाईं ओर ले जाने के लिए F6 दबाएँ।",
       "Выберите фото справа. Нажмите F5, чтобы скопировать его в левую панель и оставить оригинал на месте, или F6, чтобы переместить.",
       "Sélectionnez une photo à droite. Appuyez sur F5 pour la copier à gauche en gardant l’original ou sur F6 pour la déplacer.",
       "Selecione uma foto à direita. Pressione F5 para copiar para a esquerda e manter o original ou F6 para mover."
@@ -500,6 +500,76 @@
       "⌘ означает Command, а ⌥ — Option. На некоторых клавиатурах Mac для клавиш F нужно удерживать Fn. В Twinly ⌘R обновляет папку.",
       "⌘ correspond à Commande et ⌥ à Option. Certains claviers Mac nécessitent de maintenir Fn pour les touches F. Dans Twinly, ⌘R actualise le dossier.",
       "⌘ significa Command e ⌥ significa Option. Em alguns Macs, mantenha Fn pressionada para usar as teclas F. No Twinly, ⌘R atualiza a pasta."
+    ],
+    "gestureNav": [
+      "手势",
+      "Gestures",
+      "Gestos",
+      "الإيماءات",
+      "जेस्चर",
+      "Жесты",
+      "Gestes",
+      "Gestos"
+    ],
+    "gestureHeadline": [
+      "捏合返回，张开进入。",
+      "Pinch to go up. Spread to go in.",
+      "Junta los dedos para subir. Sepáralos para entrar.",
+      "ضُمّ إصبعيك للصعود وباعِد بينهما للدخول.",
+      "उँगलियाँ पास लाकर ऊपर जाएँ, फैलाकर अंदर जाएँ।",
+      "Сведите пальцы для выхода, разведите для входа.",
+      "Pincez pour remonter, écartez pour entrer.",
+      "Junte os dedos para subir. Afaste para entrar."
+    ],
+    "gestureIntro": [
+      "试试这些默认手势。在文件区用双指操作，箭头亮起后松手，另一栏保持原位。",
+      "Try these default gestures with two fingers over the files. Lift your fingers when the arrow lights up. The other pane stays put.",
+      "Prueba estos gestos predeterminados con dos dedos sobre los archivos. Levanta los dedos cuando se ilumine la flecha. El otro panel no cambia.",
+      "جرّب هذه الإيماءات الافتراضية بإصبعين فوق منطقة الملفات. ارفع إصبعيك عندما يضيء السهم. تبقى اللوحة الأخرى كما هي.",
+      "फ़ाइलों पर पॉइंटर रखकर दो उँगलियों से ये डिफ़ॉल्ट जेस्चर आज़माएँ। तीर चमकने पर उँगलियाँ उठा लें। दूसरा पैनल वैसा ही रहेगा।",
+      "Наведите указатель на файлы и попробуйте стандартные жесты двумя пальцами. Поднимите пальцы, когда загорится стрелка. Вторая панель не изменится.",
+      "Essayez ces gestes par défaut à deux doigts sur la zone des fichiers. Levez les doigts quand la flèche s’allume. L’autre volet reste en place.",
+      "Experimente estes gestos padrão com dois dedos sobre a área de arquivos. Levante os dedos quando a seta acender. O outro painel não muda."
+    ],
+    "gestureSwipe": [
+      "双指左右滑动",
+      "Swipe left or right",
+      "Deslizar a izquierda o derecha",
+      "السحب يمينًا أو يسارًا",
+      "बाएँ या दाएँ स्वाइप करें",
+      "Смахнуть влево или вправо",
+      "Balayer à gauche ou à droite",
+      "Deslizar para a esquerda ou a direita"
+    ],
+    "gestureHistory": [
+      "前进或后退。需在 Mac 的触控板设置中开启双指轻扫切换页面。",
+      "Go back or forward. In your Mac’s trackpad settings, enable two-finger swiping between pages.",
+      "Retrocede o avanza. En los ajustes del trackpad del Mac, activa el gesto de pasar de página con dos dedos.",
+      "للتنقل إلى الخلف أو الأمام، فعّل السحب بإصبعين بين الصفحات في إعدادات لوحة التعقب على Mac.",
+      "पीछे या आगे जाएँ। Mac की ट्रैकपैड सेटिंग में पेज बदलने के लिए दो उँगलियों से स्वाइप करने का विकल्प चालू करें।",
+      "Перейти назад или вперёд. В настройках трекпада Mac включите перелистывание страниц двумя пальцами.",
+      "Revenez en arrière ou avancez. Dans les réglages du trackpad du Mac, activez le balayage à deux doigts entre les pages.",
+      "Volte ou avance. Nos ajustes do trackpad do Mac, ative o gesto de deslizar com dois dedos para mudar de página."
+    ],
+    "gestureEnter": [
+      "进入选中的文件夹。未选中任何项目时，进入指针下的子文件夹。",
+      "Open the selected folder. If nothing is selected, open the folder under the pointer in the current directory.",
+      "Abre la carpeta seleccionada. Si no hay nada seleccionado, se abre la carpeta que está bajo el puntero en el directorio actual.",
+      "افتح المجلد المحدد. إذا لم تحدد أي عنصر، يُفتح المجلد الموجود تحت المؤشر داخل المجلد الحالي.",
+      "चुना हुआ फ़ोल्डर खोलें। अगर कुछ नहीं चुना है, तो मौजूदा फ़ोल्डर में पॉइंटर के नीचे वाला फ़ोल्डर खुलेगा।",
+      "Открыть выбранную папку. Если ничего не выбрано, откроется папка под указателем в текущем каталоге.",
+      "Ouvrez le dossier sélectionné. Si rien n’est sélectionné, le sous-dossier sous le pointeur s’ouvre.",
+      "Abra a pasta selecionada. Se nada estiver selecionado, será aberta a subpasta sob o cursor."
+    ],
+    "gestureSettings": [
+      "点左下角的键盘图标，在“{gestures}”里可更换或关闭单个手势，也能恢复默认手势。",
+      "Click the keyboard icon at the bottom left of Twinly and choose “{gestures}” to reassign or disable individual gestures, or restore the defaults.",
+      "Haz clic en el icono del teclado abajo a la izquierda en Twinly y elige «{gestures}» para cambiar o desactivar cada gesto o restablecer los predeterminados.",
+      "انقر على رمز لوحة المفاتيح أسفل يسار Twinly واختر «{gestures}» لتغيير أي إيماءة أو تعطيلها أو استعادة الإيماءات الافتراضية.",
+      "Twinly में नीचे बाईं ओर कीबोर्ड आइकन पर क्लिक करके “{gestures}” चुनें। आप कोई भी जेस्चर बदल या बंद कर सकते हैं या डिफ़ॉल्ट जेस्चर वापस ला सकते हैं।",
+      "Нажмите значок клавиатуры в левом нижнем углу Twinly и выберите «{gestures}». Здесь можно изменить или отключить любой жест либо восстановить жесты по умолчанию.",
+      "Cliquez sur l’icône du clavier en bas à gauche de Twinly et choisissez « {gestures} » pour modifier ou désactiver un geste ou rétablir les gestes par défaut.",
+      "Clique no ícone do teclado no canto inferior esquerdo do Twinly e escolha “{gestures}” para alterar ou desativar um gesto ou restaurar os gestos padrão."
     ],
     "accessTitle": [
       "Twinly 需要哪些权限？",
