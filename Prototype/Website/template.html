@@ -17,6 +17,7 @@
   <!-- 图标共用同一套线宽。标有文字的控件只让读屏软件读文字。 -->
   <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
     <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="forward" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
     <symbol id="moon" viewBox="0 0 24 24"><path d="M21 14A9.2 9.2 0 0 1 10 3 9.2 9.2 0 1 0 21 14Z"/></symbol>
     <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
     <symbol id="github" viewBox="0 0 24 24">
@@ -38,18 +39,19 @@
     <symbol id="shield" viewBox="0 0 24 24"><path d="M12 2c2 2 6 3 8 3v6q0 7-8 11-8-4-8-11V5c2 0 6-1 8-3Z"/><path d="m8.8 12 2 2 4.5-4.6"/></symbol>
   </svg>
 
-  <a class="skip" href="#demo">{{skip}}</a>
-  <div class="hero">
+  <a class="skip" href="{{skipTarget}}">{{skip}}</a>
+  <div class="{{heroClass}}">
     <header class="masthead wrap">
-      <a class="brand" href="#top" aria-label="{{home}}">
+      <a class="brand" href="{{homePath}}#top" aria-label="{{home}}">
         <img src="{{icon}}" alt="" width="46" height="46">Twinly
       </a>
       <nav aria-label="{{nav}}" id="navigation">
-        <a href="#demo">{{demo}}</a>
-        <a href="#shortcuts">{{shortcuts}}</a>
-        <a href="#gestures">{{gestureNav}}</a>
-        <a href="#permissions">{{permissions}}</a>
-        <a href="#faq">{{faq}}</a>
+        <a href="{{homePath}}#demo">{{demo}}</a>
+        <a href="{{homePath}}#shortcuts">{{shortcuts}}</a>
+        <a href="{{homePath}}#guides">{{guidesNav}}</a>
+        <a href="{{homePath}}#gestures">{{gestureNav}}</a>
+        <a href="{{homePath}}#permissions">{{permissions}}</a>
+        <a href="{{homePath}}#faq">{{faq}}</a>
       </nav>
       <div class="tools">
         <!-- 使用能直接抓取的语言链接；不根据 IP 或浏览器语言强制跳转。 -->
@@ -74,6 +76,7 @@
       </div>
     </header>
 
+    {{#home}}
     <div class="intro wrap">
       <h1>{{headline}}{{space}}<span class="phrase">{{tagline}}</span></h1>
       <p>{{pitch}}{{space}}<span class="phrase">{{pitchEnd}}</span></p>
@@ -97,7 +100,9 @@
       </picture>
       <span class="zoom"><svg class="icon" aria-hidden="true"><use href="#expand"/></svg></span>
     </button>
+    {{/home}}
   </div>
+  {{#home}}
   <p class="caption">{{sourceLabel}}</p>
 
   <main>
@@ -155,6 +160,20 @@
           <div><dt>{{keyNew}}</dt><dd dir="ltr"><kbd aria-label="Option">⌥</kbd><kbd aria-label="Command">⌘</kbd><kbd>N</kbd></dd></div>
         </dl>
         <p class="note">{{note}}</p>
+      </div>
+    </section>
+
+    <section id="guides" class="content" aria-labelledby="guides-title">
+      <h2 id="guides-title">{{guidesTitle}}</h2>
+      <div class="guide-links">
+        <a href="{{switchURL}}" data-event="article_click">
+          <span><small>{{switchLabel}}</small>{{switchHeading}}</span>
+          <svg class="icon arrow" aria-hidden="true"><use href="#forward"/></svg>
+        </a>
+        <a href="{{paneURL}}" data-event="article_click">
+          <span><small>{{paneLabel}}</small>{{paneHeading}}</span>
+          <svg class="icon arrow" aria-hidden="true"><use href="#forward"/></svg>
+        </a>
       </div>
     </section>
 
@@ -252,9 +271,96 @@ open dist/Twinly-{{version}}-universal.dmg</code></pre>
       </div>
     </section>
   </main>
+  {{/home}}
+
+  {{#article}}
+  <main class="guide-page">
+    <article id="article" aria-labelledby="article-title">
+      <header class="guide-intro content">
+        <div class="trail" id="breadcrumb">
+          <a href="{{homePath}}">{{home}}</a>
+          <span aria-hidden="true">/</span>
+          <span>{{articleLabel}}</span>
+        </div>
+        <h1 id="article-title">{{articleHeading}}</h1>
+        <p class="description">{{articleIntro}}</p>
+        <p class="caption"><bdi>Twinly {{version}}</bdi> · <bdi>{{requires}}</bdi> · <a href="{{homePath}}#build" data-event="install_click">{{build}}</a></p>
+      </header>
+
+      <div class="reading content">
+        <nav class="contents" aria-labelledby="contents-title">
+          <h2 id="contents-title">{{guideContents}}</h2>
+          {{#switch}}
+          <a href="#compare">{{switchCompare}}</a>
+          <a href="#rename">{{switchRenameTitle}}</a>
+          <a href="#move">{{switchMoveTitle}}</a>
+          <a href="#choice">{{switchChoiceTitle}}</a>
+          {{/switch}}
+          {{#pane}}
+          <a href="#step-1">{{paneStep1Title}}</a>
+          <a href="#step-2">{{paneStep2Title}}</a>
+          <a href="#step-3">{{paneStep3Title}}</a>
+          <a href="#conflicts">{{paneConflictTitle}}</a>
+          <a href="#practice">{{guidePractice}}</a>
+          {{/pane}}
+        </nav>
+        <div class="guide-body">
+          {{#switch}}
+          <section id="compare" aria-labelledby="compare-title">
+            <h2 id="compare-title">{{switchCompare}}</h2>
+            <table aria-labelledby="compare-title">
+              <thead><tr><th scope="col">{{action}}</th><th scope="col">Finder</th><th scope="col">Twinly</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">{{open}}</th><td><kbd dir="ltr">⌘O</kbd></td><td><kbd>Enter</kbd></td></tr>
+                <tr><th scope="row">{{rename}}</th><td><kbd>Return</kbd></td><td><kbd>F2</kbd></td></tr>
+                <tr><th scope="row">{{move}}</th>
+                  <td><kbd dir="ltr">⌘C</kbd> <span>{{then}}</span> <kbd dir="ltr">⌥⌘V</kbd></td>
+                  <td><kbd dir="ltr">⌘X</kbd> <span>{{then}}</span> <kbd dir="ltr">⌘V</kbd></td></tr>
+                <tr><th scope="row">{{quickLook}}</th><td><kbd>{{spaceKey}}</kbd></td><td><kbd>{{spaceKey}}</kbd></td></tr>
+              </tbody>
+            </table>
+            <p class="note">{{switchTip}}</p>
+            <div class="support">
+              <a href="{{appleKeysURL}}" target="_blank" rel="noopener noreferrer">{{switchApple}}</a>
+              <a href="{{appleRenameURL}}" target="_blank" rel="noopener noreferrer">{{appleSupport}} · {{rename}}</a>
+            </div>
+          </section>
+          <section id="rename"><h2>{{switchRenameTitle}}</h2><p>{{switchRenameBody}}</p></section>
+          <section id="move"><h2>{{switchMoveTitle}}</h2><p>{{switchMoveBody}}</p></section>
+          <section id="choice"><h2>{{switchChoiceTitle}}</h2><p>{{switchChoiceBody}}</p></section>
+          {{/switch}}
+          {{#pane}}
+          <section id="step-1" class="step"><h2>{{paneStep1Title}}</h2><p>{{paneStep1Body}}</p></section>
+          <section id="step-2" class="step"><h2>{{paneStep2Title}}</h2><p>{{paneStep2Body}}</p></section>
+          <section id="step-3" class="step"><h2>{{paneStep3Title}}</h2><p>{{paneStep3Body}}</p></section>
+          <section id="conflicts"><h2>{{paneConflictTitle}}</h2><p>{{paneConflictBody}}</p></section>
+          <section id="practice" class="practice">
+            <img src="/images/aurora.jpg" alt="" width="108" height="84" loading="lazy">
+            <h2>{{guidePractice}}</h2><p>{{paneTip}}</p>
+            <a class="gesture-demo" href="{{homePath}}#demo">{{demo}}<svg class="icon arrow" aria-hidden="true"><use href="#forward"/></svg></a>
+          </section>
+          {{/pane}}
+          <div class="guide-actions">
+            <a class="button primary" href="{{demoURL}}" data-event="demo_launch" target="_blank" rel="noopener noreferrer">
+              <svg class="icon" aria-hidden="true"><use href="#play"/></svg>{{try}}
+            </a>
+            <a href="{{homePath}}#install" data-event="install_click">{{install}}</a>
+            <a href="{{homePath}}#permissions">{{permissions}}</a>
+          </div>
+          <div class="guide-links">
+            <a href="{{otherURL}}" data-event="article_click">
+              <span><small>{{guideNext}}</small>{{otherHeading}}</span>
+              <svg class="icon arrow" aria-hidden="true"><use href="#forward"/></svg>
+            </a>
+          </div>
+        </div>
+      </div>
+    </article>
+  </main>
+  {{/article}}
 
   <footer class="wrap">
-    <a href="#top" class="brand"><img src="{{icon}}" width="34" height="34" alt="">Twinly</a>
+    <a href="{{homePath}}#top" class="brand"><img src="{{icon}}" width="34" height="34" alt="">Twinly</a>
     <a href="{{repoURL}}/blob/main/Docs/Guide.md" data-event="guide_click" target="_blank" rel="noopener noreferrer">{{guide}}</a>
     <a href="{{repoURL}}" data-event="source_click" target="_blank" rel="noopener noreferrer">GitHub</a>
     <a href="{{demoURL}}" data-event="demo_launch" target="_blank" rel="noopener noreferrer">{{try}}<svg class="icon small" aria-hidden="true"><use href="#external"/></svg></a>
@@ -265,7 +371,7 @@ open dist/Twinly-{{version}}-universal.dmg</code></pre>
 
   {{#analytics}}
   <aside id="consent" aria-label="{{settings}}" hidden>
-    <p>{{consent}} <a href="#faq-stats">{{more}}</a></p>
+    <p>{{consent}} <a href="{{homePath}}#faq-stats">{{more}}</a></p>
     <div>
       <button type="button" value="no">{{decline}}</button>
       <button type="button" value="yes">{{accept}}</button>
@@ -273,6 +379,7 @@ open dist/Twinly-{{version}}-universal.dmg</code></pre>
   </aside>
 
   {{/analytics}}
+  {{#home}}
   <dialog id="viewer" aria-label="{{window}}">
     <div class="viewer-bar">
       <span>{{sourceLabel}}</span>
@@ -288,5 +395,6 @@ open dist/Twinly-{{version}}-universal.dmg</code></pre>
     </div>
     <div class="viewer-scroll"><img alt="{{window}}"></div>
   </dialog>
+  {{/home}}
 </body>
 </html>

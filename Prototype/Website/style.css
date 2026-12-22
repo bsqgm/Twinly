@@ -92,8 +92,9 @@ button, a, summary { -webkit-tap-highlight-color: transparent; }
 }
 .brand { justify-self: start; gap: 6px; font-size: 25px; font-weight: 700; letter-spacing: -.045em; }
 .brand img { margin-inline-start: -5px; }
-.masthead nav { gap: clamp(18px, 2.6vw, 40px); }
+.masthead nav { gap: clamp(15px, 2vw, 32px); }
 .masthead nav a, footer a { gap: 3px; min-height: 44px; }
+.masthead nav a { white-space: nowrap; }
 .masthead nav a:hover, .repo:hover, footer a:not(.brand):hover { color: var(--accent); }
 .masthead nav .icon { width: 13px; }
 .tools { justify-self: end; gap: 12px; }
@@ -290,11 +291,78 @@ kbd {
 }
 .commands kbd { height: 27px; font-size: 14px; }
 .note { font-size: 14px; color: var(--subtle); }
-#gestures, #permissions, #faq {
+#guides, #gestures, #permissions, #faq {
   display: grid; grid-template-columns: 34% minmax(0, 1fr); column-gap: 8%; align-items: start;
   padding: clamp(84px, 9vw, 140px) 0;
 }
-#gestures, #permissions { border-bottom: 1px solid var(--rule); }
+#guides, #gestures, #permissions { border-bottom: 1px solid var(--rule); }
+
+/* 指南入口直接写出要解决的问题。窄屏上仍然是普通链接，无需脚本展开。 */
+#guides h2 { text-wrap: balance; }
+.guide-links > a {
+  display: flex; align-items: center; justify-content: space-between; gap: 22px;
+  padding-block: 23px; font-size: clamp(18px, 1.55vw, 22px); font-weight: 600; line-height: 1.45;
+}
+.guide-links a:first-child { padding-top: 0; }
+.guide-links a:last-child { padding-bottom: 0; }
+.guide-links a + a { border-top: 1px solid var(--rule); }
+.guide-links small {
+  display: block; color: var(--subtle); font-size: 14px; font-weight: 500; margin-bottom: 5px;
+}
+.guide-links a:hover, .arrow { color: var(--accent); }
+.arrow { width: 23px; height: 23px; }
+[dir="rtl"] .arrow { transform: scaleX(-1); }
+
+/* 指南沿用官网字体与配色。正文和目录分栏，系统快捷键与应用快捷键始终并排。 */
+.guide-header { border-bottom: 1px solid var(--rule); }
+.guide-page { border-bottom: 1px solid var(--rule); overflow-wrap: anywhere; }
+.guide-intro { padding-block: clamp(36px, 4vw, 66px) clamp(35px, 3.5vw, 56px); }
+.trail { display: flex; gap: 12px; font-size: 15px; color: var(--text); }
+.trail a, .guide-page .caption a, .guide-actions a:not(.button) {
+  color: var(--accent); text-underline-offset: .2em;
+}
+.trail a:hover, .guide-page .caption a:hover, .guide-actions a:not(.button):hover { text-decoration: underline; }
+.guide-page .guide-intro h1 {
+  margin-top: 22px; max-width: 26ch; font-size: clamp(34px, 4vw, 55px); text-wrap: balance;
+}
+.guide-intro .description { font-size: clamp(17px, 1.4vw, 20px); max-width: 76ch; text-wrap: pretty; }
+.guide-intro .caption { text-align: start; font-size: 14px; margin-top: 18px; }
+.guide-intro .caption a { display: inline-block; }
+.guide-intro #consent { margin-bottom: 0; margin-inline: 0; width: 100%; }
+.reading {
+  display: grid; grid-template-columns: minmax(0, 25%) minmax(0, 1fr); column-gap: 7%;
+  align-items: start; border-top: 1px solid var(--rule); padding-block: 54px clamp(68px, 7vw, 110px);
+}
+.contents { position: sticky; top: 32px; font-size: 15px; line-height: 1.5; }
+.contents h2 { margin-bottom: 13px; font-size: 16px; letter-spacing: normal; }
+.contents a { display: block; padding-block: 9px; color: var(--text); }
+.contents a:hover, .contents a:focus-visible { color: var(--accent); }
+.guide-body { font-size: 17px; line-height: 1.85; counter-reset: guide-step; }
+.guide-body h2 { font-size: clamp(24px, 2vw, 30px); text-wrap: pretty; }
+.guide-body section + section { margin-top: 44px; }
+.guide-body p { margin-top: 13px; color: var(--text); }
+.guide-body .note { font-size: 15px; }
+.guide-body .support { margin-top: 7px; }
+.guide-body table {
+  width: 100%; text-align: start; border-collapse: collapse;
+  font-size: 16px; margin-block: 20px;
+}
+.guide-body th, .guide-body td { padding: 14px 12px; text-align: start; border-bottom: 1px solid var(--rule); }
+.guide-body thead th { background: var(--surface); }
+.guide-body th { font-weight: 600; }
+.guide-body td span { font-size: .84em; color: var(--subtle); }
+.guide-body tr > :last-child { color: var(--accent); }
+.guide-body td:last-child kbd { background: var(--selected); }
+.guide-body .step { position: relative; padding-inline-start: 54px; }
+.step::before {
+  counter-increment: guide-step; content: counter(guide-step, decimal-leading-zero);
+  position: absolute; inset-inline-start: 0; inset-block-start: 0;
+  color: var(--accent); font-size: 23px; line-height: 1.4; font-weight: 650; font-variant-numeric: tabular-nums;
+}
+.practice { padding: 27px; background: var(--surface); border-radius: 17px; }
+.practice img { float: inline-end; object-fit: cover; border-radius: 9px; height: 84px; margin-inline-start: 20px; }
+.guide-actions { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; margin-top: 36px; font-size: 16px; }
+.guide-body .guide-links { margin-top: 48px; padding-top: 38px; border-top: 1px solid var(--rule); }
 
 /* 图示的方向是手指的物理运动。阿拉伯语只交换文案和图示的位置。 */
 #gestures { grid-template-columns: 40% minmax(0, 1fr); column-gap: 7%; }
@@ -325,6 +393,12 @@ kbd {
 .support a, .missing a, #consent a { color: var(--accent); text-underline-offset: .2em; }
 .support a:hover, .missing a:hover, #consent a:hover { text-decoration: underline; }
 .questions { margin-top: -12px; }
+.questions details:has(> a) p { padding-bottom: 4px; }
+.questions details > a {
+  display: inline-flex; align-items: center; min-height: 44px; margin-bottom: 13px;
+  color: var(--accent); font-weight: 500; text-underline-offset: .2em;
+}
+.questions details > a:hover { text-decoration: underline; }
 details { border-bottom: 1px solid var(--rule); }
 summary {
   display: flex; align-items: center; justify-content: space-between; gap: 20px;
@@ -402,9 +476,14 @@ footer .brand { margin-inline-end: auto; font-size: 19px; color: var(--ink); }
   .demo { column-gap: 5%; }
   .key-list { column-gap: 5%; font-size: 15px; }
   .repo span { display: none; }
-  .masthead nav { font-size: 14px; gap: 20px; }
+  .masthead nav { font-size: 14px; gap: 14px; }
   .tools { gap: 8px; }
   .commands button { padding-inline: 12px; }
+}
+/* 俄语导航沿用应用中的完整操作名，平板横屏压缩链接间距，保留语言切换入口。 */
+@media (min-width: 851px) and (max-width: 1150px) {
+  html:lang(ru) .masthead nav { font-size: 13px; gap: 12px; }
+  html:lang(ru) .repo span { display: none; }
 }
 @media (max-width: 850px) {
   .masthead { grid-template-columns: 1fr auto; height: 72px; }
@@ -425,7 +504,11 @@ footer .brand { margin-inline-end: auto; font-size: 19px; color: var(--ink); }
   .demo-intro br { display: none; }
   .example { margin-top: 28px; }
   .commands { justify-content: center; width: 100%; margin-top: 20px; }
-  .key-list, #gestures, #faq, #permissions { grid-template-columns: 1fr; }
+  .key-list, #guides, #gestures, #faq, #permissions { grid-template-columns: 1fr; }
+  #guides .guide-links { margin-top: 28px; }
+  .reading { display: block; padding-top: 28px; }
+  .contents { position: static; margin-bottom: 36px; padding-bottom: 22px; border-bottom: 1px solid var(--rule); }
+  .contents a { padding-block: 7px; }
   .gesture-list, .permission-list { margin-top: 30px; }
   #consent { flex-direction: column; align-items: start; gap: 12px; }
   .questions { margin-top: 18px; }
@@ -476,7 +559,17 @@ footer .brand { margin-inline-end: auto; font-size: 19px; color: var(--ink); }
   .key-list dd { gap: 4px; }
   kbd { min-width: 27px; height: 28px; padding-inline: 6px; font-size: 14px; }
   .note { font-size: 13px; }
-  #gestures, #faq, #permissions { padding: 70px 0; }
+  #guides, #gestures, #faq, #permissions { padding: 70px 0; }
+  .guide-body { font-size: 16px; }
+  .guide-body table { table-layout: fixed; font-size: 14px; }
+  .guide-body th, .guide-body td { padding: 12px 5px; }
+  .guide-body kbd { padding-inline: 5px; max-width: 100%; height: auto; min-height: 28px; }
+  .guide-body .step { padding-inline-start: 39px; }
+  .step::before { font-size: 19px; }
+  .guide-body section + section { margin-top: 34px; }
+  .guide-actions { gap: 12px; font-size: 14px; }
+  .practice { padding: 20px; }
+  .practice img { width: 75px; height: 60px; margin-inline-start: 12px; }
   .gesture-list > div { padding-inline-start: 68px; }
   .gesture-list svg { width: 53px; padding: 3px; }
   .gesture-list dt { font-size: 16px; }
@@ -490,6 +583,7 @@ footer .brand { margin-inline-end: auto; font-size: 19px; color: var(--ink); }
 
 /* 窄屏下留足单个缩略图的触摸面积和文件名宽度，左右目录仍然同时可见。 */
 @media (max-width: 460px) {
+  .guide-body td span { display: block; margin-block: 3px; }
   .repo { display: none; }
   .language-list { inset-inline-end: -42px; }
   .actions, .commands { gap: 8px; }

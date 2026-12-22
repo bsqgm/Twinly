@@ -10,7 +10,8 @@ import xml.etree.ElementTree as ET
 import zipfile
 from html import unescape
 from html.parser import HTMLParser
-from urllib.parse import urlparse
+from urllib.parse import urljoin, urlparse
+from urllib.robotparser import RobotFileParser
 
 import build_pages
 import build_website as web
@@ -61,9 +62,9 @@ class WebsiteTests(unittest.TestCase):
                 self.assertEqual(doc.one("meta", property="og:url")["content"], web.URLS[lang])
                 self.assertEqual(doc.one("meta", property="og:title")["content"], t["title"])
                 self.assertEqual(len(doc.all("h1")), 1)
-                self.assertEqual(len(doc.all("link", rel="alternate")), len(web.ALTERNATES))
+                self.assertEqual(len(doc.all("link", rel="alternate")), len(web.alternates("home")))
                 self.assertEqual({a["hreflang"]: a["href"] for a in doc.all("link", rel="alternate")},
-                                 web.ALTERNATES)
+                                 web.alternates("home"))
                 self.assertEqual({a["hreflang"]: a["href"] for a in doc.all("a") if "hreflang" in a},
                                  web.ROUTES)
                 self.assertEqual(doc.one("a", **{"aria-current": "page"})["lang"], lang)
@@ -123,14 +124,116 @@ class WebsiteTests(unittest.TestCase):
 
     def test_sitemap_and_discovery(self):
         pages = ET.fromstring(self.files["sitemap.xml"])
-        self.assertEqual(len(pages), 8)
-        self.assertEqual({p.findtext("{*}loc") for p in pages}, set(web.URLS.values()))
+        urls = {url: key for key, group in web.PAGE_URLS.items() for url in group.values()}
+        self.assertEqual(len(pages), 24)
+        self.assertEqual({p.findtext("{*}loc") for p in pages}, set(urls))
+        policy = RobotFileParser()
+        policy.parse(self.files["robots.txt"].decode().splitlines())
+        self.assertEqual(policy.site_maps(), [f"{web.ORIGIN}/sitemap.xml"])
         for page in pages:
+            url = page.findtext("{*}loc")
+            self.assertEqual(len(page.findall("{*}link")), 9)
             self.assertEqual({link.get("hreflang"): link.get("href") for link in page.findall("{*}link")},
-                             web.ALTERNATES)
-        self.assertIn(f"Sitemap: {web.ORIGIN}/sitemap.xml", self.files["robots.txt"].decode())
-        for url in web.URLS.values():
+                             web.alternates(urls[url]))
+            for bot in ("OAI-SearchBot", "Googlebot", "bingbot"):
+                self.assertTrue(policy.can_fetch(bot, url))
             self.assertIn(url, self.files["llms.txt"].decode())
+        self.assertNotIn("/demo/", self.files["sitemap.xml"].decode())
+
+    def test_guides_and_search_metadata(self):
+        # 以用户能看到的内容为准。对照每个地址的元数据，防止复制首页后遗留错误的规范链接。
+        titles, descriptions = set(), set()
+        for page, suffix in web.PAGES.items():
+            for lang, root in web.ROUTES.items():
+                with self.subTest(page=page, lang=lang):
+                    url = web.ORIGIN + root + suffix
+                    html = self.files[(root + suffix).lstrip("/") + "index.html"].decode()
+                    t = self.words[lang]
+                    doc = Page(html)
+                    self.assertEqual(doc.one("html")["lang"], lang)
+                    self.assertEqual(doc.one("html")["dir"], "rtl" if lang == "ar" else "ltr")
+                    self.assertEqual(doc.one("link", rel="canonical")["href"], url)
+                    self.assertEqual(doc.one("meta", property="og:url")["content"], url)
+                    self.assertNotIn("noindex", doc.one("meta", name="robots")["content"])
+                    self.assertEqual({a["hreflang"]: a["href"] for a in doc.all("link", rel="alternate")},
+                                     web.alternates(page))
+                    self.assertEqual({a["hreflang"]: a["href"] for a in doc.all("a") if "hreflang" in a},
+                                     {code: path + suffix for code, path in web.ROUTES.items()})
+                    self.assertEqual(doc.one("a", **{"aria-current": "page"})["href"], root + suffix)
+                    doc.one("h1")
+                    title = unescape(re.search(r"<title>(.+?)</title>", html)[1])
+                    description = doc.one("meta", name="description")["content"]
+                    self.assertEqual(doc.one("meta", property="og:title")["content"], title)
+                    self.assertEqual(doc.one("meta", property="og:description")["content"], description)
+                    titles.add(title)
+                    descriptions.add(description)
+                    self.assertIn("Twinly", title)
+                    data = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', html)[1])
+                    graph = {item["@type"]: item for item in data["@graph"]}
+                    product = graph["SoftwareApplication"]
+                    self.assertEqual(product["@id"], web.ORIGIN + "/#software")
+                    self.assertEqual(product["identifier"], web.INFO["CFBundleIdentifier"])
+                    self.assertEqual(product["installUrl"], web.URLS[lang] + "#install")
+                    self.assertEqual(product["sameAs"], web.REPO)
+                    self.assertEqual(graph["WebPage"]["url"], url)
+                    self.assertEqual(graph["WebPage"]["name"], title)
+                    self.assertEqual(graph["WebPage"]["description"], description)
+                    if page == "home":
+                        self.assertNotIn("TechArticle", graph)
+                        self.assertEqual(set(graph["WebPage"]["relatedLink"]),
+                                         {web.ORIGIN + item["href"] for item in doc.all("a", **{"data-event": "article_click"})})
+                        continue
+                    self.assertNotIn("FAQPage", graph)
+                    self.assertNotIn("google-site-verification", html)
+                    self.assertEqual(doc.one("meta", property="og:type")["content"], "article")
+                    article = graph["TechArticle"]
+                    self.assertEqual(article["headline"], t[page + "Heading"])
+                    self.assertEqual(article["inLanguage"], lang)
+                    self.assertEqual(article["url"], url)
+                    self.assertEqual(article["about"]["@id"], product["@id"])
+                    self.assertIn(article["headline"], unescape(html.split("<h1")[1].split("</h1>")[0]))
+                    self.assertIn(t[page + "Intro"], unescape(html.split("<article ")[1]))
+                    for source in article["citation"]:
+                        self.assertTrue(doc.all("a", href=source))
+                    crumbs = graph["BreadcrumbList"]["itemListElement"]
+                    self.assertEqual([row["item"] for row in crumbs], [web.URLS[lang], url])
+                    self.assertEqual(doc.one("a", **{"data-event": "article_click"})["href"],
+                                     root + web.PAGES["switch" if page == "pane" else "pane"])
+                    self.assertEqual(len(doc.all("a", href=root + "#faq-stats")), 1)
+                    self.assertEqual([el["src"] for el in doc.all("script") if "src" in el],
+                                     ["/analytics.js", "/demo.js"])
+                    for marker in ("caption", 'id="preferences"', 'id="consent"'):
+                        self.assertIn(marker, html)
+                    if page == "switch":
+                        self.assertEqual(len(doc.all("th", scope="row")), 4)
+                        for key in ("⌘O", "Return", "Enter", "F2", "⌘C", "⌥⌘V", "⌘X", "⌘V"):
+                            self.assertIn(">" + key + "</kbd>", html)
+                    else:
+                        self.assertEqual(len(doc.all("section", **{"class": "step"})), 3)
+                        self.assertIn("Aurora" + t["suffix"] + ".jpg", html)
+                        doc.one("a", href=root + "#demo", **{"class": "gesture-demo"})
+        self.assertEqual((len(titles), len(descriptions)), (24, 24))
+
+    def test_every_internal_link(self):
+        # 检查跨页和同页引用，含语言切换、目录、统计说明、示例照片及问答链接。
+        documents = {web.ORIGIN + "/" + name[:-len("index.html")]: Page(data.decode())
+                     for name, data in self.files.items() if name.endswith("index.html") and name != "demo/index.html"}
+        for url, doc in documents.items():
+            ids = [attrs["id"] for _, attrs in doc.elements if "id" in attrs]
+            self.assertEqual(len(ids), len(set(ids)), url)
+            for tag in doc.all("a"):
+                target = urlparse(urljoin(url, tag["href"]))
+                if target.netloc != urlparse(web.ORIGIN).netloc:
+                    continue
+                if target.path == "/demo/":
+                    self.assertEqual(target.query, 'lang=' + doc.one("html")["lang"] + '&example=photos')
+                    continue
+                self.assertFalse(target.query, tag)
+                address = web.ORIGIN + target.path
+                self.assertIn(address, documents, (url, tag))
+                if target.fragment:
+                    self.assertIn(target.fragment, {a.get("id") for _, a in documents[address].elements},
+                                  (url, tag))
 
     def test_pages_source(self):
         head = "a" * 40
@@ -171,6 +274,14 @@ class WebsiteTests(unittest.TestCase):
         self.assertIn(b"X-Robots-Tag: noindex", candidate["_headers"])
         self.assertNotIn(b"/demo/*", candidate["_headers"])
         self.assertIn(b"/demo/*", self.files["_headers"])
+        for key, suffix in web.PAGES.items():
+            for lang, path in web.ROUTES.items():
+                html = candidate[(path + suffix).lstrip("/") + "index.html"].decode()
+                page = Page(html)
+                self.assertEqual(page.one("link", rel="canonical")["href"], web.PAGE_URLS[key][lang])
+                self.assertIn("noindex", page.one("meta", name="robots")["content"])
+                for marker in ("google-site-verification", "analytics.js", 'id="preferences"', 'id="consent"'):
+                    self.assertNotIn(marker, html)
         for lang, path in web.ROUTES.items():
             html = candidate[path.lstrip("/") + "index.html"].decode()
             doc = Page(html)
@@ -210,7 +321,7 @@ class WebsiteTests(unittest.TestCase):
             self.assertNotIn("..", name)
             self.assertTrue(name in {"_headers", "404.html", "robots.txt", "llms.txt", "sitemap.xml",
                                      "Twinly.svg", "style.css", "analytics.js", "demo.js", "demo/index.html"}
-                            or re.fullmatch(r"(?:[a-z]{2}/)?index\.html", name)
+                            or re.fullmatch(r"(?:[a-z]{2}/)?(?:guides/(?:windows-to-mac|dual-pane)/)?index\.html", name)
                             or re.fullmatch(r"images/(?:windows/)?[\w-]+\.(?:png|jpg|webp)", name), name)
         for lang, html in self.pages.items():
             doc = Page(html)

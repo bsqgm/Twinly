@@ -27,17 +27,28 @@ LOCALES = {
     "pt": ("Português", "PT", "pt_BR"),
 }
 ROUTES = {lang: "/" if lang == "zh-Hans" else f"/{lang}/" for lang in LOCALES}
-URLS = {lang: ORIGIN + path for lang, path in ROUTES.items()}
-ALTERNATES = {**URLS, "x-default": URLS["zh-Hans"]}
-FAQ = ("privacy", "demo", "conflict", "trash", "templates", "finder", "language", "stats")
+# 每种主题独立互链。语言菜单、canonical、站点地图和文章索引都用这组固定路径。
+PAGES = {"home": "", "switch": "guides/windows-to-mac/", "pane": "guides/dual-pane/"}
+PAGE_URLS = {page: {lang: ORIGIN + root + suffix for lang, root in ROUTES.items()}
+             for page, suffix in PAGES.items()}
+URLS = PAGE_URLS["home"]
+APPLE_LOCALES = dict(zip(LOCALES, ("zh-cn", "en-us", "es-es", "ar-sa", "hi-in", "ru-ru", "fr-fr", "pt-br")))
+FAQ = ("windows", "panes", "install", "privacy", "demo", "conflict", "trash", "templates",
+       "finder", "language", "stats")
 PHOTOS = ("alpenglow", "aurora", "milky-way", "ocean")
 INFO = plistlib.loads((ROOT / "Resources/Info.plist").read_bytes())
 VERSION = INFO["CFBundleShortVersionString"]
 TEMPLATE = (WEB / "template.html").read_text(encoding="utf-8")
 PREVIEW = WEB / "index.html"
 SLOT = re.compile(r"{{([a-zA-Z][a-zA-Z0-9]*)}}")
-# 固定分区只处理模板本身，保持译文与模板指令分离。
-ANALYTICS_BLOCK = re.compile(r"^ *{{#analytics}}\n(.*?)^ *{{/analytics}}\n", re.M | re.S)
+# 固定分区只处理模板本身，保持译文与模板指令分离。外层先处理，再选择对应的文章。
+BLOCKS = {key: re.compile(r"^ *{{#" + key + r"}}\n(.*?)^ *{{/" + key + r"}}\n", re.M | re.S)
+          for key in ("home", "article", "switch", "pane", "analytics")}
+
+
+def alternates(page: str) -> dict[str, str]:
+    urls = PAGE_URLS[page]
+    return {**urls, "x-default": urls["zh-Hans"]}
 
 
 def translations() -> dict[str, dict[str, str]]:
@@ -49,6 +60,8 @@ def translations() -> dict[str, dict[str, str]]:
     for filename, names in (
         ("Sources/Twinly/Localization/Messages.json", {
             "shortcuts": "快捷键", "move": "移动", "copy": "复制", "suffix": " 副本",
+            "action": "操作", "open": "打开", "rename": "重命名", "quickLook": "快速预览",
+            "spaceKey": "空格",
             "gestureTitle": "触控板手势", "gesturePinch": "双指向内捏合",
             "gestureSpread": "双指向外张开", "gestureParent": "返回上级目录",
         }),
@@ -63,6 +76,13 @@ def translations() -> dict[str, dict[str, str]]:
         rows = {row[0]: row for row in source["rows"]}
         for key, label in names.items():
             messages[key] = rows[label]
+
+    # 主页问答直接复用对应指南的可见回答，避免改了正文却漏改搜索摘要。
+    for topic, question, answer in (("windows", "switchHeading", "switchIntro"),
+                                    ("panes", "paneHeading", "paneIntro"),
+                                    ("install", "installQ", "requirements")):
+        messages[topic + "Q"] = messages[question]
+        messages[topic + "A"] = messages[answer]
 
     for key, row in messages.items():
         if len(row) != len(LOCALES) or any(not text.strip() for text in row):
@@ -91,10 +111,44 @@ def screenshot(lang: str, mode: str, preview: bool = False) -> str:
     return f"/images/windows/{lang}-{mode}.webp"
 
 
-def structured_data(lang: str, t: dict[str, str]) -> str:
-    """结构化问答和页面正文从相同译文生成，版本跟随原生应用声明。"""
+def apple_url(lang: str, article: str) -> str:
+    return f"https://support.apple.com/{APPLE_LOCALES[lang]}/{article}"
+
+
+def questions(texts: dict[str, str], articles: dict[str, str]) -> str:
+    """折叠项正文与 JSON-LD 保持一致，教程、安装步骤另作可直接访问的链接。"""
+    related = {
+        "windows": ("article_click", articles["switch"], texts["switchLabel"]),
+        "panes": ("article_click", articles["pane"], texts["paneLabel"]),
+        "install": ("install_click", "#build", texts["build"]),
+    }
+    rows = []
+    for key in FAQ:
+        body = f'<p>{texts[key + "A"]}</p>'
+        if key in related:
+            event, href, label = related[key]
+            body += f'\n          <a href="{href}" data-event="{event}">{label}</a>'
+        rows.append(
+            f'<details id="faq-{key}">\n          <summary>{texts[key + "Q"]}</summary>\n'
+            f'          {body}\n        </details>'
+        )
+    return "\n        ".join(rows)
+
+
+def structured_data(lang: str, t: dict[str, str], page: str) -> str:
+    """同一应用使用稳定标识，网页和指南使用各自的规范地址。所有内容来自实际展示的译文。"""
     site_id = ORIGIN + "/#website"
-    product_id = URLS[lang] + "#software"
+    product_id = ORIGIN + "/#software"
+    url = PAGE_URLS[page][lang]
+    image = ORIGIN + screenshot(lang, "light")
+    guide = page != "home"
+    document = {
+        "@type": "WebPage", "@id": url + "#page", "url": url, "inLanguage": lang,
+        "name": t[page + "Title" if guide else "title"],
+        "description": t[page + "Description" if guide else "description"],
+        "isPartOf": {"@id": site_id}, "about": {"@id": product_id},
+        "mainEntity": {"@id": url + "#article" if guide else product_id},
+    }
     graph = [
         {
             "@type": "WebSite", "@id": site_id, "url": ORIGIN + "/",
@@ -103,70 +157,102 @@ def structured_data(lang: str, t: dict[str, str]) -> str:
         {
             "@type": "SoftwareApplication", "@id": product_id, "name": "Twinly",
             "url": URLS[lang], "description": t["description"],
+            "identifier": INFO["CFBundleIdentifier"], "installUrl": URLS[lang] + "#install",
             "softwareVersion": VERSION, "applicationCategory": "UtilitiesApplication",
             "operatingSystem": f"macOS {INFO['LSMinimumSystemVersion']}+",
             "inLanguage": list(LOCALES), "sameAs": REPO,
-            "screenshot": ORIGIN + screenshot(lang, "light"),
-            "featureList": [t["demoLabel"], t["shortcutTitle"], t["keyNew"], t["gestureTitle"]],
+            "screenshot": image, "image": ORIGIN + "/Twinly.svg",
+            "featureList": [t["paneLabel"], t["shortcutTitle"], t["keyCut"], t["keyNew"], t["gestureTitle"]],
         },
-        {
+        document,
+    ]
+    if guide:
+        document["breadcrumb"] = {"@id": url + "#breadcrumb"}
+        sources = [REPO + "/blob/main/Docs/Guide.md"]
+        if page == "switch":
+            sources.extend(apple_url(lang, path) for path in ("102650", "guide/mac-help/mchlp1144/mac"))
+        graph.extend([{
+            "@type": "TechArticle", "@id": url + "#article", "url": url,
+            "mainEntityOfPage": {"@id": document["@id"]}, "about": {"@id": product_id},
+            "headline": t[page + "Heading"], "description": document["description"],
+            "inLanguage": lang, "image": image, "citation": sources,
+        }, {
+            "@type": "BreadcrumbList", "@id": url + "#breadcrumb", "itemListElement": [
+                {"@type": "ListItem", "position": 1, "name": t["home"], "item": URLS[lang]},
+                {"@type": "ListItem", "position": 2, "name": t[page + "Label"], "item": url},
+            ],
+        }])
+    else:
+        document["hasPart"] = [{"@id": url + "#faq"}]
+        document["relatedLink"] = [PAGE_URLS[key][lang] for key in PAGES if key != "home"]
+        graph.append({
             "@type": "FAQPage", "@id": URLS[lang] + "#faq", "inLanguage": lang,
             "name": t["faqTitle"], "isPartOf": {"@id": site_id},
             "about": {"@id": product_id},
             "mainEntity": [
                 {
-                    "@type": "Question", "name": t[key + "Q"],
+                    "@type": "Question", "name": t[key + "Q"], "url": url + "#faq-" + key,
                     "acceptedAnswer": {"@type": "Answer", "text": t[key + "A"]},
                 }
                 for key in FAQ
             ],
-        },
-    ]
+        })
     # 即使译文中含有 HTML 结束标签，写入 JSON-LD 时也不能提前闭合脚本。
     payload = json.dumps({"@context": "https://schema.org", "@graph": graph}, ensure_ascii=False)
     return payload.replace("<", r"\u003c")
 
 
-def metadata(lang: str, t: dict[str, str], verification: str, *, candidate: bool = False) -> str:
+def metadata(lang: str, t: dict[str, str], verification: str, *, page: str, candidate: bool) -> str:
     """索引地址与语言互链保持绝对路径。只有正式根页面需要站长验证。"""
-    url = URLS[lang]
+    url = PAGE_URLS[page][lang]
+    is_home = page == "home"
+    title = escape(t["title" if is_home else page + "Title"])
+    description = escape(t["description" if is_home else page + "Description"])
     tags = [
         '<meta name="robots" content="noindex,follow">' if candidate else
         '<meta name="robots" content="index,follow,max-image-preview:large">',
         f'<link rel="canonical" href="{url}">',
-        *(f'<link rel="alternate" hreflang="{key}" href="{href}">' for key, href in ALTERNATES.items()),
-        '<meta property="og:type" content="website">',
+        *(f'<link rel="alternate" hreflang="{key}" href="{href}">' for key, href in alternates(page).items()),
+        '<meta property="og:type" content="website">' if is_home else '<meta property="og:type" content="article">',
         '<meta property="og:site_name" content="Twinly">',
         f'<meta property="og:url" content="{url}">',
         f'<meta property="og:locale" content="{LOCALES[lang][2]}">',
         *(f'<meta property="og:locale:alternate" content="{locale[2]}">'
           for key, locale in LOCALES.items() if key != lang),
-        f'<meta property="og:title" content="{escape(t["title"])}">',
-        f'<meta property="og:description" content="{escape(t["description"])}">',
+        f'<meta property="og:title" content="{title}">',
+        f'<meta property="og:description" content="{description}">',
         f'<meta property="og:image" content="{ORIGIN}{screenshot(lang, "light")}">',
         '<meta property="og:image:width" content="1320">',
         '<meta property="og:image:height" content="800">',
         f'<meta property="og:image:alt" content="{escape(t["window"])}">',
         '<meta name="twitter:card" content="summary_large_image">',
-        f'<script type="application/ld+json">{structured_data(lang, t)}</script>',
+        f'<script type="application/ld+json">{structured_data(lang, t, page)}</script>',
     ]
-    if ROUTES[lang] == "/" and verification:
+    if is_home and ROUTES[lang] == "/" and verification:
         tags.insert(0, f'<meta name="google-site-verification" content="{escape(verification)}">')
     return "\n  ".join(tags)
 
 
-def render(lang: str, t: dict[str, str], verification: str = "", *,
+def render(lang: str, t: dict[str, str], verification: str = "", *, page: str = "home",
            preview: bool = False, candidate: bool = False) -> str:
     """模板只允许固定槽位。一般译文只作文本节点或属性值，HTML 片段在本函数内组装。"""
     # 只有正式站包含统计脚本、同意面板和偏好入口。静态预览的正文与结构化回答都要匹配。
     tracking = not (preview or candidate)
-    template = ANALYTICS_BLOCK.sub(r"\1" if tracking else "", TEMPLATE)
+    is_home = page == "home"
+    active = {page}
+    if not is_home:
+        active.add("article")
+    if tracking:
+        active.add("analytics")
+    template = TEMPLATE
+    for name, block in BLOCKS.items():
+        template = block.sub(r"\1" if name in active else "", template)
     if not tracking:
         t = {**t, "statsA": t["candidateStatsA"]}
     local_root = lang == "zh-Hans"
     languages = []
     for code, (name, _, _) in LOCALES.items():
-        href = URLS[code] if preview else ROUTES[code]
+        href = PAGE_URLS[page][code] if preview else ROUTES[code] + PAGES[page]
         if preview and lang == code:
             href = "index.html"
         current = ' aria-current="page"' if lang == code else ""
@@ -175,10 +261,23 @@ def render(lang: str, t: dict[str, str], verification: str = "", *,
         )
 
     texts = {key: escape(value) for key, value in t.items()}
+    if lang == "ar":
+        # 文字按阿拉伯语方向阅读，保留文件名、扩展名和快捷键的物理顺序。
+        for key in ("switchRenameBody", "switchMoveBody", "paneStep1Body", "paneConflictBody", "paneTip"):
+            texts[key] = re.sub(r"Aurora(?: نسخة)?\.jpg|Plan\.(?:draft|final)(?:\.pdf)?|\.pdf|[⇧⌥]*⌘[A-Z]",
+                                r'<bdi dir="ltr">\g<0></bdi>', texts[key])
+    root = ROUTES[lang]
+    articles = {key: PAGE_URLS[key][lang] if preview else root + path
+                for key, path in PAGES.items() if key != "home"}
     fragments = {
         "lang": lang, "dir": "rtl" if lang == "ar" else "ltr",
         "head": '<meta name="robots" content="noindex">' if preview else
-                metadata(lang, t, verification, candidate=candidate),
+                metadata(lang, t, verification, page=page, candidate=candidate),
+        "homePath": "" if is_home else root,
+        "switchURL": articles["switch"], "paneURL": articles["pane"],
+        "skipTarget": "#demo" if is_home else "#article",
+        "skip": texts["skip"] if is_home else texts["guideSkip"],
+        "heroClass": "hero" if is_home else "guide-header",
         "icon": "../../Resources/Twinly.svg" if preview else "/Twinly.svg",
         "assets": "" if preview else "/",
         "repoURL": REPO, "version": escape(VERSION),
@@ -187,32 +286,43 @@ def render(lang: str, t: dict[str, str], verification: str = "", *,
         "traffic": '<span class="traffic" aria-hidden="true"><i></i><i></i><i></i></span>' if local_root else "",
         "space": "" if local_root else " ",
         "languages": "\n            ".join(languages), "languageCode": LOCALES[lang][1],
-        "questions": "\n        ".join(
-            f'<details id="faq-{key}">\n          <summary>{texts[key + "Q"]}</summary>\n'
-            f'          <p>{texts[key + "A"]}</p>\n        </details>'
-            for key in FAQ
-        ),
+        "questions": questions(texts, articles) if is_home else "",
     }
+    if not is_home:
+        other = "pane" if page == "switch" else "switch"
+        fragments.update({
+            "title": texts[page + "Title"], "description": texts[page + "Description"],
+            "articleLabel": texts[page + "Label"], "articleHeading": texts[page + "Heading"],
+            "articleIntro": texts[page + "Intro"],
+            "otherURL": articles[other], "otherHeading": texts[other + "Heading"],
+            "appleKeysURL": apple_url(lang, "102650"),
+            "appleRenameURL": apple_url(lang, "guide/mac-help/mchlp1144/mac"),
+        })
     if local_root:
         # 只收紧中文全角标点，不影响其他语言的单词断行。
         for key in ("headline", "tagline"):
             value = texts[key]
             texts[key] = value[:-1] + f"<span>{value[-1]}</span>"
     values = {**texts, **fragments}
-    return SLOT.sub(lambda match: values[match[1]], template).replace("  \n", "\n")
+    html = SLOT.sub(lambda match: values[match[1]], template).replace("  \n", "\n")
+    if "{{" in html:
+        raise ValueError(f"存在未处理的官网模板片段：{page}/{lang}")
+    return html
 
 
 def sitemap() -> str:
     """站点地图与 HTML 中的替代链接共用一组映射；不把折叠项或演示参数当作新页面。"""
-    links = "\n".join(
-        f'    <xhtml:link rel="alternate" hreflang="{code}" href="{href}"/>'
-        for code, href in ALTERNATES.items()
-    )
-    pages = "\n".join(f"  <url>\n    <loc>{url}</loc>\n{links}\n  </url>" for url in URLS.values())
+    entries = []
+    for page, urls in PAGE_URLS.items():
+        links = "\n".join(
+            f'    <xhtml:link rel="alternate" hreflang="{code}" href="{href}"/>'
+            for code, href in alternates(page).items()
+        )
+        entries.extend(f"  <url>\n    <loc>{url}</loc>\n{links}\n  </url>" for url in urls.values())
     return (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" '
-        'xmlns:xhtml="http://www.w3.org/1999/xhtml">\n' + pages + "\n</urlset>\n"
+        'xmlns:xhtml="http://www.w3.org/1999/xhtml">\n' + "\n".join(entries) + "\n</urlset>\n"
     )
 
 
@@ -220,10 +330,16 @@ def facts(translated: dict[str, dict[str, str]]) -> str:
     """供人和工具核对的简短来源目录。产品说明仍以可索引的 HTML 和仓库文档为准。"""
     en = translated["en"]
     lines = [
-        "# Twinly", "", f"> {en['description']}", "",
-        f"Twinly {VERSION} · {en['requires']} · {en['chips']}", "",
+        "# Twinly — Dual-pane file manager for Mac", "", f"> {en['description']}", "",
+        f"Twinly {VERSION} · {en['requires']} · {en['chips']} · {INFO['CFBundleIdentifier']}", "",
         "## Product pages", "",
         *(f"- [{LOCALES[code][0]}]({url})" for code, url in URLS.items()),
+        "", f"## {en['guidesTitle']}", "",
+        *(f"- [{translated[code][page + 'Heading']}]({url})"
+          for page, urls in PAGE_URLS.items() if page != "home" for code, url in urls.items()),
+        "", en["switchIntro"], "", en["paneIntro"], "", en["conflictA"], "", en["trashA"],
+        "", f"- [{en['shortcuts']}]({URLS['en']}#shortcuts)",
+        f"- [{en['demoLabel']}]({URLS['en']}#demo)",
         "", f"## {en['gestureTitle']}", "", en["gestureIntro"], "",
         *(f"- {en[action]} — {en[result]}" for action, result in (
             ("gesturePinch", "gestureParent"), ("gestureSpread", "gestureEnter"),
@@ -289,9 +405,10 @@ def site_files(translated: dict[str, dict[str, str]], verification: str, *,
         path = f"images/{item}.jpg"
         files[path] = (WEB / path).read_bytes()
     for lang, route in ROUTES.items():
-        files[route.lstrip("/") + "index.html"] = render(
-            lang, translated[lang], verification, candidate=candidate
-        ).encode()
+        for page, suffix in PAGES.items():
+            files[route.lstrip("/") + suffix + "index.html"] = render(
+                lang, translated[lang], verification, page=page, candidate=candidate
+            ).encode()
         for mode in ("light", "dark"):
             name = screenshot(lang, mode).lstrip("/")
             source = ROOT / "Docs" / Path(name).name if lang == "zh-Hans" else WEB / name

@@ -14,14 +14,14 @@
   const screenshot = document.querySelector("#screenshot");
   const darkShot = document.querySelector("#dark-shot");
   const viewer = document.querySelector("#viewer");
-  const largeImage = viewer.querySelector("img");
+  const largeImage = viewer?.querySelector("img");
   let manualTheme = false;
 
   function setTheme(dark) {
     document.documentElement.dataset.theme = dark ? "dark" : "light";
     // 只切换 picture 的匹配条件，避免在脚本里再维护一套图片路径。
-    if (manualTheme) darkShot.media = dark ? "all" : "not all";
-    if (viewer.open) largeImage.src = dark ? darkShot.srcset : screenshot.src;
+    if (manualTheme && darkShot) darkShot.media = dark ? "all" : "not all";
+    if (viewer?.open) largeImage.src = dark ? darkShot.srcset : screenshot.src;
     for (const button of themeButtons) {
       button.setAttribute("aria-label", dark ? themeLabels.light : themeLabels.dark);
     }
@@ -40,13 +40,13 @@
   }
 
   // 在小屏上提供可横向查看的原图。浏览器负责对话框焦点、Esc 退出和焦点还原。
-  document.querySelector(".preview").addEventListener("click", () => {
+  document.querySelector(".preview")?.addEventListener("click", () => {
     largeImage.src = screenshot.currentSrc || screenshot.src;
     viewer.showModal();
     viewer.querySelector(".viewer-scroll").scrollTo(0, 0);
     action("preview_open");
   });
-  viewer.addEventListener("click", event => {
+  viewer?.addEventListener("click", event => {
     if (event.target === viewer) viewer.close();
   });
 
@@ -88,8 +88,19 @@
     }
   });
 
-  // 演示的输入只来自页面上写好的四张照片，操作只增减示例列表项和选中状态。
+  // 指南与首页共用语言、主题及导航。读指南时不挂载演示，也不接管任何功能键。
   const demo = document.querySelector("#demo");
+  if (!demo) return;
+
+  // 直接从搜索结果或指南进入时，只展开目标问答或安装步骤。
+  function revealDetails() {
+    const item = document.getElementById(location.hash.slice(1));
+    if (item?.matches(".questions details, #build")) item.open = true;
+  }
+  revealDetails();
+  window.addEventListener("hashchange", revealDetails);
+
+  // 演示的输入只来自页面上写好的四张照片，操作只增减示例列表项和选中状态。
   const photos = [...demo.querySelectorAll(".photos button")];
   const project = demo.querySelector("#project");
   const status = demo.querySelector("#status");

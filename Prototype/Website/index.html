@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Twinly · Mac 双栏文件管理器，沿用 Windows 快捷键</title>
-  <meta name="description" content="Twinly 是一款适用于 macOS 13 及以上版本的双栏文件管理器。用回车打开文件，F2 改名，F5 复制，F6 移动。在线试用示例文件，了解文件访问权限和安装方法。">
+  <meta name="description" content="Twinly 是适用于 macOS 13 及以上版本的双栏文件管理器。回车打开，F2 改名，F5 复制，F6 移动。可与 Finder 并用，支持在线演示，目前需用 Xcode 从源码安装。">
   <meta name="robots" content="noindex">
   <link rel="icon" href="../../Resources/Twinly.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
@@ -14,6 +14,7 @@
   <!-- 图标共用同一套线宽。标有文字的控件只让读屏软件读文字。 -->
   <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
     <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="forward" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
     <symbol id="moon" viewBox="0 0 24 24"><path d="M21 14A9.2 9.2 0 0 1 10 3 9.2 9.2 0 1 0 21 14Z"/></symbol>
     <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
     <symbol id="github" viewBox="0 0 24 24">
@@ -44,6 +45,7 @@
       <nav aria-label="主导航" id="navigation">
         <a href="#demo">双栏演示</a>
         <a href="#shortcuts">快捷键</a>
+        <a href="#guides">指南</a>
         <a href="#gestures">手势</a>
         <a href="#permissions">权限</a>
         <a href="#faq">常见问题</a>
@@ -80,7 +82,7 @@
 
     <div class="intro wrap">
       <h1>换了 Mac<span>，</span><span class="phrase">习惯不用换<span>。</span></span></h1>
-      <p>Twinly 把你熟悉的 Windows 操作，<span class="phrase">带进 Mac 的双栏文件管理器。</span></p>
+      <p>Twinly 是一款 Mac 双栏文件管理器。<span class="phrase">像在 Windows 一样，回车打开，F2 改名。</span></p>
       <div class="actions">
         <a class="button primary" href="../Luma.html?lang=zh-Hans&amp;example=photos" data-event="demo_launch" target="_blank" rel="noopener noreferrer">
           <svg class="icon" aria-hidden="true"><use href="#play"/></svg>在线体验
@@ -162,6 +164,20 @@
       </div>
     </section>
 
+    <section id="guides" class="content" aria-labelledby="guides-title">
+      <h2 id="guides-title">Mac 文件操作指南</h2>
+      <div class="guide-links">
+        <a href="https://twinly-mac.pages.dev/guides/windows-to-mac/" data-event="article_click">
+          <span><small>从 Windows 换到 Mac</small>Mac 上能用回车打开文件、F2 改名吗？</span>
+          <svg class="icon arrow" aria-hidden="true"><use href="#forward"/></svg>
+        </a>
+        <a href="https://twinly-mac.pages.dev/guides/dual-pane/" data-event="article_click">
+          <span><small>双栏复制与移动</small>如何在 Mac 上把文件复制或移到另一栏？</span>
+          <svg class="icon arrow" aria-hidden="true"><use href="#forward"/></svg>
+        </a>
+      </div>
+    </section>
+
     <!-- 图中圆点表示手指起点。手势交给完整原型处理，不拦截官网本身的缩放与导航。 -->
     <section id="gestures" class="content" aria-labelledby="gestures-title">
       <div>
@@ -232,6 +248,21 @@
     <section id="faq" class="content" aria-labelledby="faq-title">
       <h2 id="faq-title">常见问题</h2>
       <div class="questions">
+        <details id="faq-windows">
+          <summary>Mac 上能用回车打开文件、F2 改名吗？</summary>
+          <p>可以。在 Twinly 中选中一个文件，默认按回车打开，按 F2 改名。这组快捷键只在 Twinly 内生效，Finder 的操作保持原样。</p>
+          <a href="https://twinly-mac.pages.dev/guides/windows-to-mac/" data-event="article_click">从 Windows 换到 Mac</a>
+        </details>
+        <details id="faq-panes">
+          <summary>如何在 Mac 上把文件复制或移到另一栏？</summary>
+          <p>在 Twinly 的双栏视图中，分别打开源文件夹和目标文件夹。选中文件，按 F5 复制到另一栏并保留原件，或按 F6 将文件移到另一栏。</p>
+          <a href="https://twinly-mac.pages.dev/guides/dual-pane/" data-event="article_click">双栏复制与移动</a>
+        </details>
+        <details id="faq-install">
+          <summary>安装 Twinly 需要什么？</summary>
+          <p>目前从源码安装，需要 macOS 13 或更高版本、Xcode 和命令行工具。本机构建使用临时签名，未经 Apple 公证。</p>
+          <a href="#build" data-event="install_click">查看源码安装步骤</a>
+        </details>
         <details id="faq-privacy">
           <summary>Twinly 会上传我的文件吗？</summary>
           <p>Mac 应用不向 Twinly 上传文件内容或文件名。收藏、模板位置和窗口恢复记录保存在本机。你在 iCloud 或网络盘里操作的文件仍由对应服务同步或传输。</p>
@@ -287,6 +318,7 @@ open dist/Twinly-0.2.2-universal.dmg</code></pre>
       </div>
     </section>
   </main>
+
 
   <footer class="wrap">
     <a href="#top" class="brand"><img src="../../Resources/Twinly.svg" width="34" height="34" alt="">Twinly</a>

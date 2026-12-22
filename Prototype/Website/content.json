@@ -152,14 +152,14 @@
       "Twinly – Gerenciador de arquivos com dois painéis para Mac"
     ],
     "description": [
-      "Twinly 是一款适用于 macOS 13 及以上版本的双栏文件管理器。用回车打开文件，F2 改名，F5 复制，F6 移动。在线试用示例文件，了解文件访问权限和安装方法。",
-      "Twinly is a dual-pane file manager for macOS 13 and later. Open with Enter, rename with F2, copy with F5 and move with F6. Try the demo and check permissions.",
-      "Twinly es un gestor de archivos de doble panel para macOS 13 o posterior. Abre con Intro, renombra con F2 y copia con F5. Prueba la demo y consulta los permisos.",
-      "يدير Twinly ملفاتك في لوحتين على macOS 13 أو أحدث. افتح بالضغط على Enter وغيّر الاسم بمفتاح F2 وانسخ بمفتاح F5. جرّب الملفات النموذجية وتعرّف على الأذونات.",
-      "Twinly, macOS 13 या बाद के लिए दो पैनल वाला फ़ाइल मैनेजर है। Enter से खोलें, F2 से नाम बदलें और F5 से कॉपी करें। डेमो आज़माएँ और अनुमतियाँ समझें।",
-      "Twinly — файловый менеджер с двумя панелями для macOS 13 и новее. Enter открывает файл, F2 меняет имя, F5 копирует. Попробуйте демо и узнайте о разрешениях.",
-      "Twinly gère vos fichiers dans deux volets sous macOS 13 ou version ultérieure. Entrée pour ouvrir, F2 pour renommer, F5 pour copier. Démo et autorisations.",
-      "Twinly organiza arquivos em dois painéis no macOS 13 ou posterior. Abra com Enter, renomeie com F2 e copie com F5. Teste a demonstração e veja as permissões."
+      "Twinly 是适用于 macOS 13 及以上版本的双栏文件管理器。回车打开，F2 改名，F5 复制，F6 移动。可与 Finder 并用，支持在线演示，目前需用 Xcode 从源码安装。",
+      "Twinly is a dual-pane file manager for macOS 13+. Open with Enter, rename with F2, copy with F5 and move with F6. Try the demo or build from source with Xcode.",
+      "Twinly es un gestor de archivos de doble panel para macOS 13 o posterior. Intro abre, F2 renombra, F5 copia y F6 mueve. Prueba la demo o compílalo con Xcode.",
+      "Twinly مدير ملفات بلوحتين لنظام macOS 13 أو أحدث. افتح بمفتاح Enter وغيّر الاسم بمفتاح F2 وانسخ بمفتاح F5 وانقل بمفتاح F6. جرّب العرض أو ابنِ التطبيق من المصدر باستخدام Xcode.",
+      "Twinly, macOS 13 या बाद के लिए दो पैनल वाला फ़ाइल मैनेजर है। Enter से खोलें, F2 से नाम बदलें, F5 से कॉपी करें और F6 से ले जाएँ। डेमो आज़माएँ या Xcode से सोर्स कोड बिल्ड करें।",
+      "Twinly — двухпанельный файловый менеджер для macOS 13 и новее. Enter открывает файл, F2 меняет имя, F5 копирует, F6 перемещает. Доступны демо и сборка из исходного кода в Xcode.",
+      "Twinly gère les fichiers sur deux volets sous macOS 13 ou ultérieur. Entrée ouvre, F2 renomme, F5 copie et F6 déplace. Essayez la démo ou compilez les sources avec Xcode.",
+      "O Twinly gerencia arquivos em dois painéis no macOS 13 ou posterior. Enter abre, F2 renomeia, F5 copia e F6 move. Teste a demonstração ou compile o código-fonte com o Xcode."
     ],
     "skip": [
       "跳到双栏演示",
@@ -312,24 +312,24 @@
       "Mesmos atalhos."
     ],
     "pitch": [
-      "Twinly 把你熟悉的 Windows 操作，",
-      "Twinly brings familiar Windows controls",
-      "Twinly trae los controles de Windows",
-      "يجمع Twinly بين اختصارات Windows المألوفة",
-      "Twinly के दो पैनल वाले Mac फ़ाइल मैनेजर में",
-      "Twinly — двухпанельный файловый менеджер для Mac",
-      "Avec Twinly, retrouvez les raccourcis Windows",
-      "Com o Twinly, use os atalhos do Windows"
+      "Twinly 是一款 Mac 双栏文件管理器。",
+      "Twinly is a dual-pane file manager for Mac.",
+      "Twinly es un gestor de archivos de doble panel para Mac.",
+      "Twinly مدير ملفات بلوحتين على Mac.",
+      "Twinly, Mac के लिए दो पैनल वाला फ़ाइल मैनेजर है।",
+      "Twinly — двухпанельный файловый менеджер для Mac.",
+      "Twinly est un gestionnaire de fichiers à deux volets pour Mac.",
+      "O Twinly é um gerenciador de arquivos com dois painéis para Mac."
     ],
     "pitchEnd": [
-      "带进 Mac 的双栏文件管理器。",
-      "to a dual-pane file manager for Mac.",
-      "a un gestor de archivos de doble panel para Mac.",
-      "ومدير ملفات بلوحتين على Mac.",
-      "Windows के परिचित शॉर्टकट इस्तेमाल करें।",
-      "с привычными сочетаниями клавиш Windows.",
-      "dans un gestionnaire de fichiers à deux volets pour Mac.",
-      "em um gerenciador de arquivos com dois painéis para Mac."
+      "像在 Windows 一样，回车打开，F2 改名。",
+      "Open with Enter and rename with F2, just like on Windows.",
+      "Como en Windows, abre con Intro y renombra con F2.",
+      "كما في Windows، افتح الملف بمفتاح Enter وغيّر اسمه بمفتاح F2.",
+      "Windows की तरह Enter से खोलें और F2 से नाम बदलें।",
+      "Как в Windows, Enter открывает файл, а F2 меняет его имя.",
+      "Comme sous Windows, Entrée ouvre le fichier et F2 le renomme.",
+      "Como no Windows, use Enter para abrir e F2 para renomear."
     ],
     "try": [
       "在线体验",
@@ -820,6 +820,76 @@
       "Мониторинг ввода",
       "Surveillance de l’entrée",
       "Monitoramento de entrada"
+    ],
+    "guidesNav": [
+      "指南",
+      "Guides",
+      "Guías",
+      "أدلة",
+      "गाइड",
+      "Инструкции",
+      "Guides",
+      "Guias"
+    ],
+    "guidesTitle": [
+      "Mac 文件操作指南",
+      "File management on Mac",
+      "Guías para gestionar archivos en Mac",
+      "أدلة إدارة الملفات على Mac",
+      "Mac पर फ़ाइलें सँभालें",
+      "Работа с файлами на Mac",
+      "Gérer ses fichiers sur Mac",
+      "Como gerenciar arquivos no Mac"
+    ],
+    "guideSkip": [
+      "跳到正文",
+      "Skip to the guide",
+      "Saltar a la guía",
+      "انتقل إلى الدليل",
+      "गाइड पर जाएँ",
+      "Перейти к инструкции",
+      "Aller au guide",
+      "Ir para o guia"
+    ],
+    "guideContents": [
+      "本页内容",
+      "On this page",
+      "En esta página",
+      "في هذه الصفحة",
+      "इस पेज पर",
+      "На этой странице",
+      "Sur cette page",
+      "Nesta página"
+    ],
+    "guideNext": [
+      "继续阅读",
+      "Read next",
+      "Siguiente guía",
+      "اقرأ أيضًا",
+      "आगे पढ़ें",
+      "Читайте также",
+      "À lire aussi",
+      "Leia também"
+    ],
+    "guidePractice": [
+      "用示例照片练习",
+      "Practice with sample photos",
+      "Practica con fotos de ejemplo",
+      "تدرّب باستخدام صور تجريبية",
+      "नमूना फ़ोटो के साथ आज़माएँ",
+      "Попробуйте на примере фотографий",
+      "S’entraîner avec des exemples de photos",
+      "Pratique com fotos de exemplo"
+    ],
+    "installQ": [
+      "安装 Twinly 需要什么？",
+      "What do I need to install Twinly?",
+      "¿Qué necesito para instalar Twinly?",
+      "ماذا أحتاج لتثبيت Twinly؟",
+      "Twinly इंस्टॉल करने के लिए क्या चाहिए?",
+      "Что нужно для установки Twinly?",
+      "Que faut-il pour installer Twinly ?",
+      "O que é necessário para instalar o Twinly?"
     ],
     "privacyQ": [
       "Twinly 会上传我的文件吗？",
