@@ -149,6 +149,14 @@ final class ExternalWindowTests: XCTestCase {
         let scroll = try XCTUnwrap(window.contentView as? NSScrollView)
         let view = try XCTUnwrap(scroll.documentView)
         view.layoutSubtreeIfNeeded()
+        // 系统集成不可用时仍可选择语言。偏好只写本次测试的独立容器。
+        XCTAssertEqual(settings.language.numberOfItems, TwinlyLanguage.allCases.count + 1)
+        settings.language.selectItem(at: 2)
+        XCTAssertTrue(settings.language.sendAction(settings.language.action, to: settings.language.target))
+        settings.refresh()
+        XCTAssertEqual(settings.language.indexOfSelectedItem, 2)
+        settings.language.selectItem(at: 0)
+        XCTAssertTrue(settings.language.sendAction(settings.language.action, to: settings.language.target))
         for control in view.subviews { XCTAssertTrue(view.bounds.contains(control.frame)) }
         XCTAssertGreaterThan(settings.restoreWindows.frame.minY, settings.login.frame.maxY)
         XCTAssertLessThan(settings.restoreWindows.frame.maxY, settings.destination.frame.minY)
@@ -164,9 +172,9 @@ final class ExternalWindowTests: XCTestCase {
         view.scroll(.zero)
         // 比较实际控件边界，避免系统按钮样式变化时相邻点击区域相贴。
         let buttons = view.subviews.compactMap { $0 as? NSButton }
-        let access = try XCTUnwrap(buttons.first { $0.title == "允许辅助功能…" })
-        let input = try XCTUnwrap(buttons.first { $0.title == "允许输入监控…" })
-        let retry = try XCTUnwrap(buttons.first { $0.title == "重新检查" })
+        let access = try XCTUnwrap(buttons.first { $0.title == L("允许辅助功能…") })
+        let input = try XCTUnwrap(buttons.first { $0.title == L("允许输入监控…") })
+        let retry = try XCTUnwrap(buttons.first { $0.title == L("重新检查") })
         let gap = input.frame.minX - access.frame.maxX
         XCTAssertGreaterThanOrEqual(gap, 10)
         XCTAssertEqual(retry.frame.minX - input.frame.maxX, gap)

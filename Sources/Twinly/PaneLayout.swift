@@ -4,8 +4,8 @@ import AppKit
 final class SortHeader: Surface {
     weak var pane: BrowserPane?
     let key: Order
-    let up = ToolButton("chevron.up", "升序", size: 10)
-    let down = ToolButton("chevron.down", "降序", size: 10)
+    let up = ToolButton("chevron.up", L("升序"), size: 10)
+    let down = ToolButton("chevron.down", L("降序"), size: 10)
     private var lastOrder: Order?
     private var lastAscending = false
     private let label = NSButton(title: "", target: nil, action: nil)
@@ -21,7 +21,7 @@ final class SortHeader: Surface {
         label.font = .systemFont(ofSize: 11.5, weight: .medium)
         label.target = self
         label.action = #selector(toggleOrder)
-        label.toolTip = "按\(order.title)排序"
+        label.toolTip = L("按{0}排序", order.title)
         up.primaryColor = .secondaryLabelColor
         down.primaryColor = .secondaryLabelColor
         up.invoke = { [weak self] in self?.choose(true) }
@@ -47,10 +47,10 @@ final class SortHeader: Surface {
         up.selected = current && tab.ascending
         down.selected = current && !tab.ascending
         for button in [up, down] {
-            let direction = button === up ? "升序" : "降序"
-            let detail = key == .modified ? (button === up ? "（最早在前）" : "（最新在前）") : ""
-            button.toolTip = key.title + direction + detail
-            button.setAccessibilityLabel(key.title + direction + (button.selected ? "，当前排序" : ""))
+            let direction = button === up ? L("升序") : L("降序")
+            let detail = key == .modified ? (button === up ? L("（最早在前）") : L("（最新在前）")) : ""
+            button.toolTip = key.title + " · " + direction + detail
+            button.setAccessibilityLabel(key.title + " " + direction + (button.selected ? L("，当前排序") : ""))
         }
     }
 
@@ -85,18 +85,18 @@ extension BrowserPane: NSTextFieldDelegate {
     func footerText(width: CGFloat) -> String {
         let n = board.items.count
         let selected = board.selected.count
-        let count = (tab.filter.enabled ? (tab.filter.deep ? "含子目录 · " : "已筛选 · ") : "") + "\(n) 个项目"
+        let count = (tab.filter.enabled ? (tab.filter.deep ? L("含子目录 · ") : L("已筛选 · ")) : "") + L("{0} 个项目", n)
         let choices: [String]
         if let spring {
-            choices = ["松开放入「\(Directory.title(spring.view.location))」 · Esc 取消", "松开放入 · Esc 取消"]
+            choices = [L("松开放入「{0}」 · Esc 取消", Directory.title(spring.view.location)), L("松开放入 · Esc 取消")]
         } else if selected > 0 {
-            choices = ["\(count)  |  选中 \(selected) 项 · \(board.selectedSize)",
-                       "已选 \(selected) 项 · \(board.selectedSize)", board.selectedSize]
+            choices = [L("{0}  |  选中 {1} 项 · {2}", count, selected, board.selectedSize),
+                       L("已选 {0} 项 · {1}", selected, board.selectedSize), board.selectedSize]
         } else if !notice.isEmpty { choices = [count + "  |  " + notice, notice] }
         else if let availableBytes {
-            let disk = "可用 " + ByteCountFormatter.string(fromByteCount: availableBytes, countStyle: .file)
-            choices = [count + "  |  " + disk, "\(n) 项 · " + disk, disk]
-        } else { choices = [count, "\(n) 项"] }
+            let disk = L("可用 ") + ByteCountFormatter.string(fromByteCount: availableBytes, countStyle: .file)
+            choices = [count + "  |  " + disk, L("{0} 项 · ", n) + disk, disk]
+        } else { choices = [count, L("{0} 项", n)] }
         let font = NSFont.systemFont(ofSize: 11.5)
         return choices.first { ($0 as NSString).size(withAttributes: [.font: font]).width <= width - 3 } ?? choices.last ?? count
     }
@@ -150,7 +150,7 @@ extension BrowserPane: NSTextFieldDelegate {
             NSRect(x: 0, y: quickY, width: w, height: 34).paint(Palette.accent.withAlphaComponent(0.06))
             NSRect(x: 0, y: headingY - 1, width: w, height: 1).paint(Palette.line)
             if w >= 320 {
-                "快速筛选".paint(NSRect(x: 12, y: quickY, width: 60, height: 34),
+                L("快速筛选").paint(NSRect(x: 12, y: quickY, width: 60, height: 34),
                                font: .systemFont(ofSize: 12, weight: .medium), color: Palette.accent)
             }
             "Esc".paint(NSRect(x: w - 56, y: quickY, width: 23, height: 34),
@@ -172,7 +172,7 @@ extension BrowserPane: NSTextFieldDelegate {
         footerText(width: textWidth).paint(NSRect(x: 13, y: footerY, width: textWidth, height: Palette.bottom),
                                           font: .systemFont(ofSize: 11.5), color: .secondaryLabelColor)
         if legend {
-            "文件年龄".paint(NSRect(x: w - 128, y: footerY, width: 53, height: Palette.bottom),
+            L("文件年龄").paint(NSRect(x: w - 128, y: footerY, width: 53, height: Palette.bottom),
                              font: .systemFont(ofSize: 11), color: .secondaryLabelColor)
             for (i, color) in Palette.folderAge.enumerated() {
                 NSRect(x: w - 75 + CGFloat(i * 11), y: footerY + 14, width: 6, height: 6).paint(color, radius: 3)
@@ -189,7 +189,7 @@ extension BrowserPane: NSTextFieldDelegate {
         matchCount.isHidden = hidden
         closeQuick.isHidden = hidden
         if seek.currentEditor() == nil && seek.stringValue != text { seek.stringValue = text }
-        matchCount.stringValue = "\(count) / \(total) 项"
+        matchCount.stringValue = L("{0} / {1} 项", count, total)
         needsLayout = true
         needsDisplay = true
     }

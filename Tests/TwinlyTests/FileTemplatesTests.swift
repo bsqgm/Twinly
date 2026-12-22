@@ -176,7 +176,7 @@ final class FileTemplatesTests: XCTestCase {
         XCTAssertTrue(check.sendAction(check.action, to: check.target))
         XCTAssertEqual(view.defaultType.numberOfItems, FileTemplate.builtins.count - 1)
         XCTAssertEqual(TemplatePreferences(defaults).defaultTemplate.ext, "txt")
-        let down = try XCTUnwrap(view.subviews.compactMap { $0 as? NSButton }.first { $0.title == "下移" })
+        let down = try XCTUnwrap(view.subviews.compactMap { $0 as? NSButton }.first { $0.title == L("下移") })
         XCTAssertTrue(down.sendAction(down.action, to: down.target))
         XCTAssertEqual(TemplatePreferences(defaults).templates[2].ext, "md")
         settings.sections.selectedSegment = 0

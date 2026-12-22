@@ -9,9 +9,9 @@ final class Sidebar: Surface {
     private let wash = Tint()
     private let scroll = NSScrollView()
     let content = FavoriteList()
-    private let settings = ToolButton("gearshape", "Twinly 设置")
-    private let help = ToolButton("keyboard", "快捷键")
-    private let theme = ToolButton("moon", "切换深浅外观")
+    private let settings = ToolButton("gearshape", L("Twinly 设置"))
+    private let help = ToolButton("keyboard", L("快捷键"))
+    private let theme = ToolButton("moon", L("切换深浅外观"))
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
@@ -102,7 +102,7 @@ final class FavoriteList: Surface, NSDraggingSource, NSViewToolTipOwner {
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
         registerForDraggedTypes([Self.pinType, .fileURL])
-        setAccessibilityLabel("常用位置与收藏夹")
+        setAccessibilityLabel(L("常用位置与收藏夹"))
     }
     required init?(coder: NSCoder) { fatalError("仅使用代码创建") }
 
@@ -121,32 +121,32 @@ final class FavoriteList: Surface, NSDraggingSource, NSViewToolTipOwner {
             let matches = host.favorites.links.filter { $0.group == group }
             for link in matches { append(.favorite, Directory.title(link.url), nil, link.url, group) }
             if matches.isEmpty {
-                append(.empty, group == nil && !host.favorites.groups.isEmpty ? "拖到这里取消分组" : "拖入文件夹即可收藏", nil, nil, group)
+                append(.empty, group == nil && !host.favorites.groups.isEmpty ? L("拖到这里取消分组") : L("拖入文件夹即可收藏"), nil, nil, group)
             }
         }
-        append(.heading, "常用位置")
-        if !folded.contains("常用位置") {
-            append(.location, "最近使用", "clock", scope: .recent)
+        append(.heading, L("常用位置"))
+        if !folded.contains(L("常用位置")) {
+            append(.location, L("最近使用"), "clock", scope: .recent)
             for (name, icon, url) in Directory.shortcuts { append(.location, name, icon, url) }
         }
-        append(.pins, "收藏夹")
-        if !folded.contains("收藏夹") {
+        append(.pins, L("收藏夹"))
+        if !folded.contains(L("收藏夹")) {
             links(nil)
             for group in host.favorites.groups {
                 append(.group, group.title, group.collapsed ? "chevron.right" : "chevron.down", nil, group.id)
                 if !group.collapsed { links(group.id) }
             }
         }
-        append(.heading, "位置")
-        if !folded.contains("位置") {
+        append(.heading, L("位置"))
+        if !folded.contains(L("位置")) {
             append(.location, Directory.title(Directory.root), "internaldrive", Directory.root)
             for volume in host.volumes where volume.path != "/" {
                 append(.location, Directory.title(volume), "externaldrive", volume)
             }
-            append(.location, "废纸篓", "trash", scope: .trash)
+            append(.location, L("废纸篓"), "trash", scope: .trash)
         }
-        append(.heading, "标签")
-        if !folded.contains("标签") {
+        append(.heading, L("标签"))
+        if !folded.contains(L("标签")) {
             for color in Labels.order { append(.location, Labels.title(color), "circle.fill", scope: .color(color)) }
         }
         neededHeight = y + 10
@@ -170,8 +170,8 @@ final class FavoriteList: Surface, NSDraggingSource, NSViewToolTipOwner {
         for row in rows {
             let hint: String
             switch row.kind {
-            case .pins: hint = "左侧按钮新建分组，右侧加号收藏当前目录"
-            case .group: hint = "点击折叠或展开，点右侧菜单管理分组"
+            case .pins: hint = L("左侧按钮新建分组，右侧加号收藏当前目录")
+            case .group: hint = L("点击折叠或展开，点右侧菜单管理分组")
             default: hint = row.url?.path ?? row.text
             }
             // AppKit 延迟向所有者请求提示，因此由视图自己接收回调，不能传临时字符串。
@@ -245,7 +245,7 @@ final class FavoriteList: Surface, NSDraggingSource, NSViewToolTipOwner {
         switch row.kind {
         case .heading, .pins:
             if row.kind == .pins && distance < 28 {
-                guard host.active.tab.scope == nil else { host.announce("请先打开要收藏的文件夹"); return }
+                guard host.active.tab.scope == nil else { host.announce(L("请先打开要收藏的文件夹")); return }
                 folded.remove(row.text)
                 host.saveFavorite(host.active.tab.location, group: nil)
             } else if row.kind == .pins && distance < 56 {
@@ -329,7 +329,7 @@ final class FavoriteList: Surface, NSDraggingSource, NSViewToolTipOwner {
                 return values.isDirectory == true && values.isPackage != true
             }
         }
-        guard !urls.isEmpty else { host.announce("请拖入文件夹"); return false }
+        guard !urls.isEmpty else { host.announce(L("请拖入文件夹")); return false }
         var before = row.url
         if let target = row.url, convert(sender.draggingLocation, from: nil).y > row.rect.midY {
             let siblings = host.favorites.links.filter { $0.group == row.group }
@@ -337,7 +337,7 @@ final class FavoriteList: Surface, NSDraggingSource, NSViewToolTipOwner {
                 before = siblings.dropFirst(idx + 1).first?.url
             }
         }
-        folded.remove("收藏夹")
+        folded.remove(L("收藏夹"))
         for url in urls { host.favorites.place(url, group: row.group, before: before) }
         host.saveFavorites()
         return true

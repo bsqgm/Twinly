@@ -39,7 +39,7 @@ enum OfficeDocuments {
         case "pptx":
             parts = presentation()
         default:
-            throw FileIssue("不支持这个 Office 文档类型。")
+            throw FileIssue(L("不支持这个 Office 文档类型。"))
         }
 
         // 首项为主文档，其余部件通过各自的相对关系定位。关系文件统一使用默认类型。
@@ -125,10 +125,10 @@ enum OfficeDocuments {
         let lines = [6350, 12700, 19050].map { "<a:ln w=\"\($0)\">\(fill)</a:ln>" }.joined()
         let effects = String(repeating: "<a:effectStyle><a:effectLst/></a:effectStyle>", count: 3)
         return """
-        <a:theme xmlns:a="\(drawing)" name="简洁"><a:themeElements>
-            <a:clrScheme name="简洁">\(colors)</a:clrScheme>
-            <a:fontScheme name="简洁"><a:majorFont>\(fonts)</a:majorFont><a:minorFont>\(fonts)</a:minorFont></a:fontScheme>
-            <a:fmtScheme name="简洁">
+        <a:theme xmlns:a="\(drawing)" name=L("简洁")><a:themeElements>
+            <a:clrScheme name=L("简洁")>\(colors)</a:clrScheme>
+            <a:fontScheme name=L("简洁")><a:majorFont>\(fonts)</a:majorFont><a:minorFont>\(fonts)</a:minorFont></a:fontScheme>
+            <a:fmtScheme name=L("简洁")>
                 <a:fillStyleLst>\(fills)</a:fillStyleLst><a:lnStyleLst>\(lines)</a:lnStyleLst>
                 <a:effectStyleLst>\(effects)</a:effectStyleLst><a:bgFillStyleLst>\(fills)</a:bgFillStyleLst>
             </a:fmtScheme>

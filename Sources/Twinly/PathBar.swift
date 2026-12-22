@@ -15,18 +15,20 @@ final class FolderOrderButton: ToolButton {
 final class PathBar: Surface, NSTextFieldDelegate, NSDraggingSource {
     weak var pane: BrowserPane?
     private let field = NSTextField()
-    private let star = ToolButton("star", "收藏当前文件夹", size: 15)
-    private let copyPath = ToolButton("doc.on.doc", "复制当前文件夹路径", size: 15)
-    let resolveButton = ToolButton("return", "前往文件夹")
-    let filterButton = ToolButton("line.3.horizontal.decrease", "筛选与子目录搜索")
-    private let copied = NSTextField(labelWithString: "✓ 已复制")
+    private let star = ToolButton("star", L("收藏当前文件夹"), size: 15)
+    private let copyPath = ToolButton("doc.on.doc", L("复制当前文件夹路径"), size: 15)
+    let resolveButton = ToolButton("return", L("前往文件夹"))
+    let filterButton = ToolButton("line.3.horizontal.decrease", L("筛选与子目录搜索"))
+    private let copied = NSTextField(labelWithString: L("✓ 已复制"))
     private var copyTimer: DispatchWorkItem?
     private var pendingClick: DispatchWorkItem?
     private var invalid = false
     private var modeRect = NSRect.zero
-    let foldersFirst = FolderOrderButton("folder", "文件夹置顶", size: 16)
-    private let sort = ToolButton("arrow.up.arrow.down", "排序方式", size: 16)
-    private let modes = ViewMode.allCases.map { ToolButton($0.symbol, $0.title + "视图", size: 16) }
+    let foldersFirst = FolderOrderButton("folder", L("文件夹置顶"), size: 16)
+    private let sort = ToolButton("arrow.up.arrow.down", L("排序方式"), size: 16)
+    private let modes = ViewMode.allCases.map {
+        ToolButton($0.symbol, [L("列表视图"), L("图标视图"), L("分栏视图")][$0.rawValue], size: 16)
+    }
     private var segments: [(rect: NSRect, url: URL, arrow: Bool)] = []
     private var locationRect = NSRect.zero
     private var editing = false
@@ -56,8 +58,8 @@ final class PathBar: Surface, NSTextFieldDelegate, NSDraggingSource {
         field.font = .systemFont(ofSize: 13)
         field.isBezeled = false
         field.drawsBackground = false
-        field.setAccessibilityLabel("输入目录或文件路径")
-        field.placeholderString = "输入目录或文件路径"
+        field.setAccessibilityLabel(L("输入目录或文件路径"))
+        field.placeholderString = L("输入目录或文件路径")
         star.invoke = { [weak self] in
             guard let pane = self?.pane else { return }
             pane.activate()
@@ -80,19 +82,19 @@ final class PathBar: Surface, NSTextFieldDelegate, NSDraggingSource {
     func refresh() {
         guard let pane else { return }
         let saved = pane.windowHost?.favorites.contains(pane.tab.location) == true
-        let keys = pane.windowHost?.shortcuts.keys(for: .filter).joined() ?? ""
+        let keys = pane.windowHost?.shortcuts.keys(for: .filter).map { L($0) }.joined() ?? ""
         foldersFirst.selected = pane.tab.foldersFirst
-        foldersFirst.toolTip = pane.tab.foldersFirst ? "文件夹置顶（已开启）" : "文件夹置顶（已关闭）"
+        foldersFirst.toolTip = pane.tab.foldersFirst ? L("文件夹置顶（已开启）") : L("文件夹置顶（已关闭）")
         foldersFirst.setAccessibilityLabel(foldersFirst.toolTip)
         filterButton.selected = pane.tab.filter.enabled
-        filterButton.toolTip = "筛选与子目录搜索" + (keys.isEmpty ? "" : " · " + keys)
+        filterButton.toolTip = L("筛选与子目录搜索") + (keys.isEmpty ? "" : " · " + keys)
         filterButton.setAccessibilityLabel(filterButton.toolTip)
         star.image = symbol(saved ? "star.fill" : "star", size: 15)
         star.primaryColor = saved ? .systemOrange : .secondaryLabelColor
-        star.toolTip = saved ? "取消收藏" : "收藏当前文件夹"
+        star.toolTip = saved ? L("取消收藏") : L("收藏当前文件夹")
         star.setAccessibilityLabel(star.toolTip)
         for (index, item) in modes.enumerated() { item.selected = pane.tab.view.rawValue == index }
-        toolTip = pane.tab.scope == nil ? pane.tab.location.path + "　单击复制路径，双击直接输入，拖出当前文件夹，拖入项目在此栏定位" : "点按返回原目录"
+        toolTip = pane.tab.scope == nil ? pane.tab.location.path + L("　单击复制路径，双击直接输入，拖出当前文件夹，拖入项目在此栏定位") : L("点按返回原目录")
         needsLayout = true
         needsDisplay = true
     }
@@ -106,7 +108,7 @@ final class PathBar: Surface, NSTextFieldDelegate, NSDraggingSource {
         let step: CGFloat = w <= 365 ? 25 : 30
         sort.place(w - margin - 24, y - 14, 24, 28)
         sort.selected = pane?.tab.measureSizes == true || (compact && filterButton.selected)
-        sort.toolTip = compact ? "筛选、排序与文件夹大小" : "排序方式与文件夹大小"
+        sort.toolTip = compact ? L("筛选、排序与文件夹大小") : L("排序方式与文件夹大小")
         sort.setAccessibilityLabel(sort.toolTip)
         let groupWidth = CGFloat(modes.count) * step + 3
         modeRect = NSRect(x: sort.frame.minX - gap - groupWidth, y: y - 14, width: groupWidth, height: 28)
@@ -156,7 +158,7 @@ final class PathBar: Surface, NSTextFieldDelegate, NSDraggingSource {
             locationRect.insetBy(dx: 1.5, dy: 1.5).paint(.controlBackgroundColor, radius: 6)
             let label = NSRect(x: locationRect.minX + 9, y: locationRect.minY,
                                width: max(0, locationRect.width - (copyPath.isHidden ? 42 : 66)), height: locationRect.height)
-            "在此栏显示".paint(label, font: .systemFont(ofSize: 12.5, weight: .semibold), color: Palette.accent)
+            L("在此栏显示").paint(label, font: .systemFont(ofSize: 12.5, weight: .semibold), color: Palette.accent)
             return
         }
         locationRect.paint(Palette.line, radius: 7)
@@ -410,23 +412,23 @@ final class PathBar: Surface, NSTextFieldDelegate, NSDraggingSource {
         let menu = NSMenu()
         guard let pane else { return menu }
         pane.activate()
-        menu.add("筛选与子目录搜索…", icon: "line.3.horizontal.decrease.circle", checked: pane.tab.filter.enabled) { [weak pane] in
+        menu.add(L("筛选与子目录搜索…"), icon: "line.3.horizontal.decrease.circle", checked: pane.tab.filter.enabled) { [weak pane] in
             pane?.windowHost?.showFilters()
         }
         if pane.tab.filter.enabled {
-            menu.add("清除筛选") { [weak pane] in pane?.applyFilter(SearchFilter()) }
+            menu.add(L("清除筛选")) { [weak pane] in pane?.applyFilter(SearchFilter()) }
         }
-        menu.add("文件夹置顶", checked: pane.tab.foldersFirst) { [weak pane] in pane?.toggleFoldersFirst() }
-        menu.add("统计文件夹大小", enabled: pane.tab.scope == nil, checked: pane.tab.measureSizes) { [weak pane] in pane?.toggleMeasurement() }
+        menu.add(L("文件夹置顶"), checked: pane.tab.foldersFirst) { [weak pane] in pane?.toggleFoldersFirst() }
+        menu.add(L("统计文件夹大小"), enabled: pane.tab.scope == nil, checked: pane.tab.measureSizes) { [weak pane] in pane?.toggleMeasurement() }
         menu.divider()
         for key in Order.allCases {
             menu.add(key.title, checked: pane.tab.order == key) { [weak pane] in pane?.sort(key) }
         }
         menu.divider()
-        menu.add("升序", checked: pane.tab.ascending) { [weak pane] in pane?.setAscending(true) }
-        menu.add("降序", checked: !pane.tab.ascending) { [weak pane] in pane?.setAscending(false) }
+        menu.add(L("升序"), checked: pane.tab.ascending) { [weak pane] in pane?.setAscending(true) }
+        menu.add(L("降序"), checked: !pane.tab.ascending) { [weak pane] in pane?.setAscending(false) }
         menu.divider()
-        menu.add("显示隐藏文件", checked: pane.windowHost?.hiddenFiles == true) { [weak pane] in pane?.windowHost?.toggleHidden() }
+        menu.add(L("显示隐藏文件"), checked: pane.windowHost?.hiddenFiles == true) { [weak pane] in pane?.windowHost?.toggleHidden() }
         return menu
     }
 }

@@ -91,9 +91,9 @@ final class SystemIntegration: NSObject {
     func setViewer(_ enabled: Bool) {
         guard installed else { return }
         if viewer.setEnabled(enabled) {
-            message = enabled ? "重新打开已在运行的应用后，文件定位设置才可能生效。" : "已恢复原来的文件查看器设置。"
+            message = enabled ? L("重新打开已在运行的应用后，文件定位设置才可能生效。") : L("已恢复原来的文件查看器设置。")
         } else {
-            message = "系统未保存文件查看器设置，请检查权限后重试。"
+            message = L("系统未保存文件查看器设置，请检查权限后重试。")
         }
         changed?()
     }
@@ -111,12 +111,12 @@ final class SystemIntegration: NSObject {
                 try SMAppService.mainApp.unregister()
             }
         } catch {
-            message = "无法更改登录项，\(error.localizedDescription)"
+            message = L("无法更改登录项，{0}", error.localizedDescription)
         }
         changed?()
     }
 
-    private static let authorizationHint = "在系统设置中允许 Twinly，按系统提示重新打开应用。"
+    private static let authorizationHint = L("在系统设置中允许 Twinly，按系统提示重新打开应用。")
 
     /// 只有点下对应的权限按钮才发起请求，避免一次弹出两个系统对话框。
     /// 之前已拒绝时系统可能不再提示，此时直接定位到相应的设置页。
@@ -136,7 +136,7 @@ final class SystemIntegration: NSObject {
                NSWorkspace.shared.open(url) {
                 message = Self.authorizationHint
             } else {
-                message = "请在“系统设置 → 隐私与安全性”中允许 Twinly。"
+                message = L("请在“系统设置 → 隐私与安全性”中允许 Twinly。")
             }
         }
         refresh()

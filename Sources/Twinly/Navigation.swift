@@ -14,13 +14,13 @@ extension URL {
 enum ViewMode: Int, CaseIterable, Codable {
     case list, grid, columns
 
-    var title: String { ["列表", "图标", "分栏"][rawValue] }
+    var title: String { [L("列表"), L("图标"), L("分栏")][rawValue] }
     var symbol: String { ["list.bullet", "square.grid.2x2", "rectangle.split.3x1"][rawValue] }
 }
 
 enum Order: Int, CaseIterable, Codable {
     case name, modified, size, original
-    var title: String { ["名称", "修改时间", "大小", "原始顺序"][rawValue] }
+    var title: String { [L("名称"), L("修改时间"), L("大小"), L("原始顺序")][rawValue] }
 }
 
 /// 每个标签有自己的导航栈。选中项按路径记录，避免排序或刷新后错误地选中同一行号的其他文件。

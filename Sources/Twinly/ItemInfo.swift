@@ -5,9 +5,9 @@ import UniformTypeIdentifiers
 /// 递归字节数须由使用者在当前标签页明确开启，避免仅选中一个目录就扫遍整块磁盘。
 final class ItemInfo: Surface {
     weak var host: TwinlyWindow?
-    private let close = ToolButton("xmark", "关闭简介", size: 12)
-    private let path = ToolButton("doc.on.doc", "复制完整路径", size: 15)
-    private let measure = ToolButton("sum", "切换当前目录的文件夹大小统计", size: 13)
+    private let close = ToolButton("xmark", L("关闭简介"), size: 12)
+    private let path = ToolButton("doc.on.doc", L("复制完整路径"), size: 15)
+    private let measure = ToolButton("sum", L("切换当前目录的文件夹大小统计"), size: 13)
     private let queue = OperationQueue()
     private var currentKey = ""
     private var count = ""
@@ -60,11 +60,11 @@ final class ItemInfo: Surface {
         guard currentKey != key else { return }
         queue.cancelAllOperations()
         currentKey = key
-        count = "正在统计…"
+        count = L("正在统计…")
         queue.addOperation { [weak self] in
             let items = try? FileManager.default.contentsOfDirectory(at: item.url, includingPropertiesForKeys: nil,
                                                                      options: includeHidden ? [] : [.skipsHiddenFiles])
-            let value = items.map { "\($0.count) 个项目" } ?? "不可读取"
+            let value = items.map { L("{0} 个项目", $0.count) } ?? L("不可读取")
             DispatchQueue.main.async {
                 guard let self, self.currentKey == key else { return }
                 self.count = value
@@ -87,7 +87,7 @@ final class ItemInfo: Surface {
         let board = pane.board
         bounds.paint(.windowBackgroundColor)
         let width = max(1, bounds.width - 28)
-        "简介".paint(NSRect(x: 14, y: 0, width: width, height: 38), font: .boldSystemFont(ofSize: 13))
+        L("简介").paint(NSRect(x: 14, y: 0, width: width, height: 38), font: .boldSystemFont(ofSize: 13))
         let entry = board.selectedItem
         let multiple = board.selected.count > 1
         let url = entry?.url ?? pane.tab.location
@@ -97,24 +97,24 @@ final class ItemInfo: Surface {
             Thumbnails.shared.image(for: $0, large: true) { [weak self] in self?.needsDisplay = true }
         } ?? NSWorkspace.shared.icon(for: .folder)
         drawIcon(icon, in: slot.insetBy(dx: 7, dy: 7))
-        let title = multiple ? "已选 \(board.selected.count) 个项目" : entry?.name ?? pane.tab.title
+        let title = multiple ? L("已选 {0} 个项目", board.selected.count) : entry?.name ?? pane.tab.title
         title.paint(NSRect(x: 14, y: slot.maxY + 5, width: width, height: 30),
                     font: .boldSystemFont(ofSize: 14), align: .center)
         func time(_ date: Date?) -> String {
             date.map { dateText.string(from: $0) } ?? "—"
         }
-        let kind = entry.map { $0.folder || $0.isImage || $0.symbolic ? $0.kindText : $0.localizedType ?? $0.kindText } ?? (pane.tab.scope == nil ? "文件夹" : "聚合视图")
+        let kind = entry.map { $0.folder || $0.isImage || $0.symbolic ? $0.kindText : $0.localizedType ?? $0.kindText } ?? (pane.tab.scope == nil ? L("文件夹") : L("聚合视图"))
         let names = entry?.tagNames.joined(separator: "、") ?? ""
         let tag = names.isEmpty ? Labels.title(entry?.tag ?? 0) : names
-        let members = entry?.contentCount.map { "\($0) 个项目" } ?? (entry == nil ? "\(board.items.count) 个项目" : count)
-        let access = entry?.writable.map { $0 ? "可写入" : "只读" } ?? "—"
+        let members = entry?.contentCount.map { L("{0} 个项目", $0) } ?? (entry == nil ? L("{0} 个项目", board.items.count) : count)
+        let access = entry?.writable.map { $0 ? L("可写入") : L("只读") } ?? "—"
         let size = entry == nil ? visibleTotal : board.selectedSize
         let singleFile = !multiple && entry?.folder == false
-        let details = multiple ? "\(board.selected.count) 个项目" : (members.isEmpty ? "—" : members)
-        let info = [("种类", multiple ? "多个项目" : kind), ("大小", size),
-                    (singleFile ? "扩展名" : "内容", singleFile ? (url.pathExtension.isEmpty ? "无" : url.pathExtension) : details),
-                    ("创建", multiple ? "—" : time(entry?.created)), ("修改", multiple ? "—" : time(entry?.modified)),
-                    ("标签", multiple ? "—" : tag), ("权限", multiple ? "—" : access)]
+        let details = multiple ? L("{0} 个项目", board.selected.count) : (members.isEmpty ? "—" : members)
+        let info = [(L("种类"), multiple ? L("多个项目") : kind), (L("大小"), size),
+                    (singleFile ? L("扩展名") : L("内容"), singleFile ? (url.pathExtension.isEmpty ? L("无") : url.pathExtension) : details),
+                    (L("创建"), multiple ? "—" : time(entry?.created)), (L("修改"), multiple ? "—" : time(entry?.modified)),
+                    (L("标签"), multiple ? "—" : tag), (L("权限"), multiple ? "—" : access)]
         for (i, line) in info.enumerated() {
             let y = rowsY + CGFloat(i) * 24
             line.0.paint(NSRect(x: 14, y: y, width: 40, height: 24), font: .systemFont(ofSize: 12), color: .secondaryLabelColor)
@@ -122,7 +122,7 @@ final class ItemInfo: Surface {
         }
         NSRect(x: 14, y: pathY - 6, width: width, height: 1).paint(Palette.line)
         let original = pane.inTrash && !multiple ? host.trashIndex.original(for: url)?.old : nil
-        (original == nil ? "完整路径" : "原位置").paint(NSRect(x: 14, y: pathY, width: width - 28, height: 24), color: .secondaryLabelColor)
+        (original == nil ? L("完整路径") : L("原位置")).paint(NSRect(x: 14, y: pathY, width: width - 28, height: 24), color: .secondaryLabelColor)
         let style = NSMutableParagraphStyle()
         style.lineBreakMode = .byCharWrapping
         let text: String

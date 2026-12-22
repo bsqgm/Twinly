@@ -4,7 +4,7 @@ import UniformTypeIdentifiers
 extension TwinlyWindow {
     func showFilters() {
         guard let window, window.attachedSheet == nil, filterSheet == nil else { return }
-        guard !active.reading else { announce("正在读取目录，请稍后筛选"); return }
+        guard !active.reading else { announce(L("正在读取目录，请稍后筛选")); return }
         let sheet = FilterSheet(pane: active)
         filterSheet = sheet
         window.beginSheet(sheet.panel) { [weak self] _ in
@@ -36,8 +36,8 @@ final class FilterSheet: NSObject, NSTableViewDataSource, NSTableViewDelegate, N
     let kind = NSPopUpButton(frame: .zero, pullsDown: false)
     let color = NSPopUpButton(frame: .zero, pullsDown: false)
     let age = NSPopUpButton(frame: .zero, pullsDown: false)
-    let deep = NSButton(checkboxWithTitle: "包含子文件夹", target: nil, action: nil)
-    let apply = NSButton(title: "应用筛选", target: nil, action: nil)
+    let deep = NSButton(checkboxWithTitle: L("包含子文件夹"), target: nil, action: nil)
+    let apply = NSButton(title: L("应用筛选"), target: nil, action: nil)
     private let summary = NSTextField(labelWithString: "")
     private let status = NSTextField(labelWithString: "")
     private let spinner = NSProgressIndicator()
@@ -76,7 +76,7 @@ final class FilterSheet: NSObject, NSTableViewDataSource, NSTableViewDelegate, N
         search.maxConcurrentOperationCount = 1
         scan.qualityOfService = .userInitiated
         search.qualityOfService = .userInitiated
-        panel.title = "筛选与搜索"
+        panel.title = L("筛选与搜索")
         panel.isReleasedWhenClosed = false
         panel.delegate = self
         panel.contentView = content
@@ -94,7 +94,7 @@ final class FilterSheet: NSObject, NSTableViewDataSource, NSTableViewDelegate, N
 
     private func configure() {
         let filter = tab.filter
-        let title = NSTextField(labelWithString: "筛选 · " + tab.title)
+        let title = NSTextField(labelWithString: L("筛选 · ") + tab.title)
         title.font = .systemFont(ofSize: 19, weight: .bold)
         title.lineBreakMode = .byTruncatingMiddle
         title.place(23, 17, 445, 27)
@@ -104,11 +104,11 @@ final class FilterSheet: NSObject, NSTableViewDataSource, NSTableViewDelegate, N
         deep.state = filter.deep && deep.isEnabled ? .on : .off
         deep.target = self
         deep.action = #selector(changed)
-        deep.toolTip = "按需读取下级目录，跳过符号链接和应用包"
+        deep.toolTip = L("按需读取下级目录，跳过符号链接和应用包")
         let fields: [(NSTextField, String, CGFloat, CGFloat, CGFloat, String)] = [
-            (keyword, "名称包含", 24, 55, 281, "保留当前关键词或在此修改"),
-            (ext, "扩展名", 24, 115, 281, "例如 jpg, png, pdf"),
-            (minimum, "最小大小（MB）", 479, 115, 157, "不限")
+            (keyword, L("名称包含"), 24, 55, 281, L("保留当前关键词或在此修改")),
+            (ext, L("扩展名"), 24, 115, 281, L("例如 jpg, png, pdf")),
+            (minimum, L("最小大小（MB）"), 479, 115, 157, L("不限"))
         ]
         for (field, name, x, y, w, hint) in fields {
             caption(name, x, y, width: w)
@@ -123,9 +123,9 @@ final class FilterSheet: NSObject, NSTableViewDataSource, NSTableViewDelegate, N
         ext.stringValue = filter.extensions.sorted().joined(separator: ", ")
         if let value = filter.minimum { minimum.stringValue = String(Double(value) / 1_000_000) }
         let menus: [(NSPopUpButton, String, CGFloat, CGFloat, CGFloat, [String], Int)] = [
-            (kind, "类型", 321, 55, 143, SearchFilter.Kind.allCases.map(\.title), filter.kind.rawValue),
-            (color, "标签", 479, 55, 157, colors.map { $0.map(Labels.title) ?? "全部标签" }, colors.firstIndex(of: filter.color) ?? 0),
-            (age, "修改时间", 321, 115, 143, ["不限", "24 小时内", "7 天内", "30 天内"], periods.firstIndex(of: filter.days) ?? 0)
+            (kind, L("类型"), 321, 55, 143, SearchFilter.Kind.allCases.map(\.title), filter.kind.rawValue),
+            (color, L("标签"), 479, 55, 157, colors.map { $0.map(Labels.title) ?? L("全部标签") }, colors.firstIndex(of: filter.color) ?? 0),
+            (age, L("修改时间"), 321, 115, 143, [L("不限"), L("24 小时内"), L("7 天内"), L("30 天内")], periods.firstIndex(of: filter.days) ?? 0)
         ]
         for (button, name, x, y, width, choices, selected) in menus {
             caption(name, x, y, width: width)
@@ -154,7 +154,7 @@ final class FilterSheet: NSObject, NSTableViewDataSource, NSTableViewDelegate, N
         table.rowHeight = 26
         table.style = .plain
         table.allowsColumnReordering = false
-        let columns: [(String, String, CGFloat)] = [("name", "名称", 235), ("parent", "所在位置", 244), ("size", "大小", 104)]
+        let columns: [(String, String, CGFloat)] = [("name", L("名称"), 235), ("parent", L("所在位置"), 244), ("size", L("大小"), 104)]
         for (id, name, w) in columns {
             let col = NSTableColumn(identifier: NSUserInterfaceItemIdentifier(id))
             col.title = name
@@ -169,8 +169,8 @@ final class FilterSheet: NSObject, NSTableViewDataSource, NSTableViewDelegate, N
         status.place(24, 413, 612, 20)
         status.font = .systemFont(ofSize: 12)
         status.lineBreakMode = .byTruncatingTail
-        let reset = NSButton(title: "清除筛选", target: self, action: #selector(resetFilters))
-        let cancel = NSButton(title: "取消", target: self, action: #selector(cancelSheet))
+        let reset = NSButton(title: L("清除筛选"), target: self, action: #selector(resetFilters))
+        let cancel = NSButton(title: L("取消"), target: self, action: #selector(cancelSheet))
         content.install(reset, cancel)
         reset.place(24, 453, 107, 33)
         cancel.place(419, 453, 90, 33)
@@ -213,7 +213,7 @@ final class FilterSheet: NSObject, NSTableViewDataSource, NSTableViewDelegate, N
         let query = keyword.stringValue
         let conditions = filter
         spinner.startAnimation(nil)
-        summary.stringValue = "正在筛选…"
+        summary.stringValue = L("正在筛选…")
         search.addOperation { [weak self] in
             let rows = conditions.apply(source.entries, query: query)
             DispatchQueue.main.async {
@@ -222,11 +222,11 @@ final class FilterSheet: NSObject, NSTableViewDataSource, NSTableViewDelegate, N
                 self.valid = (source, conditions, query)
                 self.matches = rows
                 self.table.reloadData()
-                self.summary.stringValue = "匹配 \(rows.count) 项"
-                let keys = self.pane.windowHost?.shortcuts.keys(for: .clear).joined() ?? ""
-                let hint = keys.isEmpty ? "可通过地址栏清除筛选。" : "按 " + keys + " 可清除筛选。"
-                self.status.stringValue = source.skipped > 0 ? "跳过 \(source.skipped) 个无法读取的目录" :
-                    source.note.isEmpty ? "应用后在当前标签页显示结果。" + hint : source.note
+                self.summary.stringValue = L("匹配 {0} 项", rows.count)
+                let keys = self.pane.windowHost?.shortcuts.keys(for: .clear).map { L($0) }.joined() ?? ""
+                let hint = keys.isEmpty ? L("可通过地址栏清除筛选。") : L("按 {0} 可清除筛选。", keys)
+                self.status.stringValue = source.skipped > 0 ? L("跳过 {0} 个无法读取的目录", source.skipped) :
+                    source.note.isEmpty ? L("应用后在当前标签页显示结果。") + " " + hint : source.note
                 self.apply.isEnabled = true
             }
         }
@@ -239,8 +239,8 @@ final class FilterSheet: NSObject, NSTableViewDataSource, NSTableViewDelegate, N
         let hidden = pane.windowHost?.hiddenFiles ?? false
         let sizes = tab.measureSizes, order = tab.order, asc = tab.ascending, foldersFirst = tab.foldersFirst
         spinner.startAnimation(nil)
-        summary.stringValue = "正在读取子目录…"
-        status.stringValue = "取消勾选或关闭面板即可停止。"
+        summary.stringValue = L("正在读取子目录…")
+        status.stringValue = L("取消勾选或关闭面板即可停止。")
         let task = BlockOperation()
         task.addExecutionBlock { [weak self, weak task] in
             let result = Result { () -> Listing in
@@ -265,7 +265,7 @@ final class FilterSheet: NSObject, NSTableViewDataSource, NSTableViewDelegate, N
         matches = []
         table.reloadData()
         spinner.stopAnimation(nil)
-        summary.stringValue = "无法预览"
+        summary.stringValue = L("无法预览")
         status.textColor = .systemRed
         status.stringValue = value
     }

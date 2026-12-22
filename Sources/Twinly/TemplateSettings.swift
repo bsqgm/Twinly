@@ -6,15 +6,15 @@ final class TemplateSettings: Surface, NSTableViewDelegate, NSTableViewDataSourc
     private let defaults: UserDefaults
     private var preferences: TemplatePreferences
     let defaultType = NSPopUpButton(frame: .zero, pullsDown: false)
-    let editName = NSButton(checkboxWithTitle: "新建后立即编辑文件名", target: nil, action: nil)
-    let autoOpen = NSButton(checkboxWithTitle: "新建后自动打开文件", target: nil, action: nil)
+    let editName = NSButton(checkboxWithTitle: L("新建后立即编辑文件名"), target: nil, action: nil)
+    let autoOpen = NSButton(checkboxWithTitle: L("新建后自动打开文件"), target: nil, action: nil)
     let table = NSTableView()
-    private let add = NSButton(title: "添加…", target: nil, action: nil)
-    private let importButton = NSButton(title: "导入模板…", target: nil, action: nil)
-    private let edit = NSButton(title: "编辑…", target: nil, action: nil)
-    private let remove = NSButton(title: "移除", target: nil, action: nil)
-    private let up = NSButton(title: "上移", target: nil, action: nil)
-    private let down = NSButton(title: "下移", target: nil, action: nil)
+    private let add = NSButton(title: L("添加…"), target: nil, action: nil)
+    private let importButton = NSButton(title: L("导入模板…"), target: nil, action: nil)
+    private let edit = NSButton(title: L("编辑…"), target: nil, action: nil)
+    private let remove = NSButton(title: L("移除"), target: nil, action: nil)
+    private let up = NSButton(title: L("上移"), target: nil, action: nil)
+    private let down = NSButton(title: L("下移"), target: nil, action: nil)
     private let detail = NSTextField(labelWithString: "")
     private var editor: TemplateEditor?
 
@@ -22,11 +22,11 @@ final class TemplateSettings: Surface, NSTableViewDelegate, NSTableViewDataSourc
         self.defaults = defaults
         preferences = TemplatePreferences(defaults)
         super.init(frame: frame)
-        let type = NSTextField(labelWithString: "默认文件类型")
-        let note = NSTextField(labelWithString: "仅自动打开常用文档")
-        let title = NSTextField(labelWithString: "文件模板")
-        let hint = NSTextField(labelWithString: "勾选要显示的模板，至少保留一项。拖动可排序。")
-        let info = NSTextField(labelWithString: "导入时只记录位置，新建时读取原文件的最新内容。移除模板不会删除原文件。")
+        let type = NSTextField(labelWithString: L("默认文件类型"))
+        let note = NSTextField(labelWithString: L("仅自动打开常用文档"))
+        let title = NSTextField(labelWithString: L("文件模板"))
+        let hint = NSTextField(labelWithString: L("勾选要显示的模板，至少保留一项。拖动可排序。"))
+        let info = NSTextField(wrappingLabelWithString: L("导入时只记录位置，新建时读取原文件的最新内容。移除模板不会删除原文件。"))
         for label in [note, hint, info, detail] {
             label.textColor = .secondaryLabelColor
             label.font = .systemFont(ofSize: 12)
@@ -35,17 +35,17 @@ final class TemplateSettings: Surface, NSTableViewDelegate, NSTableViewDataSourc
         hint.alignment = .right
         detail.lineBreakMode = .byTruncatingMiddle
         install(type, defaultType, editName, autoOpen, note, title, hint, info, detail)
-        type.place(40, 70, 190, 23)
-        defaultType.place(263, 64, 280, 32)
+        type.place(40, 70, 250, 23)
+        defaultType.place(304, 64, 316, 32)
         defaultType.setAccessibilityLabel(type.stringValue)
-        editName.place(39, 107, 290, 24)
-        autoOpen.place(39, 144, 290, 24)
+        editName.place(39, 107, 540, 24)
+        autoOpen.place(39, 144, 319, 24)
         note.alignment = .right
-        note.place(333, 146, 207, 19)
-        title.place(24, 204, 155, 23)
-        hint.place(184, 206, 372, 20)
-        detail.place(26, 591, 528, 20)
-        info.place(26, 619, 528, 20)
+        note.place(363, 146, 255, 19)
+        title.place(24, 204, 178, 23)
+        hint.place(206, 206, 428, 20)
+        detail.place(26, 591, bounds.width - 52, 20)
+        info.place(26, 619, bounds.width - 52, 72)
         defaultType.target = self
         defaultType.action = #selector(selectType)
         for option in [editName, autoOpen] {
@@ -54,7 +54,7 @@ final class TemplateSettings: Surface, NSTableViewDelegate, NSTableViewDataSourc
         }
         let scroll = NSScrollView()
         addSubview(scroll)
-        scroll.place(24, 237, 532, 295)
+        scroll.place(24, 237, bounds.width - 48, 295)
         scroll.hasVerticalScroller = true
         scroll.autohidesScrollers = true
         scroll.borderType = .bezelBorder
@@ -64,12 +64,12 @@ final class TemplateSettings: Surface, NSTableViewDelegate, NSTableViewDataSourc
         table.allowsColumnReordering = false
         table.allowsColumnResizing = false
         table.allowsEmptySelection = false
-        table.setAccessibilityLabel("文件模板")
+        table.setAccessibilityLabel(L("文件模板"))
         table.registerForDraggedTypes([Self.rowType])
         table.setDraggingSourceOperationMask(.move, forLocal: true)
         table.setDraggingSourceOperationMask([], forLocal: false)
         let columns: [(String, String, CGFloat)] = [
-            ("enabled", "启用", 53), ("title", "模板名称", 214), ("ext", "扩展名", 110), ("source", "来源", 118)
+            ("enabled", L("启用"), 84), ("title", L("模板名称"), 214), ("ext", L("扩展名"), 110), ("source", L("来源"), 118)
         ]
         for (id, text, width) in columns {
             let column = NSTableColumn(identifier: .init(id))
@@ -85,9 +85,9 @@ final class TemplateSettings: Surface, NSTableViewDelegate, NSTableViewDataSourc
         scroll.documentView = table
 
         let buttons: [(NSButton, Selector, CGFloat, CGFloat)] = [
-            (add, #selector(addText), 20, 74), (importButton, #selector(chooseTemplate), 98, 103),
-            (edit, #selector(editSelected), 205, 74), (remove, #selector(removeSelected), 283, 74),
-            (up, #selector(move(_:)), 413, 71), (down, #selector(move(_:)), 488, 71)
+            (add, #selector(addText), 20, 94), (importButton, #selector(chooseTemplate), 118, 146),
+            (edit, #selector(editSelected), 268, 95), (remove, #selector(removeSelected), 367, 95),
+            (up, #selector(move(_:)), 472, 80), (down, #selector(move(_:)), 556, 80)
         ]
         for (button, selector, x, width) in buttons {
             button.bezelStyle = .rounded
@@ -103,10 +103,10 @@ final class TemplateSettings: Surface, NSTableViewDelegate, NSTableViewDataSourc
 
     override func draw(_ dirtyRect: NSRect) {
         bounds.paint(.windowBackgroundColor)
-        let card = NSRect(x: 24, y: 54, width: 532, height: 130)
+        let card = NSRect(x: 24, y: 54, width: bounds.width - 48, height: 130)
         card.paint(Palette.line, radius: 12)
         card.insetBy(dx: 1, dy: 1).paint(.controlBackgroundColor, radius: 11)
-        NSRect(x: 40, y: 99, width: 500, height: 1).paint(Palette.line)
+        NSRect(x: 40, y: 99, width: bounds.width - 80, height: 1).paint(Palette.line)
     }
 
     func refresh() {
@@ -119,7 +119,7 @@ final class TemplateSettings: Surface, NSTableViewDelegate, NSTableViewDataSourc
     private func reload(row: Int) {
         let visible = preferences.enabled
         defaultType.removeAllItems()
-        defaultType.addItems(withTitles: visible.map(\.displayName))
+        defaultType.addItems(withTitles: FileTemplate.menuTitles(visible))
         defaultType.selectItem(at: visible.firstIndex(of: preferences.defaultTemplate) ?? 0)
         table.reloadData()
         let current = max(0, min(row, preferences.templates.count - 1))
@@ -149,15 +149,15 @@ final class TemplateSettings: Surface, NSTableViewDelegate, NSTableViewDataSourc
         switch tableColumn?.identifier.rawValue {
         case "enabled":
             let check = NSButton(checkboxWithTitle: "", target: self, action: #selector(toggleRow(_:)))
-            check.setAccessibilityLabel("启用" + item.title)
+            check.setAccessibilityLabel(L("启用") + " " + item.displayTitle)
             check.tag = row
             check.state = item.enabled ? .on : .off
             check.isEnabled = !item.enabled || preferences.enabled.count > 1
-            check.toolTip = check.isEnabled ? nil : "至少保留一个已启用的模板"
+            check.toolTip = check.isEnabled ? nil : L("至少保留一个已启用的模板")
             return check
-        case "title": value = item.title
-        case "ext": value = item.ext.isEmpty ? "无" : "." + item.ext
-        default: value = item.builtIn ? "内置" : (item.source == nil ? "自定义" : "导入")
+        case "title": value = item.displayTitle
+        case "ext": value = item.ext.isEmpty ? L("无") : "." + item.ext
+        default: value = item.builtIn ? L("内置") : (item.source == nil ? L("自定义") : L("导入"))
         }
         let cell = NSTableCellView(frame: NSRect(x: 0, y: 0, width: tableColumn?.width ?? 0, height: tableView.rowHeight))
         let label = NSTextField(labelWithString: value)
@@ -217,7 +217,7 @@ final class TemplateSettings: Surface, NSTableViewDelegate, NSTableViewDataSourc
         remove.isEnabled = !item.builtIn
         up.isEnabled = row > 0
         down.isEnabled = row < preferences.templates.count - 1
-        detail.stringValue = item.source?.path ?? (item.builtIn ? "内置模板可以停用或调整顺序。" : "自定义模板的初始内容会以 UTF-8 纯文本保存。")
+        detail.stringValue = item.source?.path ?? (item.builtIn ? L("内置模板可以停用或调整顺序。") : L("自定义模板的初始内容会以 UTF-8 纯文本保存。"))
         detail.toolTip = detail.stringValue
     }
 
@@ -230,8 +230,8 @@ final class TemplateSettings: Surface, NSTableViewDelegate, NSTableViewDataSourc
     @objc private func chooseTemplate() {
         guard let window, window.attachedSheet == nil else { return }
         let panel = NSOpenPanel()
-        panel.message = "请选择普通文件。Twinly 只记录位置，新建时读取原文件的最新内容。"
-        panel.prompt = "导入模板"
+        panel.message = L("请选择普通文件。Twinly 只记录位置，新建时读取原文件的最新内容。")
+        panel.prompt = L("导入模板")
         panel.canChooseDirectories = false
         panel.resolvesAliases = false
         panel.beginSheetModal(for: window) { [weak self] response in
@@ -241,7 +241,7 @@ final class TemplateSettings: Surface, NSTableViewDelegate, NSTableViewDataSourc
                 self.reload(row: row)
             } catch {
                 let alert = NSAlert()
-                alert.messageText = "无法导入模板"
+                alert.messageText = L("无法导入模板")
                 alert.informativeText = error.localizedDescription
                 alert.beginSheetModal(for: window)
             }
@@ -254,10 +254,10 @@ final class TemplateSettings: Surface, NSTableViewDelegate, NSTableViewDataSourc
         let item = preferences.templates[row]
         guard !item.builtIn else { return }
         let alert = NSAlert()
-        alert.messageText = "移除模板「\(item.title)」？"
-        alert.informativeText = item.source == nil ? "模板及其初始内容将从设置中移除。已创建的文件会保留。" : "只移除模板引用，保留原文件和已创建的文件。"
-        alert.addButton(withTitle: "取消")
-        alert.addButton(withTitle: "移除").hasDestructiveAction = true
+        alert.messageText = L("移除模板「{0}」？", item.title)
+        alert.informativeText = item.source == nil ? L("模板及其初始内容将从设置中移除。已创建的文件会保留。") : L("只移除模板引用，保留原文件和已创建的文件。")
+        alert.addButton(withTitle: L("取消"))
+        alert.addButton(withTitle: L("移除")).hasDestructiveAction = true
         alert.beginSheetModal(for: window) { [weak self] response in
             guard let self, response == .alertSecondButtonReturn else { return }
             self.preferences.remove(row)
@@ -306,11 +306,11 @@ private final class TemplateEditor: NSObject {
         panel = NSPanel(contentRect: view.bounds, styleMask: [.titled], backing: .buffered, defer: false)
         super.init()
         panel.isReleasedWhenClosed = false
-        panel.title = item == nil ? "添加文本模板" : "编辑模板"
+        panel.title = item == nil ? L("添加文本模板") : L("编辑模板")
         panel.contentView = view
         let imported = item?.source != nil
         let fields: [(NSTextField, String, CGFloat, CGFloat)] = [
-            (name, "模板名称", 22, 297), (ext, imported ? "扩展名" : "扩展名（可选）", 335, 153)
+            (name, L("模板名称"), 22, 297), (ext, imported ? L("扩展名") : L("扩展名（可选）"), 335, 153)
         ]
         for (field, caption, x, width) in fields {
             let label = NSTextField(labelWithString: caption)
@@ -321,18 +321,18 @@ private final class TemplateEditor: NSObject {
             field.place(x, 40, width, 27)
         }
         name.stringValue = item?.title ?? ""
-        name.placeholderString = "例如 项目周报"
+        name.placeholderString = L("例如 项目周报")
         ext.stringValue = item?.ext ?? ""
-        ext.placeholderString = imported ? "无" : "例如 md"
+        ext.placeholderString = imported ? L("无") : L("例如 md")
         ext.isEnabled = !imported
         if let source = item?.source {
-            let path = NSTextField(labelWithString: "原文件  " + source.path)
+            let path = NSTextField(labelWithString: L("原文件  ") + source.path)
             path.lineBreakMode = .byTruncatingMiddle
             path.toolTip = source.path
             view.addSubview(path)
             path.place(22, 85, 466, 22)
         } else {
-            let label = NSTextField(labelWithString: "初始内容（可选）")
+            let label = NSTextField(labelWithString: L("初始内容（可选）"))
             view.install(label, body)
             label.place(22, 83, 466, 20)
             body.place(22, 107, 466, 137)
@@ -351,8 +351,8 @@ private final class TemplateEditor: NSObject {
                 text.string = item?.content ?? ""
             }
         }
-        let cancel = NSButton(title: "取消", target: self, action: #selector(dismiss))
-        let done = NSButton(title: item == nil ? "添加" : "保存", target: self, action: #selector(accept))
+        let cancel = NSButton(title: L("取消"), target: self, action: #selector(dismiss))
+        let done = NSButton(title: item == nil ? L("添加") : L("保存"), target: self, action: #selector(accept))
         view.install(errorNote, cancel, done)
         errorNote.textColor = .systemRed
         errorNote.place(22, height - 88, 466, 21)

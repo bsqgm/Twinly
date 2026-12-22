@@ -16,6 +16,10 @@ trap cleanup EXIT
 app="$build/Twinly.app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" "$build/Twinly.iconset"
 cp Resources/Info.plist "$app/Contents/Info.plist"
+# 系统在 .lproj 目录中寻找授权说明和服务名称。菜单、窗口等应用内文案由 Twinly 自行加载。
+# 资源缺失时由脚本的 set -e 终止，避免分发只带部分语言的应用。
+cp Sources/Twinly/Localization/Messages.json "$app/Contents/Resources/"
+cp -R Sources/Twinly/Localization/*.lproj "$app/Contents/Resources/"
 plutil -lint "$app/Contents/Info.plist"
 
 # 保留标准和 Retina 两套图标，Finder 与 Dock 均可按尺寸选取。

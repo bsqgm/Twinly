@@ -39,12 +39,12 @@ struct ColorState: Equatable {
         // 新建 URL 绕过上一次枚举附带的资源缓存，保证写入及撤销前看到实际状态。
         let fresh = URL(fileURLWithPath: url.path, isDirectory: url.hasDirectoryPath)
         let values = try fresh.resourceValues(forKeys: [.labelNumberKey, .tagNamesKey, .isSymbolicLinkKey])
-        guard values.isSymbolicLink != true else { throw FileIssue("请直接选择原项目设置标签。") }
+        guard values.isSymbolicLink != true else { throw FileIssue(L("请直接选择原项目设置标签。")) }
         return ColorState(color: values.labelNumber ?? 0, names: values.tagNames ?? [])
     }
 
     static func write(_ color: Int, to url: URL) throws -> ColorState {
-        guard Labels.names.indices.contains(color) else { throw FileIssue("无效的标签颜色。") }
+        guard Labels.names.indices.contains(color) else { throw FileIssue(L("无效的标签颜色。")) }
         var target = URL(fileURLWithPath: url.path, isDirectory: url.hasDirectoryPath)
         var values = URLResourceValues()
         values.labelNumber = color
@@ -61,7 +61,7 @@ struct Recolor {
 
     func restore() throws {
         guard Identity(url) == identity, try ColorState.read(url) == after else {
-            throw FileIssue("项目或标签已发生变化，为避免覆盖新的标签，未执行撤销。")
+            throw FileIssue(L("项目或标签已发生变化，为避免覆盖新的标签，未执行撤销。"))
         }
         var restored = try ColorState.write(before.color, to: url)
         // 仅在资源键联动修改了标签名时恢复原集合。上面已经核对用户没有再改过它们。
@@ -73,7 +73,7 @@ struct Recolor {
             if restored.color != before.color { restored = try ColorState.write(before.color, to: url) }
         }
         guard restored.color == before.color, Set(restored.names) == Set(before.names) else {
-            throw FileIssue("系统没有还原原来的颜色和标签，请在 Finder 核对。")
+            throw FileIssue(L("系统没有还原原来的颜色和标签，请在 Finder 核对。"))
         }
     }
 }
@@ -85,7 +85,7 @@ struct RecycleBin {
     static let system = RecycleBin { source in
         var output: NSURL?
         try FileManager.default.trashItem(at: source, resultingItemURL: &output)
-        guard let output else { throw FileIssue("系统未返回还原地址，请在 Finder 的废纸篓核对。") }
+        guard let output else { throw FileIssue(L("系统未返回还原地址，请在 Finder 的废纸篓核对。")) }
         return output as URL
     }
 }

@@ -15,19 +15,19 @@ private final class CreationButton: ToolButton {
 final class TopBar: Surface, NSSearchFieldDelegate {
     weak var host: TwinlyWindow?
     let search = NSSearchField()
-    private let sidebar = ToolButton("sidebar.left", "显示或隐藏侧栏")
-    private let back = ToolButton("chevron.left", "后退", size: 15)
-    private let forward = ToolButton("chevron.right", "前进", size: 15)
-    private let up = ToolButton("arrow.up", "上一级")
-    private let history = ToolButton("clock.arrow.circlepath", "最近访问的文件夹")
-    private let create = CreationButton(nil, "新建文件夹、文件或从模板新建")
-    private let copy = ToolButton("doc.on.doc", "复制所选项目")
-    private let trash = ToolButton("trash", "移到废纸篓")
-    private let tagButton = ToolButton("tag", "设置或移除颜色标签")
-    private let preview = ToolButton("eye", "快速查看")
-    private let more = ToolButton("ellipsis", "更多操作")
-    private let dual = ToolButton("rectangle.split.2x1", "单栏或双栏")
-    private let info = ToolButton("sidebar.right", "显示或隐藏简介")
+    private let sidebar = ToolButton("sidebar.left", L("显示或隐藏侧栏"))
+    private let back = ToolButton("chevron.left", L("后退"), size: 15)
+    private let forward = ToolButton("chevron.right", L("前进"), size: 15)
+    private let up = ToolButton("arrow.up", L("上一级"))
+    private let history = ToolButton("clock.arrow.circlepath", L("最近访问的文件夹"))
+    private let create = CreationButton(nil, L("新建文件夹、文件或从模板新建"))
+    private let copy = ToolButton("doc.on.doc", L("复制所选项目"))
+    private let trash = ToolButton("trash", L("移到废纸篓"))
+    private let tagButton = ToolButton("tag", L("设置或移除颜色标签"))
+    private let preview = ToolButton("eye", L("快速查看"))
+    private let more = ToolButton("ellipsis", L("更多操作"))
+    private let dual = ToolButton("rectangle.split.2x1", L("单栏或双栏"))
+    private let info = ToolButton("sidebar.right", L("显示或隐藏简介"))
     private var lines: [CGFloat] = []
     var reserveTitle = false
 
@@ -36,7 +36,7 @@ final class TopBar: Surface, NSSearchFieldDelegate {
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
         install(sidebar, back, forward, up, history, create, copy, trash, tagButton, preview, more, dual, info, search)
-        search.placeholderString = "搜索当前目录"
+        search.placeholderString = L("搜索当前目录")
         search.delegate = self
         search.sendsSearchStringImmediately = true
         search.focusRingType = .none
@@ -72,8 +72,8 @@ final class TopBar: Surface, NSSearchFieldDelegate {
             (dual, .dual), (info, .info)
         ]
         for (button, action) in links {
-            let keys = host.shortcuts.keys(for: action).joined()
-            button.toolTip = action.entry.title + (keys.isEmpty ? "" : " · " + keys)
+            let keys = host.shortcuts.keys(for: action).map { L($0) }.joined()
+            button.toolTip = L(action.entry.title) + (keys.isEmpty ? "" : " · " + keys)
             button.setAccessibilityLabel(button.toolTip)
         }
         updateSelection()
@@ -83,7 +83,7 @@ final class TopBar: Surface, NSSearchFieldDelegate {
         guard let host else { return }
         let pane = host.active
         back.isEnabled = pane.tab.scope != nil || !pane.tab.back.isEmpty
-        search.placeholderString = pane.tab.scope != nil ? "搜索" + pane.tab.title : (pane.tab.filter.deep ? "搜索此目录和子目录" : "搜索当前目录")
+        search.placeholderString = pane.tab.scope != nil ? L("搜索{0}", pane.tab.title) : (pane.tab.filter.deep ? L("搜索此目录和子目录") : L("搜索当前目录"))
         forward.isEnabled = !pane.tab.forward.isEmpty
         up.isEnabled = pane.tab.scope != nil || pane.tab.location.path != "/"
         dual.selected = host.dual
@@ -99,8 +99,8 @@ final class TopBar: Surface, NSSearchFieldDelegate {
         copy.isEnabled = selected
         trash.isEnabled = selected && !host.running
         trash.image = symbol(pane.inTrash ? "arrow.uturn.backward" : "trash")
-        let keys = host.shortcuts.keys(for: .trash).joined()
-        trash.toolTip = pane.inTrash ? "还原所选项目" : "移到废纸篓" + (keys.isEmpty ? "" : " · " + keys)
+        let keys = host.shortcuts.keys(for: .trash).map { L($0) }.joined()
+        trash.toolTip = pane.inTrash ? L("还原所选项目") : L("移到废纸篓") + (keys.isEmpty ? "" : " · " + keys)
         trash.setAccessibilityLabel(trash.toolTip)
         tagButton.isEnabled = selected && !host.running && !pane.inTrash
         create.isEnabled = !host.running && pane.canWriteHere

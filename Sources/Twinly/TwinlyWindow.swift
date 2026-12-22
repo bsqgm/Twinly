@@ -186,7 +186,7 @@ final class TwinlyWindow: NSWindowController, NSWindowDelegate {
     }
 
     func windowShouldClose(_ sender: NSWindow) -> Bool {
-        if running { announce("正在处理文件，完成后再关闭"); return false }
+        if running { announce(L("正在处理文件，完成后再关闭")); return false }
         return true
     }
 
@@ -310,7 +310,7 @@ final class TwinlyWindow: NSWindowController, NSWindowDelegate {
         alert.messageText = title
         alert.informativeText = message
         alert.alertStyle = .warning
-        alert.addButton(withTitle: "好")
+        alert.addButton(withTitle: L("好"))
         alert.beginSheetModal(for: window)
     }
 

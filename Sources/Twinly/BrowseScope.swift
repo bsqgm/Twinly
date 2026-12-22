@@ -7,16 +7,16 @@ enum CollectionScope: Codable, Equatable {
 
     var title: String {
         switch self {
-        case .recent: return "最近使用"
-        case .trash: return "废纸篓"
-        case .color(let value): return "标签 · " + Labels.title(value)
+        case .recent: return L("最近使用")
+        case .trash: return L("废纸篓")
+        case .color(let value): return L("标签 · ") + Labels.title(value)
         }
     }
 }
 
 enum Labels {
     // 和 Finder 的 labelNumber 及 Palette.tags 一一对应，0 表示没有颜色。
-    static let names = ["无颜色", "灰色", "绿色", "紫色", "蓝色", "黄色", "红色", "橙色"]
+    static let names = [L("无颜色"), L("灰色"), L("绿色"), L("紫色"), L("蓝色"), L("黄色"), L("红色"), L("橙色")]
     static let order = [6, 7, 5, 2, 4, 3, 1]
     static func title(_ number: Int) -> String {
         names.indices.contains(number) ? names[number] : names[0]
@@ -27,7 +27,7 @@ enum Labels {
 struct SearchFilter: Equatable, Codable {
     enum Kind: Int, Codable, CaseIterable {
         case all, files, folders, images
-        var title: String { ["全部项目", "文件", "文件夹", "图片"][rawValue] }
+        var title: String { [L("全部项目"), L("文件"), L("文件夹"), L("图片")][rawValue] }
     }
     var kind: Kind = .all
     var color: Int?
@@ -53,7 +53,7 @@ struct SearchFilter: Equatable, Codable {
         let value = text.trimmingCharacters(in: .whitespacesAndNewlines)
         if value.isEmpty { return nil }
         guard let mb = Double(value), mb.isFinite, mb >= 0, mb < 9_000_000_000_000 else {
-            throw FileIssue("最小大小应为有效的非负数字，单位为 MB。")
+            throw FileIssue(L("最小大小应为有效的非负数字，单位为 MB。"))
         }
         return Int64((mb * 1_000_000).rounded(.up))
     }
@@ -85,10 +85,10 @@ struct SearchFilter: Equatable, Codable {
 extension Entry {
     var isImage: Bool { !folder && SearchFilter.imageExtensions.contains(url.pathExtension.lowercased()) }
     var kindText: String {
-        if symbolic { return folder ? "文件夹链接" : "符号链接" }
-        if folder { return "文件夹" }
+        if symbolic { return folder ? L("文件夹链接") : L("符号链接") }
+        if folder { return L("文件夹") }
         let ext = url.pathExtension
-        return ext.isEmpty ? "文件" : ext.uppercased() + (isImage ? " 图片" : " 文件")
+        return ext.isEmpty ? L("文件") : ext.uppercased() + (isImage ? L(" 图片") : L(" 文件"))
     }
 
     /// 多选中包含父目录和后代时只统计一次。缺少目录汇总时标记不完整，不能把未统计谎报为 0 字节。
@@ -109,8 +109,8 @@ extension Entry {
                 known += 1
             } else { missing += 1 }
         }
-        guard known > 0 else { return missing > 0 ? "未统计" : "0 字节" }
-        return (missing > 0 ? "已知 " : "") + ByteCountFormatter.string(fromByteCount: size, countStyle: .file)
+        guard known > 0 else { return missing > 0 ? L("未统计") : L("0 字节") }
+        return (missing > 0 ? L("已知 ") : "") + ByteCountFormatter.string(fromByteCount: size, countStyle: .file)
     }
 }
 

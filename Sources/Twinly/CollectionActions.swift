@@ -38,27 +38,27 @@ extension TwinlyWindow {
     }
 
     func addHistoryItems(to menu: NSMenu) {
-        let title = undoSteps.latest.map { "撤销" + $0.title } ?? "撤销"
+        let title = undoSteps.latest.map { L("撤销{0}", $0.title) } ?? L("撤销")
         menu.add(title, icon: "arrow.uturn.backward", enabled: undoSteps.latest != nil && !running) { [weak self] in self?.undoMove() }
         guard let latest = undoSteps.latest else { return }
         let history = NSMenu()
-        history.heading("从最近一步开始撤销")
+        history.heading(L("从最近一步开始撤销"))
         for (index, step) in undoSteps.steps.reversed().enumerated() {
             history.add("\(index + 1)　\(step.title)", enabled: index == 0 && !running) { [weak self] in self?.undoMove() }
         }
         history.divider()
-        history.add("放弃最近一步的撤销记录…", enabled: !running) { [weak self] in
+        history.add(L("放弃最近一步的撤销记录…"), enabled: !running) { [weak self] in
             guard let self, let window = self.window, window.attachedSheet == nil else { return }
             let alert = NSAlert()
-            alert.messageText = "放弃「\(latest.title)」的撤销记录？"
-            alert.informativeText = "文件会保留在当前位置。放弃后可继续撤销之前的步骤。"
-            alert.addButton(withTitle: "放弃这一步")
-            alert.addButton(withTitle: "取消")
+            alert.messageText = L("放弃「{0}」的撤销记录？", latest.title)
+            alert.informativeText = L("文件会保留在当前位置。放弃后可继续撤销之前的步骤。")
+            alert.addButton(withTitle: L("放弃这一步"))
+            alert.addButton(withTitle: L("取消"))
             alert.beginSheetModal(for: window) { [weak self] response in
                 if response == .alertFirstButtonReturn { self?.undoSteps.discardLast() }
             }
         }
-        menu.add("撤销历史（\(undoSteps.steps.count)）", icon: "clock.arrow.circlepath") {}.submenu = history
+        menu.add(L("撤销历史（{0}）", undoSteps.steps.count), icon: "clock.arrow.circlepath") {}.submenu = history
     }
 
     /// 支持直接从顶栏和文件右键菜单修改 Finder 颜色，混合选择用短横线标明。
@@ -74,7 +74,7 @@ extension TwinlyWindow {
             if colors.contains(value) { item.state = colors.count == 1 ? .on : .mixed }
         }
         menu.divider()
-        menu.add("移除颜色标签", icon: "tag.slash", enabled: enabled) { [weak self] in self?.run(.color(files, 0)) }
+        menu.add(L("移除颜色标签"), icon: "tag.slash", enabled: enabled) { [weak self] in self?.run(.color(files, 0)) }
         return menu
     }
 
@@ -82,16 +82,16 @@ extension TwinlyWindow {
         let menu = NSMenu()
         if !files.isEmpty {
             let recorded = files.allSatisfy { trashIndex.original(for: $0) != nil }
-            menu.add("还原到原位置", icon: "arrow.uturn.backward", enabled: recorded && !running) { [weak self] in self?.restoreSelected(files) }
-            menu.add("还原到…", icon: "folder", enabled: !running) { [weak self] in self?.chooseRestoreFolder(files) }
-            if !recorded { menu.heading("部分项目没有原位置记录，请选择还原目录") }
+            menu.add(L("还原到原位置"), icon: "arrow.uturn.backward", enabled: recorded && !running) { [weak self] in self?.restoreSelected(files) }
+            menu.add(L("还原到…"), icon: "folder", enabled: !running) { [weak self] in self?.chooseRestoreFolder(files) }
+            if !recorded { menu.heading(L("部分项目没有原位置记录，请选择还原目录")) }
             menu.divider()
-            menu.add("复制名称") { [weak self] in self?.copyPaths(files, namesOnly: true) }
-            menu.add("在 Finder 中显示") { NSWorkspace.shared.activateFileViewerSelecting(files) }
+            menu.add(L("复制名称")) { [weak self] in self?.copyPaths(files, namesOnly: true) }
+            menu.add(L("在 Finder 中显示")) { NSWorkspace.shared.activateFileViewerSelecting(files) }
             menu.divider()
         }
-        menu.add("在 Finder 中打开废纸篓", icon: "trash") { [weak self] in self?.openTrashInFinder() }
-        menu.add("刷新", icon: "arrow.clockwise") { [weak self] in self?.active.reload() }
+        menu.add(L("在 Finder 中打开废纸篓"), icon: "trash") { [weak self] in self?.openTrashInFinder() }
+        menu.add(L("刷新"), icon: "arrow.clockwise") { [weak self] in self?.active.reload() }
         addHistoryItems(to: menu)
         return menu
     }
@@ -99,14 +99,14 @@ extension TwinlyWindow {
     func openTrashInFinder() {
         let url = FileManager.default.urls(for: .trashDirectory, in: .userDomainMask).first
             ?? Directory.home.appendingPathComponent(".Trash", isDirectory: true)
-        if !NSWorkspace.shared.open(url) { announce("请从 Dock 打开废纸篓") }
+        if !NSWorkspace.shared.open(url) { announce(L("请从 Dock 打开废纸篓")) }
     }
 
     func restoreSelected(_ urls: [URL]? = nil) {
         guard active.inTrash else { return }
         let files = urls ?? active.board.selectedURLs
         let moves = files.compactMap { trashIndex.original(for: $0) }
-        guard !files.isEmpty else { announce("请先选择要还原的项目"); return }
+        guard !files.isEmpty else { announce(L("请先选择要还原的项目")); return }
         guard moves.count == files.count else { chooseRestoreFolder(files); return }
         run(.restore(moves))
     }
@@ -114,7 +114,7 @@ extension TwinlyWindow {
     func chooseRestoreFolder(_ urls: [URL]? = nil) {
         guard let window, active.inTrash, !running, window.attachedSheet == nil else { return }
         let files = urls ?? active.board.selectedURLs
-        guard !files.isEmpty else { announce("请先选择要还原的项目"); return }
+        guard !files.isEmpty else { announce(L("请先选择要还原的项目")); return }
         // 在打开选择器前固定来源和身份。没有原位置记录时只使用实际文件名，用户明确选择目的地。
         let records = files.map { trashIndex.original(for: $0) ?? Relocation($0, $0, trashed: true) }
         let panel = NSOpenPanel()
@@ -122,8 +122,8 @@ extension TwinlyWindow {
         panel.canChooseFiles = false
         panel.canCreateDirectories = true
         panel.allowsMultipleSelection = false
-        panel.prompt = "还原到此处"
-        panel.message = "选择 \(records.count) 个项目的还原目录，同名时会自动使用新名称。"
+        panel.prompt = L("还原到此处")
+        panel.message = L("选择 {0} 个项目的还原目录，同名时会自动使用新名称。", records.count)
         panel.beginSheetModal(for: window) { [weak self] response in
             guard response == .OK, let target = panel.url else { return }
             self?.run(.restore(records.map { $0.restoredTo(target) }))

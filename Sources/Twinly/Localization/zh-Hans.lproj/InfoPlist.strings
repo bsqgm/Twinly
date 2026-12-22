@@ -1,0 +1,7 @@
+/* 由系统显示的文件访问用途与文件夹类型名。保持与 Messages.json 中同语言文案一致。 */
+"NSDesktopFolderUsageDescription" = "在你浏览桌面时显示文件，或在启用桌面双击后确认并打开你选择的文件夹。";
+"NSDocumentsFolderUsageDescription" = "在你打开文稿时显示和整理文件。";
+"NSDownloadsFolderUsageDescription" = "在你打开下载目录时显示和整理文件。";
+"NSRemovableVolumesUsageDescription" = "浏览你选择的可移动磁盘并在目录之间传输文件。";
+"NSNetworkVolumesUsageDescription" = "浏览你选择的已挂载共享目录并传输文件。";
+"文件夹" = "文件夹";

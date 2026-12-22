@@ -92,14 +92,14 @@ struct KeyChord: Hashable {
         guard let key = keys.last else { return nil }
         let prefix = Self.modifiers.compactMap { flags.contains($0.1) ? $0.0 : nil }
         guard prefix + [key] == keys, Self.printable(key) || Self.equivalents[key] != nil || Self.functions.contains(key)
-        else { return "无法识别此组合，请换一组按键" }
+        else { return L("无法识别此组合，请换一组按键") }
         if flags.intersection([.command, .option, .control]).isEmpty,
            !Self.functions.contains(key), !["空格", "回车", "Tab"].contains(key) {
-            return "请加上 ⌘、⌥ 或 ⌃，也可以单独使用功能键"
+            return L("请加上 ⌘、⌥ 或 ⌃，也可以单独使用功能键")
         }
         if ["⌘Q", "⌘H", "⌘M", "⌘Tab", "⇧⌘Tab", "⌘空格", "⌃空格", "⌘`", "⌥⌘Esc", "⌃⌘Q",
             "⇧⌘3", "⇧⌘4", "⇧⌘5", "⇧⌘6"].contains(keys.joined()) {
-            return "此组合已用于系统或窗口操作，请换一组按键"
+            return L("此组合已用于系统或窗口操作，请换一组按键")
         }
         return nil
     }
@@ -150,7 +150,7 @@ final class ShortcutSettings: NSObject {
         let proposed = restoring ? [keys] + action.alternates : [keys]
         for other in ShortcutAction.allCases where other != action {
             if let conflict = other.bindings(overrides).first(where: { proposed.contains($0) }) {
-                return conflict.joined() + " 已用于「" + other.entry.title + "」"
+                return L("{0} 已用于「{1}」", TwinlyLanguage.keyNames(conflict), L(other.entry.title))
             }
         }
         return nil

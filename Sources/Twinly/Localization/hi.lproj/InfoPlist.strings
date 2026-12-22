@@ -1,0 +1,7 @@
+/* 由系统显示的文件访问用途与文件夹类型名。保持与 Messages.json 中同语言文案一致。 */
+"NSDesktopFolderUsageDescription" = "डेस्कटॉप की फ़ाइलें दिखाने के लिए या डबल-क्लिक चालू होने पर चुना हुआ फ़ोल्डर पहचानकर खोलने के लिए।";
+"NSDocumentsFolderUsageDescription" = "दस्तावेज़ खोलने पर फ़ाइलें दिखाने और व्यवस्थित करने के लिए।";
+"NSDownloadsFolderUsageDescription" = "डाउनलोड खोलने पर फ़ाइलें दिखाने और व्यवस्थित करने के लिए।";
+"NSRemovableVolumesUsageDescription" = "चुनी हुई हटाने योग्य डिस्क देखने और फ़ोल्डर के बीच फ़ाइलें भेजने के लिए।";
+"NSNetworkVolumesUsageDescription" = "चुने हुए माउंट किए नेटवर्क शेयर को देखने और फ़ाइलें भेजने के लिए।";
+"文件夹" = "फ़ोल्डर";

@@ -27,10 +27,10 @@ final class IndexLookup: NSObject {
         }
         NotificationCenter.default.addObserver(self, selector: #selector(ready(_:)),
                                                name: .NSMetadataQueryDidFinishGathering, object: query)
-        let item = DispatchWorkItem { [weak self] in self?.finish(note: "索引仍在更新，已显示部分结果") }
+        let item = DispatchWorkItem { [weak self] in self?.finish(note: L("索引仍在更新，已显示部分结果")) }
         timeout = item
         DispatchQueue.main.asyncAfter(deadline: .now() + 12, execute: item)
-        if !query.start() { finish(note: "Spotlight 不可用，已显示本次会话中的项目") }
+        if !query.start() { finish(note: L("Spotlight 不可用，已显示本次会话中的项目")) }
     }
 
     @objc private func ready(_ notification: Notification) { finish(note: "") }
@@ -109,7 +109,7 @@ struct TrashIndex: Codable {
                 seen.insert(entry.url.standardizedFileURL.path)
             }
         }
-        let note = denied == 0 ? "" : "部分废纸篓受系统限制，请在 Finder 中查看"
+        let note = denied == 0 ? "" : L("部分废纸篓受系统限制，请在 Finder 中查看")
         return Listing(entries: rows, skipped: denied, note: note)
     }
 }

@@ -34,7 +34,7 @@ final class DiskTests: XCTestCase {
         let a = try put("报告.txt"), b = try put("第二份.txt")
         let prior = try put("报告.txt", under: target, text: "原件")
         let copy = FileJob.transfer([a, a], to: target, move: false).run()
-        XCTAssertEqual(copy.produced.map(\.lastPathComponent), ["报告 副本.txt"])
+        XCTAssertEqual(copy.produced.map(\.lastPathComponent), ["报告" + L(" 副本") + ".txt"])
         let result = FileJob.transfer([a,b], to: target, move: true).run()
         XCTAssertEqual(result.failures.count, 1)
         XCTAssertEqual(result.moved.count, 1)

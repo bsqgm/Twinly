@@ -5,8 +5,8 @@ import UniformTypeIdentifiers
 final class TabStrip: Surface, NSDraggingSource {
     private static let kind = NSPasteboard.PasteboardType("io.github.bsqgm.Twinly.tab")
     weak var pane: BrowserPane?
-    private let plus = ToolButton("plus", "新建标签页")
-    private let menuButton = ToolButton("chevron.down", "所有标签页和最近关闭的标签页", size: 13)
+    private let plus = ToolButton("plus", L("新建标签页"))
+    private let menuButton = ToolButton("chevron.down", L("所有标签页和最近关闭的标签页"), size: 13)
     private var dragged: Int?
     private var origin: NSPoint?
     private var boundary: Int?
@@ -24,7 +24,7 @@ final class TabStrip: Surface, NSDraggingSource {
             self?.pane?.activate()
             return self?.makeMenu(nil) ?? NSMenu()
         }
-        setAccessibilityLabel("标签页")
+        setAccessibilityLabel(L("标签页"))
     }
     required init?(coder: NSCoder) { fatalError("仅使用代码创建") }
 
@@ -88,23 +88,23 @@ final class TabStrip: Surface, NSDraggingSource {
             menu.divider()
         }
         let tab = book.items[index]
-        menu.add(tab.pinned ? "取消固定" : "固定标签页", icon: tab.pinned ? "pin.slash" : "pin") { [weak self] in
+        menu.add(tab.pinned ? L("取消固定") : L("固定标签页"), icon: tab.pinned ? "pin.slash" : "pin") { [weak self] in
             book.togglePin(index)
             self?.pane?.windowHost?.savePins()
             self?.needsLayout = true
             self?.needsDisplay = true
         }
-        menu.add("复制标签页", icon: "plus.square.on.square") { [weak pane] in
+        menu.add(L("复制标签页"), icon: "plus.square.on.square") { [weak pane] in
             pane?.changeTabs { book.add(tab.copyTab()) }
         }
-        menu.add("移到另一栏", icon: "rectangle.split.2x1") { [weak pane] in
+        menu.add(L("移到另一栏"), icon: "rectangle.split.2x1") { [weak pane] in
             guard let pane else { return }
             pane.windowHost?.moveTab(from: pane, index: index, into: nil, at: Int.max)
         }
-        menu.add("复制路径", icon: "doc.on.doc") { [weak pane] in pane?.windowHost?.copyPaths([tab.location]) }
+        menu.add(L("复制路径"), icon: "doc.on.doc") { [weak pane] in pane?.windowHost?.copyPaths([tab.location]) }
         menu.divider()
-        menu.add("关闭标签页", enabled: !tab.pinned) { [weak pane] in pane?.closeTab(index) }
-        let name = book.lastClosed.map { "恢复「\(Directory.title($0))」" } ?? "恢复关闭的标签页"
+        menu.add(L("关闭标签页"), enabled: !tab.pinned) { [weak pane] in pane?.closeTab(index) }
+        let name = book.lastClosed.map { L("恢复「{0}」", Directory.title($0)) } ?? L("恢复关闭的标签页")
         menu.add(name, icon: "arrow.counterclockwise", enabled: book.lastClosed != nil) { [weak pane] in pane?.reopen() }
         return menu
     }

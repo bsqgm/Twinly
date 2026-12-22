@@ -44,7 +44,10 @@ extension String {
                truncate: NSLineBreakMode = .byTruncatingMiddle, highlight: String = "") {
         guard rect.width > 0 else { return }
         let style = NSMutableParagraphStyle()
-        style.alignment = align
+        // 让阿拉伯语段落从右侧起排。路径、快捷键和数值按原有顺序显示，
+        // 同时保留左右窗格与拖放目标的物理位置。
+        style.baseWritingDirection = .natural
+        style.alignment = TwinlyLanguage.current == .arabic && align == .left ? .natural : align
         style.lineBreakMode = truncate
         let h = ceil(font.ascender - font.descender + font.leading) + 2
         let region = NSRect(x: rect.minX, y: floor(rect.midY - h / 2), width: rect.width, height: h)

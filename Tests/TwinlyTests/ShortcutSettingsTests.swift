@@ -24,7 +24,7 @@ final class ShortcutSettingsTests: XCTestCase {
         for action in ShortcutAction.allCases {
             XCTAssertNil(settings.issue(for: action, keys: action.entry.keys))
         }
-        XCTAssertTrue(settings.issue(for: .rename, keys: ["⌘", "C"])?.contains("复制文件") == true)
+        XCTAssertTrue(settings.issue(for: .rename, keys: ["⌘", "C"])?.contains(L("复制文件")) == true)
         XCTAssertFalse(settings.set(["F8"], for: .rename))
         XCTAssertFalse(settings.set(["⌘", "Q"], for: .rename))
         XCTAssertFalse(settings.set(["K"], for: .rename))
@@ -132,7 +132,7 @@ final class ShortcutSettingsTests: XCTestCase {
         let first = browsers.create()
         let second = browsers.create()
         let menu = TwinlyApp().makeMenu(first)
-        let item = try XCTUnwrap(menu.items.compactMap(\.submenu).compactMap { $0.item(withTitle: "切换双栏") }.first)
+        let item = try XCTUnwrap(menu.items.compactMap(\.submenu).compactMap { $0.item(withTitle: L("切换双栏")) }.first)
         let window = try XCTUnwrap(second.window)
         let custom = try key(40, "k", [.command, .option], in: window)
         let original = try key(2, "D", [.shift, .command], in: window)

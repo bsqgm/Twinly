@@ -22,11 +22,11 @@ struct Entry: Equatable {
         guard let modified else { return ("—", 3) }
         let minutes = max(0, Int(now.timeIntervalSince(modified) / 60))
         switch minutes {
-        case 0: return ("刚刚", 0)
-        case 1..<60: return ("\(minutes) 分钟前", 0)
-        case 60..<1440: return ("\(minutes / 60) 小时前", 0)
-        case 1440..<10080: return ("\(minutes / 1440) 天前", 1)
-        case 10080..<43200: return ("\(minutes / 10080) 周前", 2)
+        case 0: return (L("刚刚"), 0)
+        case 1..<60: return (L("{0} 分钟前", minutes), 0)
+        case 60..<1440: return (L("{0} 小时前", minutes / 60), 0)
+        case 1440..<10080: return (L("{0} 天前", minutes / 1440), 1)
+        case 10080..<43200: return (L("{0} 周前", minutes / 10080), 2)
         default:
             let formatter = DateFormatter()
             formatter.dateFormat = "yyyy/MM/dd"
@@ -46,11 +46,11 @@ enum Directory {
     static let applications = URL(fileURLWithPath: "/Applications", isDirectory: true)
     static let root = URL(fileURLWithPath: "/", isDirectory: true)
     static let shortcuts: [(String, String, URL)] = [
-        ("个人", "house", home), ("桌面", "menubar.dock.rectangle", home.appendingPathComponent("Desktop", isDirectory: true)),
-        ("下载", "arrow.down.circle", home.appendingPathComponent("Downloads", isDirectory: true)),
-        ("文稿", "doc.text", documents),
-        ("图片", "photo", home.appendingPathComponent("Pictures", isDirectory: true)),
-        ("应用程序", "square.grid.2x2", applications)
+        (L("个人"), "house", home), (L("桌面"), "menubar.dock.rectangle", home.appendingPathComponent("Desktop", isDirectory: true)),
+        (L("下载"), "arrow.down.circle", home.appendingPathComponent("Downloads", isDirectory: true)),
+        (L("文稿"), "doc.text", documents),
+        (L("图片"), "photo", home.appendingPathComponent("Pictures", isDirectory: true)),
+        (L("应用程序"), "square.grid.2x2", applications)
     ]
 
     static func title(_ url: URL) -> String {
@@ -186,7 +186,7 @@ enum Directory {
         if text.count >= 2, (text.first == "\"" && text.last == "\"") || (text.first == "'" && text.last == "'") {
             text = String(text.dropFirst().dropLast())
         }
-        guard !text.isEmpty else { throw FileIssue("请输入文件夹或文件路径。") }
+        guard !text.isEmpty else { throw FileIssue(L("请输入文件夹或文件路径。")) }
         let url: URL
         if text.lowercased().hasPrefix("file:"), let path = URL(string: text), path.isFileURL {
             url = path.standardizedFileURL
@@ -196,7 +196,7 @@ enum Directory {
         }
         var directory: ObjCBool = false
         guard FileManager.default.fileExists(atPath: url.path, isDirectory: &directory)
-        else { throw FileIssue("路径不存在或没有读取权限。") }
+        else { throw FileIssue(L("路径不存在或没有读取权限。")) }
         if directory.boolValue { return (URL(fileURLWithPath: url.path, isDirectory: true), nil) }
         return (url.deletingLastPathComponent(), url)
     }

@@ -124,13 +124,18 @@ struct Shortcut {
                             ("space","空格"), ("return","回车"), ("enter","回车"), ("delete","⌫"), ("arrowup","↑"), ("arrowdown","↓"), ("left","←"), ("right","→")] {
             chord = chord.replacingOccurrences(of: name, with: key)
         }
+        for key in ["空格", "回车"] {
+            chord = chord.replacingOccurrences(of: L(key).lowercased().replacingOccurrences(of: " ", with: ""), with: key)
+        }
         let modifiers = Set("⌃⌘⇧⌥")
         let required = Set(chord).intersection(modifiers)
         let key = String(chord.filter { !modifiers.contains($0) })
         return current.compactMap { item in
-            let words = [item.title, item.note, item.gesture].joined(separator: " ").lowercased()
-            if item.section.rawValue == text || words.contains(text) { return item }
-            if text == Section.common.rawValue { return item.common ? item : nil }
+            // 保留原目录供键位持久化、原型同步和中文别名匹配。搜索也接受界面当前显示的译文。
+            let original = [item.title, item.note, item.gesture]
+            let words = (original + original.map { L($0) }).joined(separator: " ").lowercased()
+            if item.section.rawValue == text || L(item.section.rawValue).lowercased() == input || words.contains(text) { return item }
+            if text == Section.common.rawValue || input == L(Section.common.rawValue).lowercased() { return item.common ? item : nil }
             if key.isEmpty && !required.isEmpty && required.allSatisfy({ item.gesture.contains($0) }) { return item }
             let bindings = item.action?.bindings(overrides) ?? [item.keys]
             // 搜索 F4 等备用键时直接展示命中的组合。编辑仍作用于同一条命令。
@@ -157,21 +162,21 @@ final class ShortcutGuide: NSPanel, NSSearchFieldDelegate {
     private let heading = NSTextField(labelWithString: "")
     private(set) var editor: ShortcutEditor?
     private var recorder: Any?
-    private let restoreAll = NSButton(title: "全部恢复默认…", target: nil, action: nil)
-    private let done = NSButton(title: "完成", target: nil, action: nil)
+    private let restoreAll = NSButton(title: L("全部恢复默认…"), target: nil, action: nil)
+    private let done = NSButton(title: L("完成"), target: nil, action: nil)
     private let scroll = NSScrollView()
     private let list = Surface()
-    private let empty = NSTextField(labelWithString: "没有匹配的操作")
-    private let reset = NSButton(title: "清除搜索", target: nil, action: nil)
+    private let empty = NSTextField(labelWithString: L("没有匹配的操作"))
+    private let reset = NSButton(title: L("清除搜索"), target: nil, action: nil)
     private var buttons: [SectionButton] = []
     private(set) var section = Shortcut.Section.common
     private(set) var entries: [Shortcut] = []
 
     init(settings: ShortcutSettings) {
         self.settings = settings
-        let body = GuideBackground(frame: NSRect(x: 0, y: 0, width: 694, height: 496))
+        let body = GuideBackground(frame: NSRect(x: 0, y: 0, width: 864, height: 496))
         super.init(contentRect: body.bounds, styleMask: [.titled, .fullSizeContentView], backing: .buffered, defer: false)
-        title = "快捷键与操作"
+        title = L("快捷键与操作")
         titleVisibility = .hidden
         titlebarAppearsTransparent = true
         titlebarSeparatorStyle = .none
@@ -189,20 +194,20 @@ final class ShortcutGuide: NSPanel, NSSearchFieldDelegate {
             let button = SectionButton(section)
             button.invoke = { [weak self] in self?.choose(section) }
             body.addSubview(button)
-            button.place(12, 75 + CGFloat(index * 42) + (index == 0 ? 0 : 18), 158, 36)
+            button.place(12, 75 + CGFloat(index * 42) + (index == 0 ? 0 : 18), 198, 36)
             buttons.append(button)
         }
 
         body.install(heading, search, scroll, done, empty, reset)
         heading.font = .systemFont(ofSize: 20, weight: .bold)
-        heading.place(207, 23, 195, 28)
-        search.placeholderString = "搜索操作或快捷键"
-        search.setAccessibilityLabel("搜索所有操作和快捷键")
+        heading.place(247, 23, 265, 28)
+        search.placeholderString = L("搜索操作或快捷键")
+        search.setAccessibilityLabel(L("搜索所有操作和快捷键"))
         search.sendsSearchStringImmediately = true
         search.delegate = self
         search.controlSize = .large
         search.focusRingType = .none
-        search.place(419, 20, 249, 32)
+        search.place(529, 20, 309, 32)
         initialFirstResponder = search
 
         scroll.drawsBackground = false
@@ -210,32 +215,32 @@ final class ShortcutGuide: NSPanel, NSSearchFieldDelegate {
         scroll.autohidesScrollers = true
         scroll.automaticallyAdjustsContentInsets = false
         scroll.documentView = list
-        scroll.place(183, 70, 511, 368)
+        scroll.place(223, 70, 641, 368)
         empty.font = .systemFont(ofSize: 15, weight: .medium)
         empty.textColor = .secondaryLabelColor
         empty.alignment = .center
-        empty.place(209, 214, 459, 24)
+        empty.place(249, 214, 589, 24)
         reset.bezelStyle = .rounded
         reset.target = self
         reset.action = #selector(clearSearch)
-        reset.place(386, 248, 104, 30)
+        reset.place(470, 248, 148, 30)
 
-        let legend = NSTextField(labelWithString: "点按键帽修改快捷键")
+        let legend = NSTextField(labelWithString: L("点按键帽修改快捷键"))
         legend.font = .systemFont(ofSize: 12)
         legend.textColor = .secondaryLabelColor
         body.addSubview(legend)
-        legend.place(208, 458, 214, 20)
+        legend.place(248, 458, 295, 20)
         body.addSubview(restoreAll)
         restoreAll.bezelStyle = .rounded
         restoreAll.target = self
         restoreAll.action = #selector(resetAll)
-        restoreAll.place(440, 451, 130, 32)
+        restoreAll.place(548, 451, 164, 32)
         done.bezelStyle = .rounded
         done.controlSize = .large
         done.keyEquivalent = "\r"
         done.target = self
         done.action = #selector(finish)
-        done.place(580, 449, 91, 36)
+        done.place(722, 449, 119, 36)
         NotificationCenter.default.addObserver(self, selector: #selector(bindingsChanged),
                                                name: ShortcutSettings.changed, object: settings)
         refresh()
@@ -253,7 +258,7 @@ final class ShortcutGuide: NSPanel, NSSearchFieldDelegate {
         guard editor == nil, let body = contentView else { return }
         makeFirstResponder(nil)
         for button in buttons { button.isEnabled = false }
-        for view in body.subviews where view.frame.minX > 182 { view.isHidden = true }
+        for view in body.subviews where view.frame.minX > 222 { view.isHidden = true }
         let page = ShortcutEditor(settings: settings, action: action) { [weak self] in self?.stopEditing() }
         body.addSubview(page)
         editor = page
@@ -273,7 +278,7 @@ final class ShortcutGuide: NSPanel, NSSearchFieldDelegate {
         editor.removeFromSuperview()
         self.editor = nil
         for button in buttons { button.isEnabled = true }
-        for view in contentView?.subviews ?? [] where view.frame.minX > 182 { view.isHidden = false }
+        for view in contentView?.subviews ?? [] where view.frame.minX > 222 { view.isHidden = false }
         refresh()
         makeFirstResponder(search)
     }
@@ -295,7 +300,7 @@ final class ShortcutGuide: NSPanel, NSSearchFieldDelegate {
         restoreAll.isEnabled = !settings.overrides.isEmpty
         let query = search.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
         entries = Shortcut.results(in: section, query: query, overrides: settings.overrides)
-        heading.stringValue = query.isEmpty ? section.rawValue : "搜索结果 · " + String(entries.count)
+        heading.stringValue = query.isEmpty ? L(section.rawValue) : L("搜索结果 · ") + String(entries.count)
         for button in buttons {
             button.selected = query.isEmpty && section == button.section
             button.setAccessibilitySelected(button.selected)
@@ -354,12 +359,12 @@ final class ShortcutGuide: NSPanel, NSSearchFieldDelegate {
 private final class GuideBackground: Surface {
     override func draw(_ dirtyRect: NSRect) {
         bounds.paint(.controlBackgroundColor)
-        let sidebar = NSRect(x: 0, y: 0, width: 182, height: bounds.height)
+        let sidebar = NSRect(x: 0, y: 0, width: 222, height: bounds.height)
         sidebar.paint(.windowBackgroundColor)
         sidebar.paint(Palette.accent.withAlphaComponent(0.035))
-        NSRect(x: 182, y: 0, width: 1, height: bounds.height).paint(.separatorColor)
+        NSRect(x: 222, y: 0, width: 1, height: bounds.height).paint(.separatorColor)
         NSRect(x: 23, y: 122, width: 136, height: 1).paint(.separatorColor)
-        for y: CGFloat in [69, 438] { NSRect(x: 183, y: y, width: 511, height: 1).paint(.separatorColor) }
+        for y: CGFloat in [69, 438] { NSRect(x: 223, y: y, width: 641, height: 1).paint(.separatorColor) }
     }
 }
 
@@ -368,7 +373,8 @@ private final class SectionButton: ToolButton {
 
     init(_ section: Shortcut.Section) {
         self.section = section
-        super.init(nil, section.rawValue)
+        super.init(nil, L(section.rawValue))
+        toolTip = L(section.rawValue)
         toolTip = nil
     }
 
@@ -381,7 +387,7 @@ private final class SectionButton: ToolButton {
         let config = NSImage.SymbolConfiguration(paletteColors: [tint])
         let icon = symbol(section.symbolName)?.withSymbolConfiguration(config)
         drawIcon(icon, in: NSRect(x: 12, y: 9, width: 18, height: 18))
-        section.rawValue.paint(NSRect(x: 40, y: 0, width: 115, height: 36),
+        L(section.rawValue).paint(NSRect(x: 40, y: 0, width: 155, height: 36),
                                font: .systemFont(ofSize: 13.5, weight: selected ? .semibold : .regular), color: color)
     }
 }
@@ -396,13 +402,15 @@ final class ShortcutRow: ToolButton {
         self.item = item
         self.first = first
         self.custom = custom
-        super.init(nil, item.title)
+        super.init(nil, L(item.title))
         isEnabled = item.action != nil
-        toolTip = isEnabled ? "修改「" + item.title + "」的快捷键" : item.keys.isEmpty ? nil : "由 macOS 控制"
+        toolTip = isEnabled ? L("修改「{0}」的快捷键", L(item.title)) : item.keys.isEmpty ? nil : L("由 macOS 控制")
+        // 长说明截断时，鼠标悬停和旁白仍可获得完整的手势和操作说明。
+        toolTip = [toolTip ?? L(item.title), L(item.gesture), L(item.note)].filter { !$0.isEmpty }.joined(separator: "\n")
         if !isEnabled { setAccessibilityRole(.staticText) }
-        let labels = ["⌃": "Control", "⌘": "Command", "⇧": "Shift", "⌥": "Option", "⌫": "删除键", "↑": "向上键"]
-        let keys = item.keys.map { labels[$0] ?? $0 }.joined(separator: " 加 ")
-        setAccessibilityLabel([item.title, keys, item.gesture, item.note, isEnabled ? "修改快捷键" : ""].filter { !$0.isEmpty }.joined(separator: "，"))
+        let labels = ["⌃": "Control", "⌘": "Command", "⇧": "Shift", "⌥": "Option", "⌫": L("删除键"), "↑": L("向上键")]
+        let keys = item.keys.map { labels[$0] ?? L($0) }.joined(separator: L(" 加 "))
+        setAccessibilityLabel([L(item.title), keys, L(item.gesture), L(item.note), isEnabled ? L("修改快捷键") : ""].filter { !$0.isEmpty }.joined(separator: "，"))
     }
 
     required init?(coder: NSCoder) { fatalError("仅使用代码创建") }
@@ -421,19 +429,20 @@ final class ShortcutRow: ToolButton {
                      in: NSRect(x: right - 14, y: bounds.midY - 7, width: 14, height: 14))
             right -= 25
             if item.keys.isEmpty {
-                "未设置".paint(NSRect(x: right - 62, y: 0, width: 62, height: bounds.height),
+                L("未设置").paint(NSRect(x: right - 62, y: 0, width: 62, height: bounds.height),
                             font: .systemFont(ofSize: 12), color: color, align: .right)
                 right -= 62
             }
         }
-        if !item.gesture.isEmpty {
+        if !L(item.gesture).isEmpty {
             let font = NSFont.systemFont(ofSize: 12.5)
-            let width = ceil((item.gesture as NSString).size(withAttributes: [.font: font]).width) + 2
+            let width = min(bounds.width * 0.47, ceil((L(item.gesture) as NSString).size(withAttributes: [.font: font]).width) + 2)
             right -= width
-            item.gesture.paint(NSRect(x: right, y: 0, width: width, height: bounds.height),
+            L(item.gesture).paint(NSRect(x: right, y: 0, width: width, height: bounds.height),
                                font: font, color: .secondaryLabelColor, align: .right)
         }
-        for key in item.keys.reversed() {
+        for token in item.keys.reversed() {
+            let key = L(token)
             let font = NSFont.systemFont(ofSize: key.count == 1 ? 14 : 12, weight: .medium)
             let width = max(27, ceil((key as NSString).size(withAttributes: [.font: font]).width) + 16)
             let cap = NSRect(x: right - width, y: floor(bounds.midY) - 12, width: width, height: 25)
@@ -445,11 +454,11 @@ final class ShortcutRow: ToolButton {
             right = cap.minX - 5
         }
         let width = right - inset - 12
-        let detail = !item.note.isEmpty
-        item.title.paint(NSRect(x: inset, y: detail ? bounds.midY - 19 : 0, width: width, height: detail ? 21 : bounds.height),
+        let detail = !L(item.note).isEmpty
+        L(item.title).paint(NSRect(x: inset, y: detail ? bounds.midY - 19 : 0, width: width, height: detail ? 21 : bounds.height),
                          font: .systemFont(ofSize: 13.5, weight: .medium))
         if detail {
-            item.note.paint(NSRect(x: inset, y: bounds.midY + 1, width: width, height: 17),
+            L(item.note).paint(NSRect(x: inset, y: bounds.midY + 1, width: width, height: 17),
                             font: .systemFont(ofSize: 11.5), color: .secondaryLabelColor)
         }
     }

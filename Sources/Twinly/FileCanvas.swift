@@ -27,7 +27,7 @@ final class FileCanvas: Surface, NSDraggingSource {
         let active = board.pane?.isActive == true
         if board.hasDraft { board.pane?.windowHost?.inlineName.paintDraft(in: board) }
         else if board.items.isEmpty {
-            let message = board.pane?.emptyMessage(for: board) ?? "文件夹为空"
+            let message = board.pane?.emptyMessage(for: board) ?? L("文件夹为空")
             message.paint(bounds.insetBy(dx: 12, dy: 0), color: .secondaryLabelColor, align: .center)
             return
         }

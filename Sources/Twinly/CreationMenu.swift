@@ -6,7 +6,7 @@ final class TemplateMenu: NSMenu, NSMenuDelegate {
 
     init(_ targetWindow: @escaping () -> TwinlyWindow?) {
         self.targetWindow = targetWindow
-        super.init(title: "从模板新建")
+        super.init(title: L("从模板新建"))
         delegate = self
     }
 
@@ -17,7 +17,7 @@ final class TemplateMenu: NSMenu, NSMenuDelegate {
         if let host = targetWindow(), host.isolated || host.window === NSApp.keyWindow {
             host.addTemplates(to: self, in: host.active.tab.location)
         } else {
-            add("管理模板…", icon: "gearshape") { (NSApp.delegate as? TwinlyApp)?.showSettings(templates: true) }
+            add(L("管理模板…"), icon: "gearshape") { (NSApp.delegate as? TwinlyApp)?.showSettings(templates: true) }
         }
     }
 }
@@ -31,10 +31,10 @@ extension TwinlyWindow {
 
     func addCreationItems(to menu: NSMenu, in parent: URL, expanded: Bool = false) {
         let allowed = !running && active.canWriteHere
-        let folder = menu.add("新建文件夹", icon: "folder.badge.plus", enabled: allowed) { [weak self] in
+        let folder = menu.add(L("新建文件夹"), icon: "folder.badge.plus", enabled: allowed) { [weak self] in
             self?.newFolder(in: parent)
         }
-        let file = menu.add("新建文件", icon: "doc.badge.plus", enabled: allowed) { [weak self] in
+        let file = menu.add(L("新建文件"), icon: "doc.badge.plus", enabled: allowed) { [weak self] in
             self?.newFile(in: parent)
         }
         shortcuts.bind(.newFolder, to: folder)
@@ -45,20 +45,21 @@ extension TwinlyWindow {
         } else {
             let templates = NSMenu()
             addTemplates(to: templates, in: parent)
-            menu.add("从模板新建", icon: "doc.on.doc", enabled: allowed) {}.submenu = templates
+            menu.add(L("从模板新建"), icon: "doc.on.doc", enabled: allowed) {}.submenu = templates
             menu.divider()
         }
     }
 
     func addTemplates(to menu: NSMenu, in parent: URL) {
         let prefs = TemplatePreferences(defaults)
-        for template in prefs.enabled {
-            menu.add(template.displayName, icon: template.office ? "doc.richtext" : "doc.text", enabled: !running && active.canWriteHere) { [weak self] in
+        let templates = prefs.enabled
+        for (template, title) in zip(templates, FileTemplate.menuTitles(templates)) {
+            menu.add(title, icon: template.office ? "doc.richtext" : "doc.text", enabled: !running && active.canWriteHere) { [weak self] in
                 self?.newFile(in: parent, template: template)
             }
         }
         menu.divider()
-        menu.add("管理模板…", icon: "gearshape") { (NSApp.delegate as? TwinlyApp)?.showSettings(templates: true) }
+        menu.add(L("管理模板…"), icon: "gearshape") { (NSApp.delegate as? TwinlyApp)?.showSettings(templates: true) }
     }
 
     func newFolder(in parent: URL? = nil) {
@@ -72,13 +73,13 @@ extension TwinlyWindow {
 
     private func prepareCreation(in parent: URL, template: FileTemplate?, edit: Bool) {
         guard !running, inlineName.board == nil, window?.attachedSheet == nil else {
-            announce("请先完成当前操作")
+            announce(L("请先完成当前操作"))
             return
         }
         guard active.canWriteHere, active.spring == nil,
               let board = ([active.board] + active.parents).first(where: {
                   !$0.isHidden && $0.location.standardizedFileURL.path == parent.standardizedFileURL.path
-              }) else { announce("请先打开一个可写入的目录"); return }
+              }) else { announce(L("请先打开一个可写入的目录")); return }
         let item = NewItem(in: parent, template: template)
         do {
             let name = try item.suggestedName()
@@ -95,11 +96,11 @@ extension TwinlyWindow {
         run(.create(item, name)) { [weak self] result in
             guard let self, open, let receipt = result.creations.first, receipt.matches() else { return }
             guard NewItem.canAutoOpen(receipt.url) else {
-                self.announce("已创建，当前类型需手动打开")
+                self.announce(L("已创建，当前类型需手动打开"))
                 return
             }
             if NSWorkspace.shared.open(receipt.url) { self.recentFiles.record(receipt.url) }
-            else { self.announce("已创建文件，未能打开，请选择打开方式") }
+            else { self.announce(L("已创建文件，未能打开，请选择打开方式")) }
         }
     }
 }

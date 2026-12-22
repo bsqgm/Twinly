@@ -1,0 +1,7 @@
+/* 由系统显示的文件访问用途与文件夹类型名。保持与 Messages.json 中同语言文案一致。 */
+"NSDesktopFolderUsageDescription" = "Afficher les fichiers du bureau ou repérer et ouvrir le dossier choisi si le double-clic est activé.";
+"NSDocumentsFolderUsageDescription" = "Afficher et organiser les fichiers à l’ouverture de Documents.";
+"NSDownloadsFolderUsageDescription" = "Afficher et organiser les fichiers à l’ouverture de Téléchargements.";
+"NSRemovableVolumesUsageDescription" = "Parcourir le disque amovible choisi et transférer des fichiers entre dossiers.";
+"NSNetworkVolumesUsageDescription" = "Parcourir le partage réseau monté de votre choix et transférer des fichiers.";
+"文件夹" = "Dossier";

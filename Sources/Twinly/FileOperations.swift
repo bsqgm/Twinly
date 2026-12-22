@@ -58,7 +58,7 @@ struct JobResult {
     mutating func created(_ url: URL) {
         produced.append(url)
         if let receipt = Creation(url) { creations.append(receipt) }
-        else { failures.append("已创建「" + url.lastPathComponent + "」，但无法安全记录撤销所需的信息。") }
+        else { failures.append(L("已创建「{0}」，但无法安全记录撤销所需的信息。", url.lastPathComponent)) }
     }
 }
 
@@ -80,12 +80,12 @@ enum FileJob {
     var action: String {
         switch self {
         case .create(let item, _): return item.action
-        case .rename: return "重命名"
-        case .transfer(_, _, let move): return move ? "移动" : "复制"
-        case .trash: return "移到废纸篓"
-        case .undo, .undoCreation, .restoreColors: return "撤销"
-        case .restore: return "还原"
-        case .color(_, let value): return value == 0 ? "移除颜色标签" : "设置颜色标签"
+        case .rename: return L("重命名")
+        case .transfer(_, _, let move): return move ? L("移动") : L("复制")
+        case .trash: return L("移到废纸篓")
+        case .undo, .undoCreation, .restoreColors: return L("撤销")
+        case .restore: return L("还原")
+        case .color(_, let value): return value == 0 ? L("移除颜色标签") : L("设置颜色标签")
         }
     }
 
@@ -95,26 +95,26 @@ enum FileJob {
         guard !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
               name != ".", name != "..",
               !name.unicodeScalars.contains(where: { $0 == "\0" || $0 == "/" || $0 == ":" }) else {
-            throw FileIssue("请填写有效名称，不要包含斜杠或冒号。")
+            throw FileIssue(L("请填写有效名称，不要包含斜杠或冒号。"))
         }
         return parent.appendingPathComponent(name, isDirectory: directory)
     }
 
     private static func requireFree(_ url: URL) throws {
         // fileExists 会漏掉悬空链接。使用 lstat 也能保护这些已有的目录项。
-        guard Identity(url) == nil else { throw FileIssue("已存在「\(url.lastPathComponent)」，没有覆盖原项目。") }
+        guard Identity(url) == nil else { throw FileIssue(L("已存在「{0}」，没有覆盖原项目。", url.lastPathComponent)) }
     }
 
     private static func ensureSafeTarget(_ source: URL, _ target: URL) throws {
         let resolved = target.resolvingSymlinksInPath().standardizedFileURL
         guard let original = Identity(source), source.path != "/" else {
-            throw FileIssue("找不到源项目或不支持操作磁盘根目录。")
+            throw FileIssue(L("找不到源项目或不支持操作磁盘根目录。"))
         }
         // 同时按路径和实际目录编号检查，拦截通过链接和大小写差异绕回源目录的情况。
         let path = source.standardizedFileURL.path
         if resolved.path == path || resolved.path.hasPrefix(path + "/") ||
             Directory.ancestors(resolved).contains(where: { Identity($0) == original }) {
-            throw FileIssue("不能把文件夹放入它自身或子目录。")
+            throw FileIssue(L("不能把文件夹放入它自身或子目录。"))
         }
     }
 
@@ -136,11 +136,11 @@ enum FileJob {
         let ext = directory ? "" : (name as NSString).pathExtension
         let base = ext.isEmpty ? name : (name as NSString).deletingPathExtension
         for n in 1...9999 {
-            let suffix = n == 1 ? " 副本" : " 副本 \(n)"
+            let suffix = n == 1 ? L(" 副本") : L(" 副本 {0}", n)
             let candidate = parent.appendingPathComponent(base + suffix + (ext.isEmpty ? "" : "." + ext), isDirectory: directory)
             if Identity(candidate) == nil { return candidate }
         }
-        throw FileIssue("无法生成可用的副本名称。")
+        throw FileIssue(L("无法生成可用的副本名称。"))
     }
 
     /// 外部拖放可能同时带来文件夹及它包含的文件。去掉重复和被父目录覆盖的项目。
@@ -175,7 +175,7 @@ enum FileJob {
         case .rename(let old, let name, let expected):
             attempt(old) {
                 // 编辑框打开后，同一路径可能已被其他应用替换。队列真正执行时再次核验身份。
-                if let expected, Identity(old) != expected { throw FileIssue("原项目已移走或被替换，未重命名。") }
+                if let expected, Identity(old) != expected { throw FileIssue(L("原项目已移走或被替换，未重命名。")) }
                 let dest = try Self.child(name, under: old.deletingLastPathComponent(), directory: old.hasDirectoryPath)
                 if old.lastPathComponent == name { return }
                 try Self.requireFree(dest)
@@ -200,7 +200,7 @@ enum FileJob {
         case .trash(let urls):
             for url in Self.distinct(urls) {
                 attempt(url) {
-                    guard url.path != "/" else { throw FileIssue("不支持操作磁盘根目录。") }
+                    guard url.path != "/" else { throw FileIssue(L("不支持操作磁盘根目录。")) }
                     let output = try bin.put(url)
                     result.moved.append(Relocation(url, output, trashed: true))
                 }
@@ -209,14 +209,14 @@ enum FileJob {
             var touched = Set<String>()
             for item in urls where item.isFileURL && touched.insert(item.path).inserted {
                 attempt(item) {
-                    guard let id = Identity(item) else { throw FileIssue("项目已经不存在。") }
+                    guard let id = Identity(item) else { throw FileIssue(L("项目已经不存在。")) }
                     let before = try ColorState.read(item)
                     if before.color == value { return }
                     let after = try ColorState.write(value, to: item)
                     if before != after {
                         result.colors.append(Recolor(url: item, identity: id, before: before, after: after))
                     }
-                    guard after.color == value else { throw FileIssue("磁盘没有保存这个颜色，请检查写入权限。") }
+                    guard after.color == value else { throw FileIssue(L("磁盘没有保存这个颜色，请检查写入权限。")) }
                 }
             }
         case .restoreColors(let changes):
@@ -225,7 +225,7 @@ enum FileJob {
             for receipt in items.reversed() {
                 attempt(receipt.url) {
                     guard receipt.url.path != "/", receipt.matches() else {
-                        throw FileIssue("项目已变更、移走或被替换，已保留现状。")
+                        throw FileIssue(L("项目已变更、移走或被替换，已保留现状。"))
                     }
                     let output = try bin.put(receipt.url)
                     result.moved.append(Relocation(receipt.url, output, trashed: true))
@@ -235,7 +235,7 @@ enum FileJob {
             for move in moves {
                 attempt(move.new) {
                     guard move.trashed, let identity = move.identity, Identity(move.new) == identity else {
-                        throw FileIssue("废纸篓中原项目已移走或被替换。")
+                        throw FileIssue(L("废纸篓中原项目已移走或被替换。"))
                     }
                     let parent = move.old.deletingLastPathComponent()
                     try Self.ensureSafeTarget(move.new, parent)
@@ -250,7 +250,7 @@ enum FileJob {
             for move in moves.reversed() {
                 attempt(move.new) {
                     guard let identity = move.identity, Identity(move.new) == identity else {
-                        throw FileIssue("该项目已被替换或移走，无法安全撤销。")
+                        throw FileIssue(L("该项目已被替换或移走，无法安全撤销。"))
                     }
                     try Self.requireFree(move.old)
                     try fm.moveItem(at: move.new, to: move.old)

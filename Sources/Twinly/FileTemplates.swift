@@ -11,7 +11,25 @@ struct FileTemplate: Codable, Equatable {
 
     var builtIn: Bool { id.hasPrefix("builtin.") }
     var office: Bool { builtIn && ["docx", "xlsx", "pptx"].contains(ext) }
-    var displayName: String { ext.isEmpty ? title : title + "  ." + ext }
+    // 保持保存和去重使用的标题不变。切换语言后，即使自定义模板与译名相同也不丢弃。
+    var displayTitle: String { builtIn ? L(title) : title }
+    var displayName: String { ext.isEmpty ? displayTitle : displayTitle + "  ." + ext }
+    var originalName: String { ext.isEmpty ? title : title + "  ." + ext }
+
+    /// 两种语言的内置模板译名可能刚好与已有模板重名。仅为重复的菜单项添加序号，
+    /// 不更改模板本身，也不让 NSPopUpButton 去重后选中错误的原文件。
+    static func menuTitles(_ items: [FileTemplate]) -> [String] {
+        var used = Set<String>()
+        return items.map { item in
+            var label = item.displayName
+            var index = 1
+            while !used.insert(label.lowercased()).inserted {
+                index += 1
+                label = item.displayName + " · " + String(index)
+            }
+            return label
+        }
+    }
 
     static let builtins: [FileTemplate] = [
         .init(id: "builtin.txt", title: "文本文档", ext: "txt"),
@@ -22,11 +40,11 @@ struct FileTemplate: Codable, Equatable {
         .init(id: "builtin.json", title: "JSON", ext: "json", content: "{}\n"),
         .init(id: "builtin.html", title: "HTML", ext: "html", content: """
             <!doctype html>
-            <html lang="zh-CN">
+            <html lang="\(TwinlyLanguage.current.rawValue)">
             <head>
               <meta charset="utf-8">
               <meta name="viewport" content="width=device-width, initial-scale=1">
-              <title>未命名文档</title>
+              <title>\(L("未命名文档"))</title>
             </head>
             <body>
 
@@ -46,16 +64,16 @@ struct FileTemplate: Codable, Equatable {
     private var validationError: String? {
         if title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ||
             title.rangeOfCharacter(from: .controlCharacters) != nil {
-            return "请填写单行模板名称。"
+            return L("请填写单行模板名称。")
         }
         let forbidden = CharacterSet(charactersIn: "/\\:").union(.whitespacesAndNewlines).union(.controlCharacters)
         if ext.hasPrefix(".") || ext.hasSuffix(".") || ext.contains("..") || ext.rangeOfCharacter(from: forbidden) != nil {
-            return "扩展名不能包含空格、路径字符或空段。"
+            return L("扩展名不能包含空格、路径字符或空段。")
         }
         if let source {
-            guard source.isFileURL, source.pathExtension == ext, content.isEmpty else { return "导入的文件位置或扩展名无效。" }
+            guard source.isFileURL, source.pathExtension == ext, content.isEmpty else { return L("导入的文件位置或扩展名无效。") }
         } else if Self.officeExtensions.contains((ext.split(separator: ".").last ?? "").lowercased()) {
-            return "请使用内置 Office 模板或导入现有文档。"
+            return L("请使用内置 Office 模板或导入现有文档。")
         }
         return nil
     }
@@ -67,7 +85,7 @@ struct FileTemplate: Codable, Equatable {
         self.title = title.trimmingCharacters(in: .whitespacesAndNewlines)
         if source == nil {
             let suffix = ext.trimmingCharacters(in: .whitespacesAndNewlines)
-            if suffix == "." { throw FileIssue("无需扩展名时请留空。") }
+            if suffix == "." { throw FileIssue(L("无需扩展名时请留空。")) }
             self.ext = suffix.hasPrefix(".") ? String(suffix.dropFirst()) : suffix
             self.content = content
         }
@@ -104,9 +122,9 @@ struct TemplatePreferences {
         guard let data = defaults.data(forKey: Self.key),
               let saved = try? PropertyListDecoder().decode(Saved.self, from: data) else { return }
         var names = Set(templates.map { $0.title.lowercased() })
-        var labels = Set(templates.map { $0.displayName.lowercased() })
+        var labels = Set(templates.map { $0.originalName.lowercased() })
         for item in saved.custom where item.validCustom && names.insert(item.title.lowercased()).inserted &&
-            labels.insert(item.displayName.lowercased()).inserted {
+            labels.insert(item.originalName.lowercased()).inserted {
             templates.append(item)
         }
         // 去重并补上升级后新增的内置类型，损坏的配置不能覆盖内置文档或使列表为空。
@@ -157,6 +175,7 @@ struct TemplatePreferences {
     private func conflicts(_ item: FileTemplate) -> Bool {
         templates.contains { other in
             other.id != item.id && (other.title.caseInsensitiveCompare(item.title) == .orderedSame ||
+                other.originalName.caseInsensitiveCompare(item.originalName) == .orderedSame ||
                 other.displayName.caseInsensitiveCompare(item.displayName) == .orderedSame)
         }
     }
@@ -165,12 +184,12 @@ struct TemplatePreferences {
     mutating func saveTemplate(title: String, ext: String, content: String, row: Int? = nil) throws -> Int {
         var item = FileTemplate(title: "", ext: "")
         if let row {
-            guard templates.indices.contains(row), !templates[row].builtIn else { throw FileIssue("不能修改内置模板。") }
+            guard templates.indices.contains(row), !templates[row].builtIn else { throw FileIssue(L("不能修改内置模板。")) }
             item = templates[row]
         }
         try item.setText(title: title, ext: ext, content: content)
         guard !conflicts(item) else {
-            throw FileIssue("这个名称已用于其他模板，请换个名称。")
+            throw FileIssue(L("这个名称已用于其他模板，请换个名称。"))
         }
         if let row { templates[row] = item }
         else { templates.append(item) }
@@ -180,10 +199,10 @@ struct TemplatePreferences {
 
     @discardableResult
     mutating func importFile(_ url: URL) throws -> Int {
-        guard url.isFileURL else { throw FileIssue("请选择本机上的普通文件。") }
+        guard url.isFileURL else { throw FileIssue(L("请选择本机上的普通文件。")) }
         let info = try url.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey, .isAliasFileKey])
         guard info.isRegularFile == true, info.isSymbolicLink != true, info.isAliasFile != true else {
-            throw FileIssue("请选择普通文件。文件夹、替身和符号链接不能作为模板。")
+            throw FileIssue(L("请选择普通文件。文件夹、替身和符号链接不能作为模板。"))
         }
         let base = url.deletingPathExtension().lastPathComponent.trimmingCharacters(in: .whitespacesAndNewlines)
         var item = FileTemplate(title: base, ext: url.pathExtension, source: url)

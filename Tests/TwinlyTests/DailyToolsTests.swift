@@ -78,7 +78,7 @@ final class DailyToolsTests: XCTestCase {
         XCTAssertFalse(totals.entries.contains { $0.name == "示例.app" })
         // 父目录未统计时，选择的已知文件仍应计入合计并明确提示不完整。
         let selected = plain.entries.filter { $0.name == "安装" || $0.name == "说明.md" }
-        XCTAssertEqual(Entry.sum(selected), "已知 " + ByteCountFormatter.string(fromByteCount: 800, countStyle: .file))
+        XCTAssertEqual(Entry.sum(selected), L("已知 ") + ByteCountFormatter.string(fromByteCount: 800, countStyle: .file))
     }
 
     func testSearchComposesAllConditionsAndPreservesQuery() throws {
@@ -206,7 +206,7 @@ final class DailyToolsTests: XCTestCase {
         let restored = restore.run(bin: mock)
         ledger.merge(restored.moved)
         steps.finish(restore, result: restored, undoing: false)
-        XCTAssertEqual(restored.produced.first?.lastPathComponent, "说明 副本.md")
+        XCTAssertEqual(restored.produced.first?.lastPathComponent, "说明" + L(" 副本") + ".md")
         XCTAssertEqual(try Data(contentsOf: occupied).count, 4)
         XCTAssertEqual(try Data(contentsOf: XCTUnwrap(restored.produced.first)).count, 420)
         XCTAssertEqual(ledger.records.count, 1)

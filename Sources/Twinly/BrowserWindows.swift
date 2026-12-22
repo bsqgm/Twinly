@@ -105,7 +105,7 @@ final class BrowserWindows {
                 guard let self else { return }
                 guard !locations.isEmpty else {
                     self.reopen()
-                    self.front?.announce("找不到可显示的本地文件或文件夹")
+                    self.front?.announce(L("找不到可显示的本地文件或文件夹"))
                     return
                 }
                 self.open(locations)

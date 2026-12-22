@@ -164,20 +164,20 @@ final class WindowTests: XCTestCase {
         host.favorites.place(left, group: host.favorites.groups.first?.id)
         host.saveFavorites()
         // 侧栏齿轮直接打开设置，显示偏好保留在顶部更多菜单。
-        let gear = try XCTUnwrap(host.root.sidebar.subviews.compactMap { $0 as? ToolButton }.first { $0.toolTip == "Twinly 设置" })
+        let gear = try XCTUnwrap(host.root.sidebar.subviews.compactMap { $0 as? ToolButton }.first { $0.toolTip == L("Twinly 设置") })
         XCTAssertNil(gear.menuForClick)
         XCTAssertNotNil(gear.invoke)
-        let settingsTitles = ["Twinly 设置…", "显示隐藏文件", "按修改时间着色", "紧凑列表", "跟随系统外观"]
+        let settingsTitles = [L("Twinly 设置…"), L("显示隐藏文件"), L("按修改时间着色"), L("紧凑列表"), L("跟随系统外观")]
         let settingsMenu = host.preferencesMenu()
         XCTAssertEqual(settingsMenu.items.filter { !$0.isSeparatorItem }.map(\.title), settingsTitles)
-        let nestedSettings = try XCTUnwrap(host.optionsMenu().item(withTitle: "显示与设置")?.submenu)
+        let nestedSettings = try XCTUnwrap(host.optionsMenu().item(withTitle: L("显示与设置"))?.submenu)
         XCTAssertEqual(nestedSettings.items.map(\.title), settingsMenu.items.map(\.title))
-        XCTAssertNil(settingsMenu.item(withTitle: "查看废纸篓"))
+        XCTAssertNil(settingsMenu.item(withTitle: L("查看废纸篓")))
         // 使用同一份应用菜单，覆盖窗口真正启动时的命令绑定。
         let previousMenu = NSApp.windowsMenu
         let menu = TwinlyApp().makeMenu(host)
         defer { NSApp.windowsMenu = previousMenu }
-        XCTAssertTrue(menu.items.contains { $0.submenu?.item(withTitle: "编辑路径")?.keyEquivalent == "l" })
+        XCTAssertTrue(menu.items.contains { $0.submenu?.item(withTitle: L("编辑路径"))?.keyEquivalent == "l" })
         host.start()
         try await waitFor { host.left.board.items.count == 15 && host.right.board.items.count == 12 }
         host.root.layoutSubtreeIfNeeded()
@@ -188,7 +188,7 @@ final class WindowTests: XCTestCase {
         pane.board.select(original)
         pane.updateQuickFilter("项目")
         XCTAssertEqual(pane.board.items.count, 2)
-        XCTAssertEqual(pane.matchCount.stringValue, "2 / 15 项")
+        XCTAssertEqual(pane.matchCount.stringValue, L("{0} / {1} 项", 2, 15))
         XCTAssertTrue(pane.board.selected.contains(0))
         XCTAssertTrue(pane.control(pane.seek, textView: NSTextView(frame: .zero), doCommandBy: #selector(NSResponder.moveDown(_:))))
         XCTAssertTrue(pane.board.selected.contains(1))
@@ -249,8 +249,8 @@ final class WindowTests: XCTestCase {
         try draw(host.root, name: "Twinly-Rename")
         host.inlineName.cancel()
         XCTAssertNotNil(host.left.availableBytes)
-        XCTAssertNotNil(host.locationMenu(left).item(withTitle: "上移"))
-        XCTAssertNotNil(host.itemMenu(host.left.board.selectedURLs, in: left).item(withTitle: "设置标签")?.submenu)
+        XCTAssertNotNil(host.locationMenu(left).item(withTitle: L("上移")))
+        XCTAssertNotNil(host.itemMenu(host.left.board.selectedURLs, in: left).item(withTitle: L("设置标签"))?.submenu)
         let preview = FilterSheet(pane: host.left)
         preview.panel.appearance = NSAppearance(named: .aqua)
         preview.ext.stringValue = "pdf, md, png"
@@ -382,7 +382,7 @@ final class WindowTests: XCTestCase {
         // 让最窄双栏中的右侧网格给滑杆留出空间后，仍能完整展示容量和单位。
         let footer = host.right.footerText(width: 170)
         let free = try XCTUnwrap(host.right.availableBytes)
-        XCTAssertTrue(footer.contains("可用 " + ByteCountFormatter.string(fromByteCount: free, countStyle: .file)))
+        XCTAssertTrue(footer.contains(L("可用 ") + ByteCountFormatter.string(fromByteCount: free, countStyle: .file)))
         XCTAssertLessThanOrEqual((footer as NSString).size(withAttributes: [.font: NSFont.systemFont(ofSize: 11.5)]).width, 170)
         host.root.notice.message = ""
         try draw(host.root, name: "Twinly-Compact")
@@ -445,12 +445,12 @@ final class WindowTests: XCTestCase {
         try await waitFor { !pane.reading && pane.board.items.count == 1 }
         pane.board.select(0)
         XCTAssertEqual(pane.board.selectedItem?.name, a.lastPathComponent)
-        XCTAssertNotNil(host.trashMenu(pane.board.selectedURLs).item(withTitle: "还原到原位置"))
+        XCTAssertNotNil(host.trashMenu(pane.board.selectedURLs).item(withTitle: L("还原到原位置")))
         host.restoreSelected()
         try await waitFor { !host.running && !pane.reading && pane.board.items.isEmpty }
         XCTAssertNil(suite.data(forKey: "trashIndex"))
         XCTAssertEqual(try Data(contentsOf: a).count, 900)
-        XCTAssertEqual(host.undoSteps.latest?.title, "还原")
+        XCTAssertEqual(host.undoSteps.latest?.title, L("还原"))
         host.undoMove()
         try await waitFor { !host.running && !pane.reading && pane.board.items.count == 1 }
         XCTAssertNil(Identity(a))
@@ -558,7 +558,7 @@ final class WindowTests: XCTestCase {
             XCTAssertNil(edit.board)
             XCTAssertFalse(host.running)
         }
-        XCTAssertNotNil(host.itemMenu(board.selectedURLs, in: root).item(withTitle: "重命名"))
+        XCTAssertNotNil(host.itemMenu(board.selectedURLs, in: root).item(withTitle: L("重命名")))
         XCTAssertTrue(host.undoSteps.steps.isEmpty)
 
         // 已选中的文件夹上快速双击应直接进入。迟到的定时任务不能落在新目录中的同一行。

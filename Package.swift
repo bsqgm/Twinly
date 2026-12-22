@@ -7,7 +7,8 @@ let package = Package(
     platforms: [.macOS(.v13)],
     products: [.executable(name: "Twinly", targets: ["Twinly"])],
     targets: [
-        .executableTarget(name: "Twinly", resources: [.copy("Twinly.png")]),
+        // 将整个目录原样复制，SwiftPM 和独立应用共用同一份界面词表。
+        .executableTarget(name: "Twinly", resources: [.copy("Twinly.png"), .copy("Localization")]),
         .testTarget(name: "TwinlyTests", dependencies: ["Twinly"])
     ]
 )

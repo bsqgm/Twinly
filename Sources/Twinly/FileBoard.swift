@@ -144,7 +144,7 @@ final class FileBoard: Surface {
         resizeDocument()
         scrollTo(offset)
         canvas.needsDisplay = true
-        canvas.setAccessibilityLabel("\(Directory.title(directory))，\(rows.count) 个项目")
+        canvas.setAccessibilityLabel(L("{0}，{1} 个项目", Directory.title(directory), rows.count))
     }
 
     override func layout() {

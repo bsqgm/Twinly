@@ -13,16 +13,16 @@ final class BrowserPane: Surface {
     var parents: [FileBoard] = []
     let scale = NSSlider(value: 140, minValue: 83, maxValue: 240, target: nil, action: nil)
     let seek = NSTextField()
-    let closeQuick = ToolButton("xmark", "退出快速筛选 (Esc)", size: 11)
+    let closeQuick = ToolButton("xmark", L("退出快速筛选 (Esc)"), size: 11)
     let sortHeaders = [Order.name, .modified, .size].map { SortHeader($0) }
     let matchCount = NSTextField(labelWithString: "")
-    let retry = ToolButton("arrow.clockwise", "重新读取")
+    let retry = ToolButton("arrow.clockwise", L("重新读取"))
     let busy = NSProgressIndicator()
     private let worker = OperationQueue()
     private var serial = 0
     private var pathRequest = 0
     private var lookup: IndexLookup?
-    let stopButton = ToolButton("stop.circle", "停止读取并返回普通目录")
+    let stopButton = ToolButton("stop.circle", L("停止读取并返回普通目录"))
     var availableBytes: Int64?
     var notice = ""
     var combinedResults: Bool { tab.scope != nil || tab.filter.deep }
@@ -71,20 +71,20 @@ final class BrowserPane: Surface {
         retry.invoke = { [weak self] in self?.reload() }
         scale.target = self
         scale.action = #selector(resizeGrid)
-        scale.toolTip = "缩略图大小"
+        scale.toolTip = L("缩略图大小")
         seek.isHidden = true
         seek.isBezeled = false
         seek.drawsBackground = false
         seek.font = .systemFont(ofSize: 13, weight: .medium)
-        seek.placeholderString = "输入名称"
-        seek.setAccessibilityLabel("快速筛选文件名")
+        seek.placeholderString = L("输入名称")
+        seek.setAccessibilityLabel(L("快速筛选文件名"))
         seek.delegate = self
         seek.focusRingType = .none
         matchCount.isHidden = true
         matchCount.font = .monospacedDigitSystemFont(ofSize: 11, weight: .medium)
         matchCount.textColor = .secondaryLabelColor
         matchCount.alignment = .right
-        setAccessibilityLabel("文件浏览区")
+        setAccessibilityLabel(L("文件浏览区"))
     }
 
     required init?(coder: NSCoder) { fatalError("仅使用代码创建") }
@@ -114,7 +114,7 @@ final class BrowserPane: Surface {
     func addTab(_ url: URL) { changeTabs { book.add(BrowserTab(url, view: tab.view)) } }
     func closeTab(_ i: Int) {
         if book.items.indices.contains(i), book.items[i].pinned {
-            windowHost?.announce("请先取消固定")
+            windowHost?.announce(L("请先取消固定"))
             return
         }
         changeTabs { book.close(i) }
@@ -286,7 +286,7 @@ final class BrowserPane: Surface {
                         }
                         self.availableBytes = listing.available
                         self.notice = listing.note.isEmpty && listing.skipped > 0
-                            ? "\(listing.skipped) 个目录未能统计" : listing.note
+                            ? L("{0} 个目录未能统计", listing.skipped) : listing.note
                         self.showRows(reveal: selecting != nil || self.tab.revealAfterLoad || (!refreshing && !newTab))
                         self.tab.revealAfterLoad = false
                         self.loadParents()
@@ -296,13 +296,13 @@ final class BrowserPane: Surface {
                         } else { self.observer = nil }
                     case .failure(let error):
                         if newTab || refreshing {
-                            self.issue = "无法读取「\(self.tab.title)」"
+                            self.issue = L("无法读取「{0}」", self.tab.title)
                             self.all = []
                             self.clearParents()
                             self.showRows()
                             self.retry.toolTip = error.localizedDescription
                         } else {
-                            self.windowHost?.report("无法打开「\(Directory.title(url))」", error.localizedDescription)
+                            self.windowHost?.report(L("无法打开「{0}」", Directory.title(url)), error.localizedDescription)
                         }
                     }
                     self.refreshChrome()
@@ -370,7 +370,7 @@ final class BrowserPane: Surface {
         tab.scrollY = 0
         all = listing.entries
         availableBytes = listing.available
-        notice = listing.note.isEmpty && listing.skipped > 0 ? "\(listing.skipped) 个目录未能统计" : listing.note
+        notice = listing.note.isEmpty && listing.skipped > 0 ? L("{0} 个目录未能统计", listing.skipped) : listing.note
         showRows()
         loadParents()
         refreshChrome()
@@ -426,14 +426,14 @@ final class BrowserPane: Surface {
     }
 
     func emptyMessage(for target: FileBoard) -> String {
-        if target !== board || spring != nil { return "文件夹为空" }
-        if loading { return "正在读取…" }
+        if target !== board || spring != nil { return L("文件夹为空") }
+        if loading { return L("正在读取…") }
         if let issue { return issue }
-        if tab.quickFilter != nil { return "没有匹配的项目，按 Esc 退出快速筛选" }
+        if tab.quickFilter != nil { return L("没有匹配的项目，按 Esc 退出快速筛选") }
         if !notice.isEmpty { return notice }
-        if tab.scope == .trash { return "没有可显示的废纸篓项目" }
-        if tab.scope == .recent { return "没有可显示的最近文件" }
-        return isSearching ? "没有匹配的文件" : "文件夹为空"
+        if tab.scope == .trash { return L("没有可显示的废纸篓项目") }
+        if tab.scope == .recent { return L("没有可显示的最近文件") }
+        return isSearching ? L("没有匹配的文件") : L("文件夹为空")
     }
 
     func selectionChanged(_ source: FileBoard) {
@@ -527,7 +527,7 @@ final class BrowserPane: Surface {
                     for item in Directory.sorted(folders, order: .name, ascending: true) {
                         menu.add(item.name, icon: "folder", checked: chain.contains(item.url.path)) { [weak self] in self?.go(item.url) }
                     }
-                    if folders.isEmpty { menu.heading("没有子文件夹") }
+                    if folders.isEmpty { menu.heading(L("没有子文件夹")) }
                 }
                 menu.popUp(positioning: nil, at: point, in: view)
             }

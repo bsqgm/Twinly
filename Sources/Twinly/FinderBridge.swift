@@ -77,7 +77,7 @@ extension TwinlyWindow {
     /// 地址栏拖放已有明确目标，不参与跨窗口、跨栏的复用。
     func showFromFinder(_ urls: [URL], in pane: BrowserPane? = nil) {
         let destination = pane ?? active
-        guard !urls.isEmpty else { announce("请先在 Finder 中选择文件或文件夹"); return }
+        guard !urls.isEmpty else { announce(L("请先在 Finder 中选择文件或文件夹")); return }
         if !isolated {
             if window?.isMiniaturized == true { window?.deminiaturize(nil) }
             window?.makeKeyAndOrderFront(nil)
@@ -90,9 +90,9 @@ extension TwinlyWindow {
                 guard let self, let destination, self.window != nil else { return }
                 // 窗口关闭后控制器可能尚未释放，旧请求不应再改变已保存的标签。
                 if let browsers = self.browsers, !browsers.all.contains(where: { $0 === self }) { return }
-                guard !locations.isEmpty else { self.announce("找不到可显示的本地文件或文件夹"); return }
+                guard !locations.isEmpty else { self.announce(L("找不到可显示的本地文件或文件夹")); return }
                 guard self.window?.attachedSheet == nil, self.inlineName.board == nil else {
-                    self.announce("请先结束当前编辑，再从 Finder 发送项目")
+                    self.announce(L("请先结束当前编辑，再从 Finder 发送项目"))
                     return
                 }
                 self.displayLocations(locations, in: destination, reuse: true)
@@ -163,7 +163,7 @@ extension TwinlyApp {
     func showInTwinly(_ board: NSPasteboard, userData: String?, error: AutoreleasingUnsafeMutablePointer<NSString?>?) {
         let urls = Self.serviceURLs(board)
         guard !urls.isEmpty else {
-            error?.pointee = "请选择文件或文件夹。" as NSString
+            error?.pointee = L("请选择文件或文件夹。") as NSString
             return
         }
         receiveLocations(urls)

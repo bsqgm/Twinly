@@ -59,8 +59,8 @@ final class InlineRename: NSObject, NSTextFieldDelegate {
         field.isSelectable = true
         field.cell?.usesSingleLineMode = true
         field.cell?.isScrollable = true
-        field.setAccessibilityLabel("重命名")
-        field.toolTip = "回车确认，Esc 取消"
+        field.setAccessibilityLabel(L("重命名"))
+        field.toolTip = L("回车确认，Esc 取消")
     }
 
     /// NSTextView 使用 UTF-16 范围。保留最后一个扩展名，点开头的无扩展名文件和带点的文件夹全选。
@@ -103,7 +103,7 @@ final class InlineRename: NSObject, NSTextFieldDelegate {
               target.selected.count == 1, let index = target.selected.first, target.items.indices.contains(index),
               target.items[index].url.path == file.path else { return }
         if board != nil { return }
-        guard let id = Identity(file) else { host.announce("项目已移走或无法访问"); return }
+        guard let id = Identity(file) else { host.announce(L("项目已移走或无法访问")); return }
         target.reveal(index)
         original = file
         identity = id
@@ -126,7 +126,7 @@ final class InlineRename: NSObject, NSTextFieldDelegate {
             target.canvas.scrollToVisible(target.cell(target.items.count))
         }
         invalid = false
-        field.setAccessibilityLabel(draft?.action ?? "重命名")
+        field.setAccessibilityLabel(draft?.action ?? L("重命名"))
         field.stringValue = name
         field.font = target.nameFont
         field.alignment = target.mode == .grid ? .center : .left
@@ -214,7 +214,7 @@ final class InlineRename: NSObject, NSTextFieldDelegate {
         guard let target = board, let host = target.pane?.windowHost else { return }
         do {
             if let draft {
-                guard !host.running, target.pane?.canWriteHere == true else { throw FileIssue("当前目录暂不可用") }
+                guard !host.running, target.pane?.canWriteHere == true else { throw FileIssue(L("当前目录暂不可用")) }
                 _ = try draft.destination(name)
                 close(refocus: refocus)
                 host.create(draft, named: name)
@@ -224,9 +224,9 @@ final class InlineRename: NSObject, NSTextFieldDelegate {
             if name == file.lastPathComponent { close(refocus: refocus); return }
             let destination = try FileJob.child(name, under: file.deletingLastPathComponent(), directory: file.hasDirectoryPath)
             guard target.selected.count == 1, target.selectedItem?.url.path == file.path,
-                  Identity(file) == id else { throw FileIssue("原项目已移走或被替换，未重命名") }
-            guard !host.running else { throw FileIssue("请等当前文件操作完成") }
-            guard Identity(destination) == nil else { throw FileIssue("名称已被占用，请换一个名称") }
+                  Identity(file) == id else { throw FileIssue(L("原项目已移走或被替换，未重命名")) }
+            guard !host.running else { throw FileIssue(L("请等当前文件操作完成")) }
+            guard Identity(destination) == nil else { throw FileIssue(L("名称已被占用，请换一个名称")) }
             close(refocus: refocus)
             host.run(.rename(file, name, expected: id))
         } catch {

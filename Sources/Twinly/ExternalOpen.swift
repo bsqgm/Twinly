@@ -8,9 +8,9 @@ struct ExternalOpen {
 
         var title: String {
             switch self {
-            case .newTab: return "在当前窗口新建标签页"
-            case .currentPane: return "在当前活动窗格打开"
-            case .newWindow: return "在新窗口打开"
+            case .newTab: return L("在当前窗口新建标签页")
+            case .currentPane: return L("在当前活动窗格打开")
+            case .newWindow: return L("在新窗口打开")
             }
         }
     }
