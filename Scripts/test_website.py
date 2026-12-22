@@ -178,6 +178,10 @@ class WebsiteTests(unittest.TestCase):
             self.assertEqual(doc.one("link", rel="canonical")["href"], web.URLS[lang])
             self.assertNotIn("google-site-verification", html)
             self.assertNotIn("analytics.js", html)
+            self.assertNotIn("{{", html)
+            self.assertFalse(doc.all("button", id="preferences"))
+            self.assertFalse(doc.all("aside", id="consent"))
+            self.assertNotIn(self.words[lang]["consent"], unescape(html))
             answer = self.words[lang]["candidateStatsA"]
             self.assertIn(answer, unescape(html.split('<details id="faq-stats">')[1].split("</details>")[0]))
             self.assertNotIn(answer, unescape(self.pages[lang]))
@@ -212,6 +216,8 @@ class WebsiteTests(unittest.TestCase):
             doc = Page(html)
             scripts = [tag["src"] for tag in doc.all("script") if "src" in tag]
             self.assertEqual(scripts, ["/analytics.js", "/demo.js"])
+            self.assertIn("hidden", doc.one("button", id="preferences"))
+            self.assertIn("hidden", doc.one("aside", id="consent"))
             for tag in doc.all("img") + doc.all("source"):
                 src = tag.get("src") or tag.get("srcset")
                 if src:
@@ -221,6 +227,9 @@ class WebsiteTests(unittest.TestCase):
             self.assertEqual(doc.one("img", id="screenshot")["src"], web.screenshot(lang, "light"))
         preview = web.render("zh-Hans", self.words["zh-Hans"], preview=True)
         self.assertEqual(preview, web.PREVIEW.read_text(encoding="utf-8"))
+        self.assertIn(self.words["zh-Hans"]["candidateStatsA"], unescape(preview))
+        self.assertFalse(Page(preview).all("button", id="preferences"))
+        self.assertFalse(Page(preview).all("aside", id="consent"))
         for html in (preview, self.files["demo/index.html"].decode(), self.files["404.html"].decode()):
             self.assertIn("noindex", Page(html).one("meta", name="robots")["content"])
             for marker in ("analytics.js", "pvuv.ai", "googletagmanager.com", "google-site-verification"):

@@ -8,7 +8,9 @@
   {{head}}
   <link rel="icon" href="{{icon}}" type="image/svg+xml">
   <link rel="stylesheet" href="{{assets}}style.css">
-  {{analytics}}
+  {{#analytics}}
+  <script src="/analytics.js" defer></script>
+  {{/analytics}}
   <script src="{{assets}}demo.js" defer></script>
 </head>
 <body id="top">
@@ -256,9 +258,12 @@ open dist/Twinly-{{version}}-universal.dmg</code></pre>
     <a href="{{repoURL}}/blob/main/Docs/Guide.md" data-event="guide_click" target="_blank" rel="noopener noreferrer">{{guide}}</a>
     <a href="{{repoURL}}" data-event="source_click" target="_blank" rel="noopener noreferrer">GitHub</a>
     <a href="{{demoURL}}" data-event="demo_launch" target="_blank" rel="noopener noreferrer">{{try}}<svg class="icon small" aria-hidden="true"><use href="#external"/></svg></a>
+    {{#analytics}}
     <button type="button" id="preferences" aria-controls="consent" hidden>{{settings}}</button>
+    {{/analytics}}
   </footer>
 
+  {{#analytics}}
   <aside id="consent" aria-label="{{settings}}" hidden>
     <p>{{consent}} <a href="#faq-stats">{{more}}</a></p>
     <div>
@@ -267,6 +272,7 @@ open dist/Twinly-{{version}}-universal.dmg</code></pre>
     </div>
   </aside>
 
+  {{/analytics}}
   <dialog id="viewer" aria-label="{{window}}">
     <div class="viewer-bar">
       <span>{{sourceLabel}}</span>

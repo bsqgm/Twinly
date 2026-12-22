@@ -8,7 +8,6 @@
   <meta name="robots" content="noindex">
   <link rel="icon" href="../../Resources/Twinly.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
-
   <script src="demo.js" defer></script>
 </head>
 <body id="top">
@@ -263,7 +262,7 @@
         </details>
         <details id="faq-stats">
           <summary>官网会收集哪些使用数据？</summary>
-          <p>仅在你同意后，官网才加载 Google Analytics 4 和 PVUV，统计访问量、访客、来源、设备、停留、滚动和按钮等交互。Google 可能使用 Cookie，PVUV 采用无 Cookie 模式。选择保存在浏览器，可随时在页脚更改。Mac 应用和完整原型均不加载这两个服务。</p>
+          <p>这个预览站和完整演示都不加载 Google Analytics 4 或 PVUV。演示会在浏览器中保存语言和部分布局偏好，刷新后会恢复默认手势。</p>
         </details>
       </div>
     </section>
@@ -294,16 +293,7 @@ open dist/Twinly-0.2.2-universal.dmg</code></pre>
     <a href="https://github.com/bsqgm/Twinly/blob/main/Docs/Guide.md" data-event="guide_click" target="_blank" rel="noopener noreferrer">使用指南</a>
     <a href="https://github.com/bsqgm/Twinly" data-event="source_click" target="_blank" rel="noopener noreferrer">GitHub</a>
     <a href="../Luma.html?lang=zh-Hans&amp;example=photos" data-event="demo_launch" target="_blank" rel="noopener noreferrer">在线体验<svg class="icon small" aria-hidden="true"><use href="#external"/></svg></a>
-    <button type="button" id="preferences" aria-controls="consent" hidden>统计偏好</button>
   </footer>
-
-  <aside id="consent" aria-label="统计偏好" hidden>
-    <p>允许官网使用 GA4 和 PVUV 分析访问与点击吗？Google 可能使用 Cookie。 <a href="#faq-stats">了解详情</a></p>
-    <div>
-      <button type="button" value="no">拒绝</button>
-      <button type="button" value="yes">允许</button>
-    </div>
-  </aside>
 
   <dialog id="viewer" aria-label="Twinly 原生窗口，左栏是设计项目，右栏是风景照片缩略图">
     <div class="viewer-bar">

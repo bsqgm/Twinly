@@ -36,6 +36,8 @@ VERSION = INFO["CFBundleShortVersionString"]
 TEMPLATE = (WEB / "template.html").read_text(encoding="utf-8")
 PREVIEW = WEB / "index.html"
 SLOT = re.compile(r"{{([a-zA-Z][a-zA-Z0-9]*)}}")
+# 固定分区只处理模板本身，保持译文与模板指令分离。
+ANALYTICS_BLOCK = re.compile(r"^ *{{#analytics}}\n(.*?)^ *{{/analytics}}\n", re.M | re.S)
 
 
 def translations() -> dict[str, dict[str, str]]:
@@ -156,8 +158,10 @@ def metadata(lang: str, t: dict[str, str], verification: str, *, candidate: bool
 def render(lang: str, t: dict[str, str], verification: str = "", *,
            preview: bool = False, candidate: bool = False) -> str:
     """模板只允许固定槽位。一般译文只作文本节点或属性值，HTML 片段在本函数内组装。"""
-    # 新站不显示统计偏好入口。正文与结构化问答共用同一个回答，不能影响旧站词表。
-    if candidate:
+    # 只有正式站包含统计脚本、同意面板和偏好入口。静态预览的正文与结构化回答都要匹配。
+    tracking = not (preview or candidate)
+    template = ANALYTICS_BLOCK.sub(r"\1" if tracking else "", TEMPLATE)
+    if not tracking:
         t = {**t, "statsA": t["candidateStatsA"]}
     local_root = lang == "zh-Hans"
     languages = []
@@ -175,7 +179,6 @@ def render(lang: str, t: dict[str, str], verification: str = "", *,
         "lang": lang, "dir": "rtl" if lang == "ar" else "ltr",
         "head": '<meta name="robots" content="noindex">' if preview else
                 metadata(lang, t, verification, candidate=candidate),
-        "analytics": "" if preview or candidate else '<script src="/analytics.js" defer></script>',
         "icon": "../../Resources/Twinly.svg" if preview else "/Twinly.svg",
         "assets": "" if preview else "/",
         "repoURL": REPO, "version": escape(VERSION),
@@ -196,7 +199,7 @@ def render(lang: str, t: dict[str, str], verification: str = "", *,
             value = texts[key]
             texts[key] = value[:-1] + f"<span>{value[-1]}</span>"
     values = {**texts, **fragments}
-    return SLOT.sub(lambda match: values[match[1]], TEMPLATE).replace("  \n", "\n")
+    return SLOT.sub(lambda match: values[match[1]], template).replace("  \n", "\n")
 
 
 def sitemap() -> str:
