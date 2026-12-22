@@ -41,7 +41,7 @@ python3 -B Scripts/test_website.py
 
 ## Cloudflare Pages 自动发布
 
-新项目 `twinly-app` 使用 [Git 集成](https://developers.cloudflare.com/pages/configuration/git-integration/github-integration/)。在 Cloudflare 为 GitHub 仓库 `bsqgm/Twinly` 配置 [项目参数](../../Scripts/pages_project.json)。首次连接需要 GitHub 账号授权 Cloudflare Workers & Pages，并允许该应用访问 Twinly。参数文件供建站和核对后台使用，修改文件本身不会更改后台设置。
+[新站预览](https://twinly-app.pages.dev/)使用 Cloudflare Pages 的 [Git 集成](https://developers.cloudflare.com/pages/configuration/git-integration/github-integration/)，关联 GitHub 仓库 `bsqgm/Twinly`。首次连接需要 GitHub 账号授权 Cloudflare Workers & Pages，并允许该应用访问 Twinly。[项目参数](../../Scripts/pages_project.json)供建站和核对后台使用，修改文件本身不会更改后台设置。
 
 - 从仓库根目录运行 `python3 -B Scripts/build_pages.py`，输出目录为 `_site`。只对 `main` 开启生产部署，关闭其他分支的预览。按项目参数监听原型、官网、引用的词表与图片、版本声明和构建脚本。单改内部 Swift 逻辑或使用说明时无需发站。引入新的构建输入时同步更新后台监听路径。
 - 构建使用 Python 标准库，检查触发分支和提交、原型同步、八语测试和中文评审页。在仓库外生成公开文件，交付前再次核对 GitHub `main`，最后复制到全新 `_site`。失败时停止，不覆盖已有目录。无需安装 Xcode、配置 GitHub Actions 或在 GitHub 保存 Cloudflare 密钥。
