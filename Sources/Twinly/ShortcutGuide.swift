@@ -295,11 +295,18 @@ final class ShortcutGuide: NSPanel, NSSearchFieldDelegate {
         makeFirstResponder(page)
         // 在 AppKit 派发菜单命令之前截取本面板的按键，不注册全局热键，也不读取其他窗口输入。
         recorder = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
-            guard let self, let editor = self.editor, self.isKeyWindow,
-                  event.window === self || event.window == nil else { return event }
-            editor.record(event)
+            guard let self, Self.recordingGuide(for: event) === self else { return event }
+            self.editor?.record(event)
             return nil
         }
+    }
+
+    // 工作表切换焦点时，按键可能仍指向父窗口。只接管这对窗口的录入事件。
+    static func recordingGuide(for event: NSEvent) -> ShortcutGuide? {
+        guard event.type == .keyDown, let target = event.window ?? NSApp.keyWindow,
+              let guide = (target as? ShortcutGuide) ?? (target.attachedSheet as? ShortcutGuide),
+              guide.editor != nil else { return nil }
+        return guide
     }
 
     func stopEditing() {

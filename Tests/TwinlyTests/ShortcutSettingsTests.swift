@@ -205,6 +205,56 @@ final class ShortcutSettingsTests: XCTestCase {
     }
 
     @MainActor
+    func testRecordingInterceptsParentMenuCommands() async throws {
+        _ = NSApplication.shared
+        let id = "TwinlyRecording-" + UUID().uuidString
+        let prefs = try XCTUnwrap(UserDefaults(suiteName: id))
+        let panel = ShortcutGuide(settings: ShortcutSettings(prefs))
+        let parent = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 800, height: 600),
+                              styleMask: [.titled], backing: .buffered, defer: false)
+        let other = NSWindow(contentRect: parent.frame, styleMask: [.titled], backing: .buffered, defer: false)
+        parent.isReleasedWhenClosed = false
+        other.isReleasedWhenClosed = false
+        let previous = NSApp.windowsMenu
+        defer {
+            NSApp.windowsMenu = previous
+            panel.stopEditing()
+            parent.endSheet(panel)
+            parent.close()
+            other.close()
+            prefs.removePersistentDomain(forName: id)
+        }
+        let menu = TwinlyApp().makeMenu()
+        // 用计数代替真实退出命令，既能验证拦截，也能验证取消后恢复分发。
+        menu.removeAllItems()
+        var calls = 0
+        let item = menu.add("模拟退出") { calls += 1 }
+        item.keyEquivalent = "q"
+        item.keyEquivalentModifierMask = .command
+        parent.beginSheet(panel) { _ in }
+        panel.edit(.rename)
+        let editor = try XCTUnwrap(panel.editor)
+        let quit = try key(12, "q", .command, in: parent)
+        XCTAssertTrue(menu.performKeyEquivalent(with: quit))
+        XCTAssertEqual(calls, 0)
+        XCTAssertEqual(editor.proposed, ["⌘", "Q"])
+        XCTAssertNotNil(editor.issue)
+        XCTAssertTrue(menu.performKeyEquivalent(with: try key(13, "w", .command, in: panel)))
+        XCTAssertEqual(editor.proposed, ["⌘", "W"])
+        XCTAssertNotNil(editor.issue)
+        // 另一个窗口的同一组合键应照常执行，不改变正在录入的内容。
+        XCTAssertTrue(menu.performKeyEquivalent(with: try key(12, "q", .command, in: other)))
+        XCTAssertEqual(calls, 1)
+        XCTAssertEqual(editor.proposed, ["⌘", "W"])
+        XCTAssertTrue(parent.attachedSheet === panel)
+        XCTAssertTrue(panel.settings.overrides.isEmpty)
+        editor.abort()
+        XCTAssertNil(ShortcutGuide.recordingGuide(for: quit))
+        XCTAssertTrue(menu.performKeyEquivalent(with: quit))
+        XCTAssertEqual(calls, 2)
+    }
+
+    @MainActor
     func testLiveRoutingMenuAndTextEditing() async throws {
         _ = NSApplication.shared
         let fm = FileManager.default

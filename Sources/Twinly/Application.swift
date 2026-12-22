@@ -206,6 +206,11 @@ private final class ShortcutMenu: NSMenu {
 
     @MainActor
     private func handleKeyEquivalent(_ event: NSEvent) -> Bool {
+        // 菜单也可能直接收到组合键。录入期间 ⌘Q、⌘W 等只能参与校验。
+        if let editor = ShortcutGuide.recordingGuide(for: event)?.editor {
+            editor.record(event)
+            return true
+        }
         // 部分快速预览内容自带文本视图，优先交给实际收到事件的预览窗口。
         if let panel = (event.window ?? NSApp.keyWindow) as? LookPanel, let shortcuts,
            panel.handleClose(event, shortcuts: shortcuts) { return true }
