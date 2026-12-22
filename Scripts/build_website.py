@@ -125,10 +125,11 @@ def structured_data(lang: str, t: dict[str, str]) -> str:
     return payload.replace("<", r"\u003c")
 
 
-def metadata(lang: str, t: dict[str, str], verification: str) -> str:
+def metadata(lang: str, t: dict[str, str], verification: str, *, candidate: bool = False) -> str:
     """索引地址与语言互链保持绝对路径。只有正式根页面需要站长验证。"""
     url = URLS[lang]
     tags = [
+        '<meta name="robots" content="noindex,follow">' if candidate else
         '<meta name="robots" content="index,follow,max-image-preview:large">',
         f'<link rel="canonical" href="{url}">',
         *(f'<link rel="alternate" hreflang="{key}" href="{href}">' for key, href in ALTERNATES.items()),
@@ -152,7 +153,8 @@ def metadata(lang: str, t: dict[str, str], verification: str) -> str:
     return "\n  ".join(tags)
 
 
-def render(lang: str, t: dict[str, str], verification: str = "", *, preview: bool = False) -> str:
+def render(lang: str, t: dict[str, str], verification: str = "", *,
+           preview: bool = False, candidate: bool = False) -> str:
     """模板只允许固定槽位。一般译文只作文本节点或属性值，HTML 片段在本函数内组装。"""
     local_root = lang == "zh-Hans"
     languages = []
@@ -168,8 +170,9 @@ def render(lang: str, t: dict[str, str], verification: str = "", *, preview: boo
     texts = {key: escape(value) for key, value in t.items()}
     fragments = {
         "lang": lang, "dir": "rtl" if lang == "ar" else "ltr",
-        "head": '<meta name="robots" content="noindex">' if preview else metadata(lang, t, verification),
-        "analytics": "" if preview else '<script src="/analytics.js" defer></script>',
+        "head": '<meta name="robots" content="noindex">' if preview else
+                metadata(lang, t, verification, candidate=candidate),
+        "analytics": "" if preview or candidate else '<script src="/analytics.js" defer></script>',
         "icon": "../../Resources/Twinly.svg" if preview else "/Twinly.svg",
         "assets": "" if preview else "/",
         "repoURL": REPO, "version": escape(VERSION),
@@ -250,12 +253,14 @@ def missing(translated: dict[str, dict[str, str]]) -> str:
     )
 
 
-def site_files(translated: dict[str, dict[str, str]], verification: str) -> dict[str, bytes]:
+def site_files(translated: dict[str, dict[str, str]], verification: str, *,
+               candidate: bool = False) -> dict[str, bytes]:
     """只列出公开的成品文件，私有配置、源码目录、测试截图和授权文件不会随站点打包。"""
+    if candidate and verification:
+        raise ValueError("新网址确认前不能携带旧站验证值")
     files = {
         "style.css": (WEB / "style.css").read_bytes(),
         "demo.js": (WEB / "demo.js").read_bytes(),
-        "analytics.js": (WEB / "analytics.js").read_bytes(),
         "Twinly.svg": (ROOT / "Resources/Twinly.svg").read_bytes(),
         "demo/index.html": (ROOT / "Prototype/Luma.html").read_bytes(),
         "sitemap.xml": sitemap().encode(),
@@ -268,15 +273,19 @@ def site_files(translated: dict[str, dict[str, str]], verification: str) -> dict
             "  Referrer-Policy: no-referrer\n"
             "  Permissions-Policy: camera=(), microphone=(), geolocation=()\n"
             "  X-Frame-Options: DENY\n"
-            "/demo/*\n"
-            "  X-Robots-Tag: noindex, follow\n"
+            + ("" if candidate else "/demo/*\n")
+            + "  X-Robots-Tag: noindex, follow\n"
         ).encode(),
     }
+    if not candidate:
+        files["analytics.js"] = (WEB / "analytics.js").read_bytes()
     for item in PHOTOS:
         path = f"images/{item}.jpg"
         files[path] = (WEB / path).read_bytes()
     for lang, route in ROUTES.items():
-        files[route.lstrip("/") + "index.html"] = render(lang, translated[lang], verification).encode()
+        files[route.lstrip("/") + "index.html"] = render(
+            lang, translated[lang], verification, candidate=candidate
+        ).encode()
         for mode in ("light", "dark"):
             name = screenshot(lang, mode).lstrip("/")
             source = ROOT / "Docs" / Path(name).name if lang == "zh-Hans" else WEB / name
@@ -284,12 +293,21 @@ def site_files(translated: dict[str, dict[str, str]], verification: str) -> dict
     return files
 
 
+def write_archive(target, files: dict[str, bytes]) -> None:
+    # 固定条目次序与时间戳。相同输入重复构建不会因为系统时间改变发布锁的产物指纹。
+    with zipfile.ZipFile(target, mode="x") as archive:
+        for name, data in sorted(files.items()):
+            archive.writestr(zipfile.ZipInfo(name), data, compress_type=zipfile.ZIP_DEFLATED)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, help="写到新目录，拒绝覆盖已有目录")
     parser.add_argument("--archive", type=Path, help="创建可直接上传 Pages 的 ZIP，拒绝覆盖已有文件")
     parser.add_argument("--refresh-preview", action="store_true", help="由模板刷新中文离线评审页")
-    parser.add_argument("--verification-file", type=Path, help="仅从仓库外读取 Google HTML 标签的公开 content 值")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--verification-file", type=Path, help="仅从仓库外读取 Google HTML 标签的公开 content 值")
+    mode.add_argument("--candidate", action="store_true", help="构建待确认的新网址，禁止收录且不接入统计")
     args = parser.parse_args()
     verification = ""
     if args.verification_file:
@@ -302,7 +320,7 @@ def main() -> None:
     # 先在内存中校验并生成所有结果，再打开目标。失败时不回收已有目录或用户文件。
     translated = translations()
     preview = render("zh-Hans", translated["zh-Hans"], preview=True).encode()
-    files = site_files(translated, verification)
+    files = site_files(translated, verification, candidate=args.candidate)
     for target in (args.output, args.archive):
         if target and (target.exists() or target.is_symlink() or ROOT in target.resolve().parents):
             parser.error("输出需要使用仓库之外的新目录或新 ZIP 路径")
@@ -323,9 +341,7 @@ def main() -> None:
             with target.open("xb") as fp:
                 fp.write(data)
     if args.archive:
-        with zipfile.ZipFile(args.archive, mode="x", compression=zipfile.ZIP_DEFLATED) as archive:
-            for name, data in sorted(files.items()):
-                archive.writestr(name, data)
+        write_archive(args.archive, files)
     print(f"官网校验通过，共 {len(LOCALES)} 种语言，{len(files)} 个公开文件。")
 
 

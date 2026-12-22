@@ -1,14 +1,18 @@
 #!/usr/bin/env python3
 """在内存中验证官网，既不访问外部服务，也不需要真实站长验证值。"""
 
+from fnmatch import fnmatchcase
+from io import BytesIO
 import json
 import re
 import unittest
 import xml.etree.ElementTree as ET
+import zipfile
 from html import unescape
 from html.parser import HTMLParser
 from urllib.parse import urlparse
 
+import build_pages
 import build_website as web
 
 
@@ -127,6 +131,67 @@ class WebsiteTests(unittest.TestCase):
         self.assertIn(f"Sitemap: {web.ORIGIN}/sitemap.xml", self.files["robots.txt"].decode())
         for url in web.URLS.values():
             self.assertIn(url, self.files["llms.txt"].decode())
+
+    def test_pages_source(self):
+        head = "a" * 40
+        env = {"CF_PAGES": "1", "CF_PAGES_BRANCH": "main", "CF_PAGES_COMMIT_SHA": head}
+        build_pages.check_source(env, head)
+        for invalid in ({}, {**env, "CF_PAGES_BRANCH": "feature"}, {**env, "CF_PAGES_COMMIT_SHA": "b" * 40}):
+            with self.assertRaises(ValueError):
+                build_pages.check_source(invalid, head)
+
+    def test_pages_project(self):
+        project = json.loads((web.ROOT / "Scripts/pages_project.json").read_text(encoding="utf-8"))
+        config = project["source"]["config"]
+        self.assertEqual(project["source"]["type"], "github")
+        self.assertEqual(f"https://github.com/{config['owner']}/{config['repo_name']}", web.REPO)
+        self.assertEqual(project["production_branch"], config["production_branch"])
+        self.assertEqual(config["production_branch"], "main")
+        self.assertTrue(config["production_deployments_enabled"])
+        self.assertEqual(config["preview_deployment_setting"], "none")
+        self.assertEqual(project["build_config"]["destination_dir"], "_site")
+
+        def watches(path):
+            return (any(fnmatchcase(path, pattern) for pattern in config["path_includes"]) and
+                    not any(fnmatchcase(path, pattern) for pattern in config["path_excludes"]))
+
+        for source in ("Prototype/Luma.html", "Prototype/Website/content.json",
+                       "Prototype/Website/images/windows/en-dark.webp", "Prototype/Translations.json",
+                       "Sources/Twinly/Localization/Messages.json", "Resources/Info.plist",
+                       "Docs/Twinly-Light.png", "Docs/Twinly-Dark.png", "Scripts/build_pages.py",
+                       "Scripts/build_website.py", "Scripts/test_website.py", "Scripts/sync_prototype.py"):
+            self.assertTrue(watches(source), source)
+        for source in ("README.md", "Prototype/Website/README.md", "Sources/Twinly/Application.swift"):
+            self.assertFalse(watches(source), source)
+
+    def test_candidate_keeps_demo_and_canonical_but_excludes_tracking(self):
+        candidate = web.site_files(self.words, "", candidate=True)
+        self.assertEqual(set(candidate), set(self.files) - {"analytics.js"})
+        self.assertEqual(candidate["demo/index.html"], self.files["demo/index.html"])
+        self.assertIn(b"X-Robots-Tag: noindex", candidate["_headers"])
+        self.assertNotIn(b"/demo/*", candidate["_headers"])
+        self.assertIn(b"/demo/*", self.files["_headers"])
+        for lang, path in web.ROUTES.items():
+            html = candidate[path.lstrip("/") + "index.html"].decode()
+            doc = Page(html)
+            self.assertIn("noindex", doc.one("meta", name="robots")["content"])
+            self.assertEqual(doc.one("link", rel="canonical")["href"], web.URLS[lang])
+            self.assertNotIn("google-site-verification", html)
+            self.assertNotIn("analytics.js", html)
+            self.assertEqual(doc.one("a", **{"class": "gesture-demo"})["href"],
+                             f"/demo/?lang={lang}&example=photos")
+        with self.assertRaises(ValueError):
+            web.site_files(self.words, "public-test-placeholder", candidate=True)
+
+    def test_reproducible_zip(self):
+        first, second = BytesIO(), BytesIO()
+        web.write_archive(first, self.files)
+        web.write_archive(second, dict(reversed(list(self.files.items()))))
+        self.assertEqual(first.getvalue(), second.getvalue())
+        with zipfile.ZipFile(first) as archive:
+            self.assertEqual(archive.namelist(), sorted(self.files))
+            for name, data in self.files.items():
+                self.assertEqual(archive.read(name), data)
 
     def test_static_assets_and_tracking_boundary(self):
         # 分享图、主题预览图和脚本来自同一个发布包。拒绝把工作树中的任意文件带入 ZIP。

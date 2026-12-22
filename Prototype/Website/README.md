@@ -1,6 +1,6 @@
 # Twinly 官网
 
-[官网](https://twinly-mac.pages.dev/) · [权限说明](https://twinly-mac.pages.dev/#permissions) · [完整演示](https://twinly-mac.pages.dev/demo/?lang=zh-Hans&example=photos)
+[官网](https://twinly-mac.pages.dev/) · [触控板手势](https://twinly-mac.pages.dev/#gestures) · [权限说明](https://twinly-mac.pages.dev/#permissions) · [完整演示](https://twinly-mac.pages.dev/demo/?lang=zh-Hans&example=photos)
 
 保留仓库目录结构，打开 [index.html](index.html) 可以离线评审中文主页。其他语言链接指向正式官网。首屏可切换深浅色、放大窗口。双栏演示的 F5 和 F6 仅在焦点位于演示区内生效，重名时复制生成副本，移动保留两边的文件。完整原型只操作示例数据。
 
@@ -24,7 +24,11 @@
 - 权限说明在正文中直接可读。结构化数据包括 WebSite、SoftwareApplication 和可见的八组 FAQPage 问答。站点地图只列八个官网地址。`robots.txt` 指向 [站点地图](https://twinly-mac.pages.dev/sitemap.xml)。[llms.txt](https://twinly-mac.pages.dev/llms.txt) 汇总可核对的产品事实和出处。完整原型与 404 页禁止收录。搜索引擎自行决定收录、排序和引用。
 - 当前提供源码安装步骤，未配置二进制下载。操作系统权限的用途、拒绝后的行为、撤回方式、后台退出、文件安全和网站统计均在首页说明。
 
-## 验证与发布
+## 随功能更新
+
+每次调整原生功能时核对使用指南、演示、八语速查、问答、截图及搜索信息。完整体验由 `Prototype/Luma.html` 原样生成，首页的照片示例单独维护在 [demo.js](demo.js)。文件操作和系统权限在浏览器中只做模拟。手势速查使用应用词表中的设置名称，在线体验可以试用双指导航和改绑，刷新后恢复默认手势。
+
+## 本地验证
 
 在仓库根目录使用 Python 3 标准库。改动模板或文案时先执行第二行刷新评审页。普通验证时跳过该行，避免覆盖手动修改。
 
@@ -35,7 +39,18 @@ python3 Scripts/build_website.py
 python3 -B Scripts/test_website.py
 ```
 
-以下命令在仓库外创建独立的预览目录与 Pages 直传 ZIP。指定的目录和 ZIP 都必须尚不存在。若环境未提供临时目录，请先设置 `TMPDIR`。站长验证文件只含 Google Search Console 的 HTML 标签 `content` 值，保存在仓库外。无须提交验证文件、回执或凭据。临时本地预览可省略验证文件参数，正式更新必须保留原验证方式。
+## Cloudflare Pages 自动发布
+
+新项目 `twinly-app` 使用 [Git 集成](https://developers.cloudflare.com/pages/configuration/git-integration/github-integration/)。在 Cloudflare 为 GitHub 仓库 `bsqgm/Twinly` 配置 [项目参数](../../Scripts/pages_project.json)。首次连接需要 GitHub 账号授权 Cloudflare Workers & Pages，并允许该应用访问 Twinly。参数文件供建站和核对后台使用，修改文件本身不会更改后台设置。
+
+- 从仓库根目录运行 `python3 -B Scripts/build_pages.py`，输出目录为 `_site`。只对 `main` 开启生产部署，关闭其他分支的预览。按项目参数监听原型、官网、引用的词表与图片、版本声明和构建脚本。单改内部 Swift 逻辑或使用说明时无需发站。引入新的构建输入时同步更新后台监听路径。
+- 构建使用 Python 标准库，检查触发分支和提交、原型同步、八语测试和中文评审页。在仓库外生成公开文件，交付前再次核对 GitHub `main`，最后复制到全新 `_site`。失败时停止，不覆盖已有目录。无需安装 Xcode、配置 GitHub Actions 或在 GitHub 保存 Cloudflare 密钥。
+- 新网址确认前使用 `--candidate`，页面不允许收录，不加载统计，不携带旧站验证值。当前官网继续作为规范地址。可在本地用 `python3 Scripts/build_website.py --candidate --output "$(mktemp -d)/public"` 检查同一套输出。确认正式网址后再统一切换链接、规范地址、站长验证和统计域名，并取消候选模式。
+- 按 [项目发布约定](../../AGENTS.md) 持锁操作，由 Cloudflare 统一发布新站。核对生产部署 ID、实际提交和页面内容，检查八语首页、深浅色截图、手势入口、完整原型和真实 404 响应。后台有其他任务或结果不明时先查清，禁止重发或改用直传覆盖。
+
+## 迁移期间更新原站
+
+原项目 `twinly-mac` 是直传项目，保留到新网址确认。以下命令在仓库外创建预览目录与内容可重复构建的 ZIP。指定的目录和 ZIP 都必须尚不存在。站长验证文件只含 Google Search Console 的 HTML 标签 `content` 值，保存在仓库外。不提交验证文件、回执或凭据。临时本地预览可省略验证文件参数，正式更新必须保留原验证方式。
 
 ```sh
 work="$(mktemp -d)"
@@ -44,7 +59,7 @@ python3 Scripts/build_website.py --output "$work/public" --archive "$work/twinly
 python3 -m http.server 8080 --bind 127.0.0.1 --directory "$work/public"
 ```
 
-构建只选取公开文件，不递归复制仓库。失败时保留已有文件并停止，重新构建选新目录。先推送并确认 GitHub 主分支，再将 ZIP 直接上传 Cloudflare Pages 项目 `twinly-mac`。不要上传仓库根目录、`dist` 或整个临时目录。上线后检查八页和深浅色截图、真实 404 状态、演示路径、验证标签以及 GSC 站点地图状态。
+构建只选取公开文件，不递归复制仓库。失败时保留已有文件并停止，重新构建选新目录。持原站锁，推送并核实 GitHub 主分支，核对后台和线上版本，按同一 ZIP 检查与记录发布。控制台可上传 ZIP，Wrangler 只传与 ZIP 逐文件一致的 `public` 目录。不要上传仓库根目录、`dist` 或整个临时目录。上线后另核对原站验证标签与 GSC 站点地图状态。
 
 ## 官网统计
 

@@ -1,0 +1,34 @@
+{
+  "name": "twinly-app",
+  "production_branch": "main",
+  "build_config": {
+    "build_command": "python3 -B Scripts/build_pages.py",
+    "destination_dir": "_site"
+  },
+  "source": {
+    "type": "github",
+    "config": {
+      "owner": "bsqgm",
+      "repo_name": "Twinly",
+      "production_branch": "main",
+      "production_deployments_enabled": true,
+      "preview_deployment_setting": "none",
+      "pr_comments_enabled": false,
+      "path_includes": [
+        "Prototype/Luma.html",
+        "Prototype/Translations.json",
+        "Prototype/Website/*",
+        "Resources/Info.plist",
+        "Resources/Twinly.svg",
+        "Docs/Twinly-Light.png",
+        "Docs/Twinly-Dark.png",
+        "Sources/Twinly/Localization/Messages.json",
+        "Scripts/build_pages.py",
+        "Scripts/build_website.py",
+        "Scripts/sync_prototype.py",
+        "Scripts/test_website.py"
+      ],
+      "path_excludes": ["Prototype/Website/README.md"]
+    }
+  }
+}
