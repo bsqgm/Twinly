@@ -1,14 +1,14 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-Hans" dir="ltr">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <!-- 这是供本地评审的官网设计稿。定稿发布前再确认收录、域名和软件下载地址。 -->
+  <title>Twinly · Mac 双栏文件管理器，沿用 Windows 快捷键</title>
+  <meta name="description" content="Twinly 是一款适用于 macOS 13 及以上版本的双栏文件管理器。用回车打开文件，F2 改名，F5 复制，F6 移动。在线试用示例文件，了解文件访问权限和安装方法。">
   <meta name="robots" content="noindex">
-  <meta name="description" content="Twinly 是为用惯 Windows 资源管理器的人设计的 Mac 双栏文件管理器。回车打开、F2 改名，在一个窗口里整理两个文件夹。">
-  <title>Twinly · Mac 双栏文件管理器</title>
   <link rel="icon" href="../../Resources/Twinly.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
+
   <script src="demo.js" defer></script>
 </head>
 <body id="top">
@@ -31,6 +31,8 @@
     <symbol id="check" viewBox="0 0 24 24"><path d="m5 12 5 5L20 7"/></symbol>
     <symbol id="panes" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M12 4v16"/></symbol>
     <symbol id="keyboard" viewBox="0 0 24 24"><rect x="1" y="5" width="22" height="14" rx="3"/><path d="M5 9h.1m3.4 0h.1m3.4 0h.1m3.4 0h.1m3.4 0h.1M5 12h.1m3.4 0h.1m3.4 0h.1m3.4 0h.1m3.4 0h.1M9 15.2h6"/></symbol>
+    <symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.3" ry="9.5"/><path d="M3 9h18M3 15h18"/></symbol>
+    <symbol id="shield" viewBox="0 0 24 24"><path d="M12 2c2 2 6 3 8 3v6q0 7-8 11-8-4-8-11V5c2 0 6-1 8-3Z"/><path d="m8.8 12 2 2 4.5-4.6"/></symbol>
   </svg>
 
   <a class="skip" href="#demo">跳到双栏演示</a>
@@ -42,20 +44,34 @@
       <nav aria-label="主导航" id="navigation">
         <a href="#demo">双栏演示</a>
         <a href="#shortcuts">快捷键</a>
+        <a href="#permissions">权限</a>
         <a href="#faq">常见问题</a>
-        <a href="https://github.com/bsqgm/Twinly/blob/main/Docs/Guide.md" target="_blank" rel="noopener">
-          使用指南<svg class="icon small" aria-hidden="true"><use href="#external"/></svg>
-        </a>
       </nav>
       <div class="tools">
-        <button type="button" class="icon-button theme-switch" aria-label="切换到深色外观">
+        <!-- 使用能直接抓取的语言链接；不根据 IP 或浏览器语言强制跳转。 -->
+        <details class="languages">
+          <summary aria-label="切换语言" title="切换语言">
+            <svg class="icon" aria-hidden="true"><use href="#globe"/></svg>
+            <span>中</span>
+          </summary>
+          <div class="language-list"><a href="index.html" lang="zh-Hans" hreflang="zh-Hans" dir="auto" aria-current="page">简体中文</a>
+            <a href="https://twinly-mac.pages.dev/en/" lang="en" hreflang="en" dir="auto">English</a>
+            <a href="https://twinly-mac.pages.dev/es/" lang="es" hreflang="es" dir="auto">Español</a>
+            <a href="https://twinly-mac.pages.dev/ar/" lang="ar" hreflang="ar" dir="auto">العربية</a>
+            <a href="https://twinly-mac.pages.dev/hi/" lang="hi" hreflang="hi" dir="auto">हिन्दी</a>
+            <a href="https://twinly-mac.pages.dev/ru/" lang="ru" hreflang="ru" dir="auto">Русский</a>
+            <a href="https://twinly-mac.pages.dev/fr/" lang="fr" hreflang="fr" dir="auto">Français</a>
+            <a href="https://twinly-mac.pages.dev/pt/" lang="pt" hreflang="pt" dir="auto">Português</a></div>
+        </details>
+        <button type="button" class="icon-button theme-switch" aria-label="切换到深色外观" data-dark="切换到深色外观" data-light="切换到浅色外观">
           <svg class="icon day" aria-hidden="true"><use href="#moon"/></svg>
           <svg class="icon night" aria-hidden="true"><use href="#sun"/></svg>
         </button>
-        <a class="repo" href="https://github.com/bsqgm/Twinly" target="_blank" rel="noopener" aria-label="查看 Twinly 的 GitHub 仓库">
+        <a class="repo" href="https://github.com/bsqgm/Twinly" data-event="source_click" target="_blank" rel="noopener noreferrer" aria-label="在 GitHub 查看 Twinly 源码">
           <svg class="icon" aria-hidden="true"><use href="#github"/></svg><span>GitHub</span>
         </a>
-        <button type="button" class="icon-button menu-switch" aria-controls="navigation" aria-expanded="false" aria-label="打开导航">
+        <button type="button" class="icon-button menu-switch" aria-controls="navigation" aria-expanded="false"
+                aria-label="打开导航" data-open="打开导航" data-close="关闭导航">
           <svg class="icon" aria-hidden="true"><use href="#menu"/></svg>
         </button>
       </div>
@@ -65,27 +81,27 @@
       <h1>换了 Mac<span>，</span><span class="phrase">习惯不用换<span>。</span></span></h1>
       <p>Twinly 把你熟悉的 Windows 操作，<span class="phrase">带进 Mac 的双栏文件管理器。</span></p>
       <div class="actions">
-        <a class="button primary" href="../Luma.html" target="_blank" rel="noopener">
+        <a class="button primary" href="../Luma.html?lang=zh-Hans&amp;example=photos" data-event="demo_launch" target="_blank" rel="noopener noreferrer">
           <svg class="icon" aria-hidden="true"><use href="#play"/></svg>在线体验
         </a>
-        <a class="button secondary" href="#install">
+        <a class="button secondary" href="#install" data-event="install_click">
           <svg class="icon" aria-hidden="true"><use href="#apple"/></svg>安装指南
         </a>
       </div>
-      <small>macOS 13 及以上<span aria-hidden="true">·</span>Apple 芯片与 Intel</small>
+      <small><bdi>macOS 13 及以上</bdi><span aria-hidden="true">·</span><bdi>Apple 芯片与 Intel</bdi></small>
     </div>
 
-    <!-- 使用仓库里的原生窗口截图。窗口控制点只作装饰，点击截图的任何位置都可看大图。 -->
+    <!-- 中文使用原生窗口，其他语言使用对应的演示窗口。大图和缩略图共用同一资源。 -->
     <button class="preview" type="button" aria-label="放大查看 Twinly 双栏窗口" aria-haspopup="dialog">
       <span class="traffic" aria-hidden="true"><i></i><i></i><i></i></span>
       <picture>
-        <!-- 浏览器预加载时就选对截图，深色首访无需再请求浅色大图。 -->
         <source id="dark-shot" media="(prefers-color-scheme: dark)" srcset="../../Docs/Twinly-Dark.png">
-        <img id="screenshot" src="../../Docs/Twinly-Light.png" alt="左栏是设计项目，右栏是风景摄影的照片缩略图" width="1320" height="800" fetchpriority="high">
+        <img id="screenshot" src="../../Docs/Twinly-Light.png" alt="Twinly 原生窗口，左栏是设计项目，右栏是风景照片缩略图" width="1320" height="800" fetchpriority="high">
       </picture>
       <span class="zoom"><svg class="icon" aria-hidden="true"><use href="#expand"/></svg></span>
     </button>
   </div>
+  <p class="caption">Mac 原生应用截图</p>
 
   <main>
     <section id="demo" class="demo content" aria-labelledby="demo-title">
@@ -94,10 +110,10 @@
         <h2 id="demo-title">右边挑照片，<br>左边放进项目。</h2>
         <p class="description">点选右栏的照片，按 F5 复制到左栏，原图仍在右边。想移走原图，按 F6 就行。</p>
       </div>
-      <!-- 照片来自现有离线原型。这里没有文件输入框，也不请求文件系统或剪贴板权限。 -->
+      <!-- 两栏的位置对应原生版和示例文字。阿拉伯语仍从右栏选照片，栏内标题按本地顺序阅读。 -->
       <div class="example">
-        <div class="panes">
-          <div class="pane">
+        <div class="panes" dir="ltr">
+          <div class="pane" dir="ltr">
             <h3><span class="folder"></span>设计项目</h3>
             <ul id="project">
               <li><span class="folder"></span>交付文件</li>
@@ -105,9 +121,9 @@
               <li><span class="folder"></span>品牌资产</li>
             </ul>
           </div>
-          <div class="pane">
+          <div class="pane" dir="ltr">
             <h3><span class="folder"></span>风景摄影</h3>
-            <div class="photos" role="group" aria-label="选择一张示例照片">
+            <div class="photos" role="group" aria-label="选择一张示例照片" dir="ltr">
               <button type="button" aria-pressed="true"><img src="images/alpenglow.jpg" alt="" loading="lazy">Alpenglow.jpg</button>
               <button type="button" aria-pressed="false"><img src="images/aurora.jpg" alt="" loading="lazy">Aurora.jpg</button>
               <button type="button" aria-pressed="false"><img src="images/milky-way.jpg" alt="" loading="lazy">Milky Way.jpg</button>
@@ -117,7 +133,8 @@
           </div>
         </div>
         <div class="feedback">
-          <p role="status" id="status">示例操作不会读写你的文件。</p>
+          <p role="status" id="status" data-selected="已选中 {file}。" data-conflict="左栏有同名照片，已跳过移动。两边的文件都保留。" data-suffix=" 副本"
+             data-moved="{file} 已移到左栏。" data-copied="已复制为 {file}，右栏保留原图。" data-restored="已还原示例照片。">示例操作不会读写你的文件。</p>
           <button type="button" id="reset"><svg class="icon" aria-hidden="true"><use href="#reset-icon"/></svg>重置</button>
         </div>
       </div>
@@ -137,43 +154,90 @@
           <div><dt>改名时保留扩展名</dt><dd><kbd>F2</kbd></dd></div>
           <div><dt>编辑地址栏路径</dt><dd><kbd>F4</kbd></dd></div>
           <div><dt>在左右两栏间切换</dt><dd><kbd>Tab</kbd></dd></div>
-          <div><dt>剪切后粘贴，移动文件</dt><dd><kbd aria-label="Command">⌘</kbd><kbd>X</kbd><span>再</span><kbd aria-label="Command">⌘</kbd><kbd>V</kbd></dd></div>
-          <div><dt>在当前文件夹新建文件</dt><dd><kbd aria-label="Option">⌥</kbd><kbd aria-label="Command">⌘</kbd><kbd>N</kbd></dd></div>
+          <div><dt>剪切后粘贴，移动文件</dt><dd dir="ltr"><kbd aria-label="Command">⌘</kbd><kbd>X</kbd><span>再</span><kbd aria-label="Command">⌘</kbd><kbd>V</kbd></dd></div>
+          <div><dt>在当前文件夹新建文件</dt><dd dir="ltr"><kbd aria-label="Option">⌥</kbd><kbd aria-label="Command">⌘</kbd><kbd>N</kbd></dd></div>
         </dl>
         <p class="note">⌘ 是 Command，⌥ 是 Option。部分 Mac 键盘需要同时按住 Fn 才能使用 F 键。在 Twinly 里，用 ⌘R 刷新当前目录。</p>
+      </div>
+    </section>
+
+    <!-- 权限是选择文件管理器时的重要信息。无需点击折叠项、同意统计或执行脚本即可阅读。 -->
+    <section id="permissions" class="content" aria-labelledby="access-title">
+      <div>
+        <p class="eyebrow"><svg class="icon" aria-hidden="true"><use href="#shield"/></svg>权限</p>
+        <h2 id="access-title">Twinly 需要哪些权限？</h2>
+        <p class="description">日常整理文件，只要有相应文件夹的访问权限即可。无需为此开启完全磁盘访问权限、辅助功能或输入监控。</p>
+      </div>
+      <div class="permission-list">
+        <h3>访问文件与文件夹</h3>
+        <p>首次打开桌面、文稿、下载、移动硬盘或网络卷时，macOS 可能会询问。拒绝后，Twinly 无法读取受限位置，你仍可打开已获准的目录。</p>
+        <h3>可选的桌面双击</h3>
+        <p>仅在你开启“双击桌面文件夹”时，Twinly 才需要辅助功能来识别 Finder 中的文件夹，并用输入监控识别鼠标左键动作。这项功能不读取键盘输入。未授权时由 Finder 处理双击。</p>
+        <h3>如何撤销权限？</h3>
+        <p>先在 Twinly 设置里关闭桌面双击，再到 Mac 的“系统设置 → 隐私与安全性”撤销对应授权。关闭窗口后桌面功能仍可在后台运行，按 ⌘Q 可退出。</p>
+        <div class="support">
+          <strong>Apple 支持</strong>
+          <a href="https://support.apple.com/guide/mac-help/mchld5a35146/mac" target="_blank" rel="noopener noreferrer">访问文件与文件夹</a>
+          <a href="https://support.apple.com/guide/mac-help/mh43185/mac" target="_blank" rel="noopener noreferrer">辅助功能</a>
+          <a href="https://support.apple.com/guide/mac-help/mchl4cedafb6/mac" target="_blank" rel="noopener noreferrer">输入监控</a>
+        </div>
       </div>
     </section>
 
     <section id="faq" class="content" aria-labelledby="faq-title">
       <h2 id="faq-title">常见问题</h2>
       <div class="questions">
-        <details>
-          <summary>在线体验会访问我的文件吗？</summary>
-          <p>不会。在线体验打开的是带示例文件的交互原型。批量改名、图片转换等功能仅在原型中演示。Mac 上安装的原生版会操作真实文件，具体功能见<a href="https://github.com/bsqgm/Twinly/blob/main/Docs/Guide.md" target="_blank" rel="noopener">使用指南</a>。</p>
+        <details id="faq-privacy">
+          <summary>Twinly 会上传我的文件吗？</summary>
+          <p>Mac 应用不向 Twinly 上传文件内容或文件名。收藏、模板位置和窗口恢复记录保存在本机。你在 iCloud 或网络盘里操作的文件仍由对应服务同步或传输。</p>
         </details>
-        <details>
-          <summary>复制或移动时遇到同名文件怎么办？</summary>
-          <p>复制会自动取一个带“副本”的名字。移动或改名时会跳过有冲突的项目，并给出提示。两种情况都会保留原有文件。</p>
+        <details id="faq-demo">
+          <summary>在线体验会访问我的文件或剪贴板吗？</summary>
+          <p>在线原型只操作示例文件，不读取本机文件或剪贴板。主动复制示例路径时会尝试写入剪贴板。语言和部分布局偏好保留在浏览器里。批量改名、图片转换等只在原型里演示。</p>
         </details>
-        <details>
+        <details id="faq-conflict">
+          <summary>复制或移动遇到同名文件怎么办？</summary>
+          <p>复制时自动在名称后加“副本”，需要时再加编号。移动或改名遇到重名会提示冲突，原有文件不会被覆盖。</p>
+        </details>
+        <details id="faq-trash">
+          <summary>删除的文件去哪了？可以撤销吗？</summary>
+          <p>按 ⌘⌫ 并确认后，文件会移到系统废纸篓。无法移入时不会尝试永久删除。当前会话最多保留 35 步撤销记录，按 ⌘Z 撤销最近一步。清空废纸篓前请先检查。</p>
+        </details>
+        <details id="faq-templates">
           <summary>能直接在文件夹里新建 Word 和 Excel 吗？</summary>
-          <p>可以。在空白处点右键，选择“从模板新建”，就能创建 Word、Excel 或 PowerPoint 文档。也可以在设置里导入常用的合同、周报等模板。</p>
+          <p>可以。右键点空白处，选“从模板新建”，就能创建 Word、Excel 或 PowerPoint 文档。也能从设置导入自己的模板。Twinly 记住模板位置，移动原件后需重新导入。</p>
         </details>
-        <details>
-          <summary>使用 Twinly 需要替换访达吗？</summary>
-          <p>不需要。两个应用可以一起用。默认文件查看器、双击桌面文件夹和登录启动都可以在设置里单独开启，平时整理文件无需启用这些选项。</p>
+        <details id="faq-finder">
+          <summary>需要替换 Finder 吗？卸载前要做什么？</summary>
+          <p>不需要。Twinly 和 Finder 可以一起用。若开启默认文件查看器，兼容应用的“在 Finder 中显示”会交给 Twinly，退出后仍生效。卸载前请先关闭此项、桌面双击和登录启动。</p>
+        </details>
+        <details id="faq-language">
+          <summary>怎样切换界面语言？</summary>
+          <p>Mac 应用默认跟随系统语言。在“设置 → 系统与窗口”底部选择语言，再退出并重新打开 Twinly。原型在同一处选择后重启演示。官网右上方的语言菜单只切换网页。</p>
+        </details>
+        <details id="faq-stats">
+          <summary>官网会收集哪些使用数据？</summary>
+          <p>仅在你同意后，官网才加载 Google Analytics 4 和 PVUV，统计访问量、访客、来源、设备、停留、滚动和按钮等交互。Google 可能使用 Cookie，PVUV 采用无 Cookie 模式。选择保存在浏览器，可随时在页脚更改。Mac 应用和完整原型均不加载这两个服务。</p>
         </details>
       </div>
     </section>
 
-    <!-- 仓库提供源码构建方式。没有可用的公开安装包之前，入口只指向真实的构建说明。 -->
     <section id="install" aria-labelledby="install-title">
       <div class="content">
-        <img class="app-icon" src="../../Resources/Twinly.svg" width="88" height="88" alt="">
+        <img class="app-icon" src="../../Resources/Twinly.svg" width="88" height="88" alt="" loading="lazy">
         <h2 id="install-title">在 Mac 上使用 Twinly</h2>
-        <p class="description">当前提供源码安装。需要 macOS 13 或更高版本、Xcode 和命令行工具。<br>本机构建使用临时签名，未经 Apple 公证。</p>
-        <a class="button primary" href="https://github.com/bsqgm/Twinly#安装" target="_blank" rel="noopener">
-          查看安装步骤<svg class="icon small" aria-hidden="true"><use href="#external"/></svg>
+        <p class="description">目前从源码安装，需要 macOS 13 或更高版本、Xcode 和命令行工具。本机构建使用临时签名，未经 Apple 公证。</p>
+        <details id="build">
+          <summary>查看源码安装步骤</summary>
+          <p>先审阅 GitHub 上的源码。在终端打开一个没有同名 Twinly 文件夹的位置，依次运行以下命令。若任一步失败，请先检查原因。</p>
+          <pre dir="ltr"><code>git clone https://github.com/bsqgm/Twinly.git &amp;&amp;
+cd Twinly &amp;&amp;
+bash Scripts/package.sh &amp;&amp;
+open dist/Twinly-0.2.2-universal.dmg</code></pre>
+          <p>如果旧版仍在运行，按 ⌘Q 退出。将磁盘映像中的 Twinly 拖到“应用程序”并从那里启动。</p>
+        </details>
+        <a class="button primary" href="https://github.com/bsqgm/Twinly" data-event="source_click" target="_blank" rel="noopener noreferrer">
+          在 GitHub 查看源码<svg class="icon small" aria-hidden="true"><use href="#external"/></svg>
         </a>
       </div>
     </section>
@@ -181,13 +245,23 @@
 
   <footer class="wrap">
     <a href="#top" class="brand"><img src="../../Resources/Twinly.svg" width="34" height="34" alt="">Twinly</a>
-    <a href="https://github.com/bsqgm/Twinly/blob/main/Docs/Guide.md" target="_blank" rel="noopener">使用指南</a>
-    <a href="https://github.com/bsqgm/Twinly" target="_blank" rel="noopener">GitHub</a>
-    <a href="../Luma.html" target="_blank" rel="noopener">在线体验<svg class="icon small" aria-hidden="true"><use href="#external"/></svg></a>
+    <a href="https://github.com/bsqgm/Twinly/blob/main/Docs/Guide.md" data-event="guide_click" target="_blank" rel="noopener noreferrer">使用指南</a>
+    <a href="https://github.com/bsqgm/Twinly" data-event="source_click" target="_blank" rel="noopener noreferrer">GitHub</a>
+    <a href="../Luma.html?lang=zh-Hans&amp;example=photos" data-event="demo_launch" target="_blank" rel="noopener noreferrer">在线体验<svg class="icon small" aria-hidden="true"><use href="#external"/></svg></a>
+    <button type="button" id="preferences" aria-controls="consent" hidden>统计偏好</button>
   </footer>
 
-  <dialog id="viewer" aria-label="Twinly 界面大图">
+  <aside id="consent" aria-label="统计偏好" hidden>
+    <p>允许官网使用 GA4 和 PVUV 分析访问与点击吗？Google 可能使用 Cookie。 <a href="#faq-stats">了解详情</a></p>
+    <div>
+      <button type="button" value="no">拒绝</button>
+      <button type="button" value="yes">允许</button>
+    </div>
+  </aside>
+
+  <dialog id="viewer" aria-label="Twinly 原生窗口，左栏是设计项目，右栏是风景照片缩略图">
     <div class="viewer-bar">
+      <span>Mac 原生应用截图</span>
       <button class="icon-button theme-switch" type="button" aria-label="切换到深色外观">
         <svg class="icon day" aria-hidden="true"><use href="#moon"/></svg>
         <svg class="icon night" aria-hidden="true"><use href="#sun"/></svg>
@@ -198,9 +272,7 @@
         </button>
       </form>
     </div>
-    <div class="viewer-scroll">
-      <img alt="Twinly 原生窗口，左栏浏览项目，右栏浏览风景照片">
-    </div>
+    <div class="viewer-scroll"><img alt="Twinly 原生窗口，左栏是设计项目，右栏是风景照片缩略图"></div>
   </dialog>
 </body>
 </html>

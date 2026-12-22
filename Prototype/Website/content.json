@@ -1,0 +1,905 @@
+{
+  "languages": ["zh-Hans", "en", "es", "ar", "hi", "ru", "fr", "pt"],
+  "messages": {
+    "title": [
+      "Twinly · Mac 双栏文件管理器，沿用 Windows 快捷键",
+      "Twinly – Dual-pane file manager for Mac with Windows shortcuts",
+      "Twinly – Gestor de archivos de doble panel para Mac",
+      "Twinly – مدير ملفات بلوحتين لنظام Mac مع اختصارات Windows",
+      "Twinly – Mac के लिए दो पैनल वाला फ़ाइल मैनेजर",
+      "Twinly — двухпанельный файловый менеджер для Mac",
+      "Twinly – Gestionnaire de fichiers à deux volets pour Mac",
+      "Twinly – Gerenciador de arquivos com dois painéis para Mac"
+    ],
+    "description": [
+      "Twinly 是一款适用于 macOS 13 及以上版本的双栏文件管理器。用回车打开文件，F2 改名，F5 复制，F6 移动。在线试用示例文件，了解文件访问权限和安装方法。",
+      "Twinly is a dual-pane file manager for macOS 13 and later. Open with Enter, rename with F2, copy with F5 and move with F6. Try the demo and check permissions.",
+      "Twinly es un gestor de archivos de doble panel para macOS 13 o posterior. Abre con Intro, renombra con F2 y copia con F5. Prueba la demo y consulta los permisos.",
+      "يدير Twinly ملفاتك في لوحتين على macOS 13 أو أحدث. افتح بالضغط على Enter وغيّر الاسم بمفتاح F2 وانسخ بمفتاح F5. جرّب الملفات النموذجية وتعرّف على الأذونات.",
+      "Twinly, macOS 13 या बाद के लिए दो पैनल वाला फ़ाइल मैनेजर है। Enter से खोलें, F2 से नाम बदलें और F5 से कॉपी करें। डेमो आज़माएँ और अनुमतियाँ समझें।",
+      "Twinly — файловый менеджер с двумя панелями для macOS 13 и новее. Enter открывает файл, F2 меняет имя, F5 копирует. Попробуйте демо и узнайте о разрешениях.",
+      "Twinly gère vos fichiers dans deux volets sous macOS 13 ou version ultérieure. Entrée pour ouvrir, F2 pour renommer, F5 pour copier. Démo et autorisations.",
+      "Twinly organiza arquivos em dois painéis no macOS 13 ou posterior. Abra com Enter, renomeie com F2 e copie com F5. Teste a demonstração e veja as permissões."
+    ],
+    "skip": [
+      "跳到双栏演示",
+      "Skip to the two-pane demo",
+      "Ir a la demo de dos paneles",
+      "انتقل إلى تجربة اللوحتين",
+      "दो पैनल वाले डेमो पर जाएँ",
+      "Перейти к демо двух панелей",
+      "Accéder à la démo des deux volets",
+      "Ir para a demonstração dos dois painéis"
+    ],
+    "home": [
+      "Twinly 首页",
+      "Twinly home",
+      "Inicio de Twinly",
+      "صفحة Twinly الرئيسية",
+      "Twinly होम",
+      "Главная страница Twinly",
+      "Accueil de Twinly",
+      "Página inicial do Twinly"
+    ],
+    "nav": [
+      "主导航",
+      "Main navigation",
+      "Navegación principal",
+      "التنقل الرئيسي",
+      "मुख्य नेविगेशन",
+      "Основная навигация",
+      "Navigation principale",
+      "Navegação principal"
+    ],
+    "demo": [
+      "双栏演示",
+      "Demo",
+      "Demo",
+      "التجربة",
+      "डेमो",
+      "Демо",
+      "Démo",
+      "Demonstração"
+    ],
+    "permissions": [
+      "权限",
+      "Permissions",
+      "Permisos",
+      "الأذونات",
+      "अनुमतियाँ",
+      "Разрешения",
+      "Autorisations",
+      "Permissões"
+    ],
+    "faq": [
+      "常见问题",
+      "FAQ",
+      "Preguntas",
+      "الأسئلة الشائعة",
+      "आम सवाल",
+      "Вопросы",
+      "FAQ",
+      "Dúvidas"
+    ],
+    "faqTitle": [
+      "常见问题",
+      "Common questions",
+      "Preguntas frecuentes",
+      "أسئلة شائعة",
+      "अक्सर पूछे जाने वाले सवाल",
+      "Частые вопросы",
+      "Questions fréquentes",
+      "Perguntas frequentes"
+    ],
+    "language": [
+      "切换语言",
+      "Change language",
+      "Cambiar idioma",
+      "تغيير اللغة",
+      "भाषा बदलें",
+      "Сменить язык",
+      "Changer de langue",
+      "Alterar idioma"
+    ],
+    "toDark": [
+      "切换到深色外观",
+      "Use dark mode",
+      "Usar modo oscuro",
+      "استخدام المظهر الداكن",
+      "डार्क मोड चालू करें",
+      "Включить тёмную тему",
+      "Passer en mode sombre",
+      "Usar modo escuro"
+    ],
+    "toLight": [
+      "切换到浅色外观",
+      "Use light mode",
+      "Usar modo claro",
+      "استخدام المظهر الفاتح",
+      "लाइट मोड चालू करें",
+      "Включить светлую тему",
+      "Passer en mode clair",
+      "Usar modo claro"
+    ],
+    "repo": [
+      "在 GitHub 查看 Twinly 源码",
+      "View Twinly on GitHub",
+      "Ver Twinly en GitHub",
+      "عرض Twinly على GitHub",
+      "GitHub पर Twinly देखें",
+      "Открыть Twinly на GitHub",
+      "Voir Twinly sur GitHub",
+      "Ver o Twinly no GitHub"
+    ],
+    "openMenu": [
+      "打开导航",
+      "Open menu",
+      "Abrir menú",
+      "فتح القائمة",
+      "मेन्यू खोलें",
+      "Открыть меню",
+      "Ouvrir le menu",
+      "Abrir menu"
+    ],
+    "closeMenu": [
+      "关闭导航",
+      "Close menu",
+      "Cerrar menú",
+      "إغلاق القائمة",
+      "मेन्यू बंद करें",
+      "Закрыть меню",
+      "Fermer le menu",
+      "Fechar menu"
+    ],
+    "headline": [
+      "换了 Mac，",
+      "New Mac.",
+      "Nuevo Mac.",
+      "جهاز Mac جديد،",
+      "Mac नया है।",
+      "Новый Mac.",
+      "Un nouveau Mac.",
+      "Mac novo."
+    ],
+    "tagline": [
+      "习惯不用换。",
+      "Same shortcuts.",
+      "Mismos atajos.",
+      "والاختصارات كما هي.",
+      "शॉर्टकट वही हैं।",
+      "Знакомые клавиши.",
+      "Les mêmes raccourcis.",
+      "Mesmos atalhos."
+    ],
+    "pitch": [
+      "Twinly 把你熟悉的 Windows 操作，",
+      "Twinly brings familiar Windows controls",
+      "Twinly trae los controles de Windows",
+      "يجمع Twinly بين اختصارات Windows المألوفة",
+      "Twinly के दो पैनल वाले Mac फ़ाइल मैनेजर में",
+      "Twinly — двухпанельный файловый менеджер для Mac",
+      "Avec Twinly, retrouvez les raccourcis Windows",
+      "Com o Twinly, use os atalhos do Windows"
+    ],
+    "pitchEnd": [
+      "带进 Mac 的双栏文件管理器。",
+      "to a dual-pane file manager for Mac.",
+      "a un gestor de archivos de doble panel para Mac.",
+      "ومدير ملفات بلوحتين على Mac.",
+      "Windows के परिचित शॉर्टकट इस्तेमाल करें।",
+      "с привычными сочетаниями клавиш Windows.",
+      "dans un gestionnaire de fichiers à deux volets pour Mac.",
+      "em um gerenciador de arquivos com dois painéis para Mac."
+    ],
+    "try": [
+      "在线体验",
+      "Try online",
+      "Probar en línea",
+      "جرّب الآن",
+      "डेमो आज़माएँ",
+      "Попробовать",
+      "Essayer en ligne",
+      "Testar online"
+    ],
+    "install": [
+      "安装指南",
+      "Install guide",
+      "Instalación",
+      "طريقة التثبيت",
+      "इंस्टॉल गाइड",
+      "Установка",
+      "Installation",
+      "Instalação"
+    ],
+    "requires": [
+      "macOS 13 及以上",
+      "macOS 13 or later",
+      "macOS 13 o posterior",
+      "macOS 13 أو أحدث",
+      "macOS 13 या बाद का संस्करण",
+      "macOS 13 и новее",
+      "macOS 13 ou ultérieur",
+      "macOS 13 ou posterior"
+    ],
+    "chips": [
+      "Apple 芯片与 Intel",
+      "Apple silicon & Intel",
+      "Chip de Apple e Intel",
+      "شرائح Apple وIntel",
+      "Apple सिलिकॉन और Intel",
+      "Apple silicon и Intel",
+      "Puce Apple et Intel",
+      "Chips Apple e Intel"
+    ],
+    "zoom": [
+      "放大查看 Twinly 双栏窗口",
+      "Enlarge the Twinly window",
+      "Ampliar la ventana de Twinly",
+      "تكبير نافذة Twinly",
+      "Twinly विंडो बड़ी करें",
+      "Увеличить снимок окна Twinly",
+      "Agrandir la fenêtre de Twinly",
+      "Ampliar a janela do Twinly"
+    ],
+    "window": [
+      "Twinly 原生窗口，左栏是设计项目，右栏是风景照片缩略图",
+      "Twinly demo window with design projects on the left and landscape photos on the right",
+      "Ventana de demostración de Twinly con proyectos de diseño a la izquierda y fotos de paisajes a la derecha",
+      "نافذة Twinly التجريبية تعرض مشاريع التصميم على اليسار وصور المناظر الطبيعية على اليمين",
+      "Twinly की डेमो विंडो में बाईं ओर डिज़ाइन प्रोजेक्ट और दाईं ओर प्राकृतिक दृश्यों की तस्वीरें हैं",
+      "Демо Twinly с проектами дизайна слева и пейзажными фотографиями справа",
+      "Fenêtre de démonstration de Twinly avec les projets de création à gauche et les paysages à droite",
+      "Janela de demonstração do Twinly com projetos de design à esquerda e fotos de paisagens à direita"
+    ],
+    "sourceLabel": [
+      "Mac 原生应用截图",
+      "Interactive demo screenshot",
+      "Captura de la demo interactiva",
+      "لقطة من العرض التفاعلي",
+      "इंटरैक्टिव डेमो की तस्वीर",
+      "Снимок интерактивного демо",
+      "Capture de la démo interactive",
+      "Captura da demonstração interativa"
+    ],
+    "closePreview": [
+      "关闭大图",
+      "Close preview",
+      "Cerrar vista previa",
+      "إغلاق المعاينة",
+      "प्रीव्यू बंद करें",
+      "Закрыть просмотр",
+      "Fermer l’aperçu",
+      "Fechar prévia"
+    ],
+    "demoLabel": [
+      "双栏演示",
+      "Two-pane demo",
+      "Demo de dos paneles",
+      "تجربة اللوحتين",
+      "दो पैनल वाला डेमो",
+      "Демо двух панелей",
+      "Démo des deux volets",
+      "Demonstração dos dois painéis"
+    ],
+    "pick": [
+      "右边挑照片，",
+      "Pick a photo.",
+      "Elige una foto.",
+      "اختر صورة.",
+      "फ़ोटो चुनें।",
+      "Выберите фото.",
+      "Choisissez une photo.",
+      "Escolha uma foto."
+    ],
+    "place": [
+      "左边放进项目。",
+      "Add it to a project.",
+      "Súmala al proyecto.",
+      "أضفها إلى مشروعك.",
+      "उसे प्रोजेक्ट में जोड़ें।",
+      "Добавьте в проект.",
+      "Ajoutez-la au projet.",
+      "Adicione ao projeto."
+    ],
+    "example": [
+      "点选右栏的照片，按 F5 复制到左栏，原图仍在右边。想移走原图，按 F6 就行。",
+      "Select a photo on the right. Press F5 to copy it to the left and keep the original, or F6 to move it.",
+      "Selecciona una foto a la derecha. Pulsa F5 para copiarla a la izquierda y conservar el original o F6 para moverla.",
+      "اختر صورة على اليمين. اضغط على F5 لنسخها إلى اليسار مع إبقاء الأصل، أو على F6 لنقلها.",
+      "दाईं ओर कोई फ़ोटो चुनें। F5 से उसकी कॉपी बाईं ओर बनेगी और मूल वहीं रहेगी। मूल फ़ोटो ले जाने के लिए F6 दबाएँ।",
+      "Выберите фото справа. Нажмите F5, чтобы скопировать его в левую панель и оставить оригинал на месте, или F6, чтобы переместить.",
+      "Sélectionnez une photo à droite. Appuyez sur F5 pour la copier à gauche en gardant l’original ou sur F6 pour la déplacer.",
+      "Selecione uma foto à direita. Pressione F5 para copiar para a esquerda e manter o original ou F6 para mover."
+    ],
+    "selectPhoto": [
+      "选择一张示例照片",
+      "Choose a sample photo",
+      "Elige una foto de ejemplo",
+      "اختر صورة تجريبية",
+      "कोई नमूना फ़ोटो चुनें",
+      "Выберите фото для примера",
+      "Choisir une photo d’exemple",
+      "Escolha uma foto de exemplo"
+    ],
+    "empty": [
+      "照片已全部移到左栏",
+      "All photos moved to the left",
+      "Todas las fotos se movieron a la izquierda",
+      "نُقلت كل الصور إلى اليسار",
+      "सभी फ़ोटो बाईं ओर चली गई हैं",
+      "Все фото перемещены влево",
+      "Toutes les photos sont passées à gauche",
+      "Todas as fotos foram movidas para a esquerda"
+    ],
+    "safe": [
+      "示例操作不会读写你的文件。",
+      "This demo never reads or changes your files.",
+      "Esta demo no lee ni modifica tus archivos.",
+      "لا تقرأ التجربة ملفاتك ولا تغيّرها.",
+      "यह डेमो आपकी फ़ाइलें नहीं पढ़ता या बदलता।",
+      "Демо не читает и не меняет ваши файлы.",
+      "La démo ne lit ni ne modifie vos fichiers.",
+      "A demonstração não lê nem altera seus arquivos."
+    ],
+    "reset": [
+      "重置",
+      "Reset",
+      "Reiniciar",
+      "إعادة ضبط",
+      "रीसेट करें",
+      "Сбросить",
+      "Réinitialiser",
+      "Reiniciar"
+    ],
+    "selected": [
+      "已选中 {file}。",
+      "You selected {file}.",
+      "Has seleccionado {file}.",
+      "اخترت {file}.",
+      "आपने {file} चुनी है।",
+      "Выбрано фото {file}.",
+      "Vous avez sélectionné {file}.",
+      "Você selecionou {file}."
+    ],
+    "conflict": [
+      "左栏有同名照片，已跳过移动。两边的文件都保留。",
+      "That name exists on the left. Move skipped. Both files are safe.",
+      "Ya existe ese nombre a la izquierda. Se omitió el traslado y se conservaron los dos archivos.",
+      "الاسم موجود على اليسار. تم تخطي النقل وبقي الملفان كما هما.",
+      "बाईं ओर यह नाम पहले से है। फ़ोटो नहीं ले जाई गई। दोनों फ़ाइलें सुरक्षित हैं।",
+      "Это имя уже есть слева. Перемещение пропущено, оба файла сохранены.",
+      "Ce nom existe déjà à gauche. Déplacement ignoré. Les deux fichiers sont conservés.",
+      "Esse nome já existe à esquerda. A operação foi ignorada e os dois arquivos foram mantidos."
+    ],
+    "moved": [
+      "{file} 已移到左栏。",
+      "Moved {file} to the left.",
+      "Se movió {file} a la izquierda.",
+      "نُقل {file} إلى اليسار.",
+      "{file} बाईं ओर चली गई।",
+      "Файл {file} перемещён влево.",
+      "Le fichier {file} est passé à gauche.",
+      "O arquivo {file} foi movido para a esquerda."
+    ],
+    "copied": [
+      "已复制为 {file}，右栏保留原图。",
+      "Copied as {file}. The original is still on the right.",
+      "Se copió como {file}. El original sigue a la derecha.",
+      "نُسخ الملف باسم {file}. بقي الأصل على اليمين.",
+      "कॉपी का नाम {file} है। मूल फ़ोटो दाईं ओर है।",
+      "Создана копия {file}. Оригинал остался справа.",
+      "Copie créée sous le nom {file}. L’original reste à droite.",
+      "Cópia criada como {file}. O original continua à direita."
+    ],
+    "restored": [
+      "已还原示例照片。",
+      "Sample photos restored.",
+      "Fotos de ejemplo restauradas.",
+      "أُعيدت الصور التجريبية.",
+      "नमूना फ़ोटो फिर से तैयार हैं।",
+      "Исходные фото восстановлены.",
+      "Photos d’exemple restaurées.",
+      "Fotos de exemplo restauradas."
+    ],
+    "shortcutTitle": [
+      "回车打开，F2 改名。",
+      "Enter to open. F2 to rename.",
+      "Intro para abrir. F2 para renombrar.",
+      "افتح بمفتاح Enter وغيّر الاسم بمفتاح F2.",
+      "Enter से खोलें। F2 से नाम बदलें।",
+      "Enter открывает. F2 меняет имя.",
+      "Entrée pour ouvrir. F2 pour renommer.",
+      "Enter para abrir. F2 para renomear."
+    ],
+    "shortcutBody": [
+      "剪切、复制、粘贴，把 Ctrl 换成 ⌘ 就行。点 Twinly 左下角的键盘图标，还能自定义快捷键。",
+      "For cut, copy and paste, use ⌘ in place of Ctrl. Click the keyboard icon at the bottom left of Twinly to customize shortcuts.",
+      "Para cortar, copiar y pegar, usa ⌘ en lugar de Ctrl. Personaliza los atajos con el icono del teclado abajo a la izquierda en Twinly.",
+      "للقص والنسخ واللصق استخدم ⌘ بدلًا من Ctrl. انقر على رمز لوحة المفاتيح أسفل يسار Twinly لتخصيص الاختصارات.",
+      "काटने, कॉपी करने और पेस्ट करने के लिए Ctrl की जगह ⌘ इस्तेमाल करें। शॉर्टकट बदलने के लिए Twinly में नीचे बाईं ओर कीबोर्ड आइकन पर क्लिक करें।",
+      "Для вырезания, копирования и вставки замените Ctrl на ⌘. Настроить сочетания можно по значку клавиатуры в левом нижнем углу Twinly.",
+      "Pour couper, copier et coller, remplacez Ctrl par ⌘. Cliquez sur le clavier en bas à gauche de Twinly pour personnaliser les raccourcis.",
+      "Para recortar, copiar e colar, troque Ctrl por ⌘. Clique no teclado no canto inferior esquerdo do Twinly para personalizar os atalhos."
+    ],
+    "keyOpen": [
+      "打开选中的文件",
+      "Open the selected file",
+      "Abrir el archivo seleccionado",
+      "فتح الملف المحدد",
+      "चुनी हुई फ़ाइल खोलें",
+      "Открыть выбранный файл",
+      "Ouvrir le fichier sélectionné",
+      "Abrir o arquivo selecionado"
+    ],
+    "keyRename": [
+      "改名时保留扩展名",
+      "Rename and keep the extension",
+      "Renombrar sin cambiar la extensión",
+      "تغيير الاسم مع إبقاء الامتداد",
+      "एक्सटेंशन रखकर नाम बदलें",
+      "Переименовать, сохранив расширение",
+      "Renommer en gardant l’extension",
+      "Renomear mantendo a extensão"
+    ],
+    "keyPath": [
+      "编辑地址栏路径",
+      "Edit the folder path",
+      "Editar la ruta de la carpeta",
+      "تعديل مسار المجلد",
+      "फ़ोल्डर का पथ बदलें",
+      "Изменить путь в адресной строке",
+      "Modifier le chemin du dossier",
+      "Editar o caminho da pasta"
+    ],
+    "keyPane": [
+      "在左右两栏间切换",
+      "Switch panes",
+      "Cambiar de panel",
+      "التبديل بين اللوحتين",
+      "पैनल बदलें",
+      "Переключить панель",
+      "Changer de volet",
+      "Alternar painéis"
+    ],
+    "keyCut": [
+      "剪切后粘贴，移动文件",
+      "Cut and paste to move",
+      "Cortar y pegar para mover",
+      "القص واللصق لنقل ملف",
+      "काटकर दूसरी जगह पेस्ट करें",
+      "Вырезать и вставить в другую папку",
+      "Couper et coller pour déplacer",
+      "Recortar e colar para mover"
+    ],
+    "then": [
+      "再",
+      "then",
+      "y",
+      "ثم",
+      "फिर",
+      "затем",
+      "puis",
+      "e"
+    ],
+    "keyNew": [
+      "在当前文件夹新建文件",
+      "Create a file in this folder",
+      "Crear un archivo en esta carpeta",
+      "إنشاء ملف في المجلد الحالي",
+      "इस फ़ोल्डर में फ़ाइल बनाएँ",
+      "Создать файл в текущей папке",
+      "Créer un fichier dans ce dossier",
+      "Criar um arquivo nesta pasta"
+    ],
+    "note": [
+      "⌘ 是 Command，⌥ 是 Option。部分 Mac 键盘需要同时按住 Fn 才能使用 F 键。在 Twinly 里，用 ⌘R 刷新当前目录。",
+      "⌘ means Command and ⌥ means Option. Some Mac keyboards require Fn for the F keys. In Twinly, ⌘R refreshes the folder.",
+      "⌘ es Comando y ⌥ es Opción. En algunos Mac hay que mantener Fn para usar las teclas F. En Twinly, ⌘R actualiza la carpeta.",
+      "يرمز ⌘ إلى Command و⌥ إلى Option. قد تتطلب مفاتيح F الضغط على Fn في بعض أجهزة Mac. استخدم ⌘R لتحديث المجلد في Twinly.",
+      "⌘ का मतलब Command और ⌥ का मतलब Option है। कुछ Mac पर F कुंजियों के साथ Fn दबाना होता है। Twinly में ⌘R से फ़ोल्डर रीफ़्रेश करें।",
+      "⌘ означает Command, а ⌥ — Option. На некоторых клавиатурах Mac для клавиш F нужно удерживать Fn. В Twinly ⌘R обновляет папку.",
+      "⌘ correspond à Commande et ⌥ à Option. Certains claviers Mac nécessitent de maintenir Fn pour les touches F. Dans Twinly, ⌘R actualise le dossier.",
+      "⌘ significa Command e ⌥ significa Option. Em alguns Macs, mantenha Fn pressionada para usar as teclas F. No Twinly, ⌘R atualiza a pasta."
+    ],
+    "accessTitle": [
+      "Twinly 需要哪些权限？",
+      "What permissions does Twinly need?",
+      "¿Qué permisos necesita Twinly?",
+      "ما الأذونات التي يحتاجها Twinly؟",
+      "Twinly को किन अनुमतियों की ज़रूरत है?",
+      "Какие разрешения нужны Twinly?",
+      "Quelles autorisations faut-il à Twinly ?",
+      "De quais permissões o Twinly precisa?"
+    ],
+    "accessIntro": [
+      "日常整理文件，只要有相应文件夹的访问权限即可。无需为此开启完全磁盘访问权限、辅助功能或输入监控。",
+      "To organize files, Twinly needs access to the folders you use. You can leave Full Disk Access, Accessibility and Input Monitoring off.",
+      "Para organizar archivos, Twinly necesita acceso a las carpetas que usas. Puedes dejar desactivados Acceso total al disco, Accesibilidad y Monitorización de entrada.",
+      "لتنظيم الملفات يكفي السماح بالوصول إلى المجلدات التي تستخدمها. يمكنك إبقاء الوصول الكامل إلى القرص وتسهيلات الاستخدام ومراقبة الإدخال معطّلة.",
+      "फ़ाइलें व्यवस्थित करने के लिए Twinly को आपके इस्तेमाल किए जा रहे फ़ोल्डर का ऐक्सेस चाहिए। Full Disk Access, Accessibility और Input Monitoring बंद रख सकते हैं।",
+      "Для работы с файлами достаточно доступа к нужным папкам. Полный доступ к диску, универсальный доступ и мониторинг ввода можно оставить выключенными.",
+      "Pour classer vos fichiers, Twinly a besoin d’accéder aux dossiers utilisés. Vous pouvez laisser désactivés l’accès complet au disque, l’accessibilité et la surveillance de l’entrée.",
+      "Para organizar arquivos, o Twinly precisa de acesso às pastas que você usa. Você pode deixar desativados o acesso total ao disco, a acessibilidade e o monitoramento de entrada."
+    ],
+    "filesTitle": [
+      "访问文件与文件夹",
+      "Files and Folders",
+      "Archivos y carpetas",
+      "الملفات والمجلدات",
+      "फ़ाइलें और फ़ोल्डर",
+      "Файлы и папки",
+      "Fichiers et dossiers",
+      "Arquivos e pastas"
+    ],
+    "filesBody": [
+      "首次打开桌面、文稿、下载、移动硬盘或网络卷时，macOS 可能会询问。拒绝后，Twinly 无法读取受限位置，你仍可打开已获准的目录。",
+      "macOS may ask when you first open Desktop, Documents, Downloads, a removable drive or a network volume. If you decline, that location stays restricted. Other allowed folders still work.",
+      "macOS puede pedir permiso al abrir por primera vez Escritorio, Documentos, Descargas, un disco externo o un volumen de red. Si lo deniegas, esa ubicación seguirá restringida. Las demás carpetas autorizadas siguen disponibles.",
+      "قد يطلب macOS إذنك عند فتح سطح المكتب أو المستندات أو التنزيلات أو قرص خارجي أو وحدة تخزين شبكية لأول مرة. إذا رفضت، يظل هذا الموقع محميًا ويمكنك استخدام المجلدات الأخرى المسموح بها.",
+      "डेस्कटॉप, दस्तावेज़, डाउनलोड, बाहरी ड्राइव या नेटवर्क वॉल्यूम पहली बार खोलने पर macOS अनुमति माँग सकता है। मना करने पर वह जगह प्रतिबंधित रहेगी। जिन फ़ोल्डर की अनुमति है वे खुलेंगे।",
+      "При первом открытии рабочего стола, документов, загрузок, съёмного или сетевого диска macOS может запросить разрешение. Если отказать, это место останется недоступным. С другими разрешёнными папками можно работать.",
+      "macOS peut demander votre accord à la première ouverture du Bureau, de Documents, de Téléchargements ou d’un volume externe ou réseau. Si vous refusez, cet emplacement reste protégé. Les autres dossiers autorisés restent accessibles.",
+      "O macOS pode pedir permissão ao abrir pela primeira vez a Mesa, Documentos, Downloads ou um volume externo ou de rede. Se você recusar, esse local continuará restrito. As demais pastas autorizadas continuarão acessíveis."
+    ],
+    "desktopTitle": [
+      "可选的桌面双击",
+      "Optional desktop double-click",
+      "Doble clic opcional en el escritorio",
+      "النقر المزدوج الاختياري على سطح المكتب",
+      "डेस्कटॉप पर डबल-क्लिक का विकल्प",
+      "Двойной щелчок на рабочем столе",
+      "Double-clic facultatif sur le Bureau",
+      "Clique duplo opcional na Mesa"
+    ],
+    "desktopBody": [
+      "仅在你开启“双击桌面文件夹”时，Twinly 才需要辅助功能来识别 Finder 中的文件夹，并用输入监控识别鼠标左键动作。这项功能不读取键盘输入。未授权时由 Finder 处理双击。",
+      "Only the desktop folder option needs Accessibility to identify folders in Finder and Input Monitoring to detect left mouse clicks and drags. It does not read keystrokes. Without permission, Finder handles the double-click.",
+      "Solo la opción de abrir carpetas del escritorio necesita Accesibilidad para identificarlas en Finder y Monitorización de entrada para detectar clics y arrastres del botón izquierdo. No lee las pulsaciones del teclado. Sin permiso, Finder gestiona el doble clic.",
+      "يحتاج خيار فتح مجلدات سطح المكتب وحده إلى تسهيلات الاستخدام لتحديد المجلد في Finder وإلى مراقبة الإدخال لرصد النقر والسحب بالزر الأيسر. لا يقرأ هذا الخيار ضغطات المفاتيح. دون إذن، يتولى Finder النقر المزدوج.",
+      "सिर्फ़ डेस्कटॉप के फ़ोल्डर खोलने के विकल्प को Finder में फ़ोल्डर पहचानने के लिए Accessibility और माउस के बाएँ बटन के क्लिक और ड्रैग पहचानने के लिए Input Monitoring चाहिए। यह सुविधा कीबोर्ड इनपुट नहीं पढ़ती। अनुमति के बिना डबल-क्लिक Finder संभालता है।",
+      "Только для открытия папок с рабочего стола нужны универсальный доступ, чтобы распознать папку в Finder, и мониторинг ввода для щелчков и перетаскивания левой кнопкой мыши. Функция не читает нажатия клавиш. Без разрешений двойной щелчок обрабатывает Finder.",
+      "Seule l’ouverture des dossiers du Bureau nécessite l’accessibilité pour reconnaître le dossier dans le Finder et la surveillance de l’entrée pour détecter les clics et glissements du bouton gauche. Cette fonction ne lit pas les frappes au clavier. Sans autorisation, le Finder gère le double-clic.",
+      "Só a opção de abrir pastas da Mesa precisa de Acessibilidade para reconhecer a pasta no Finder e de Monitoramento de Entrada para identificar cliques e arrastos com o botão esquerdo. Ela não lê as teclas digitadas. Sem permissão, o Finder trata o clique duplo."
+    ],
+    "revokeTitle": [
+      "如何撤销权限？",
+      "How do I revoke access?",
+      "¿Cómo revoco el acceso?",
+      "كيف ألغي الإذن؟",
+      "अनुमति कैसे वापस लें?",
+      "Как отозвать разрешение?",
+      "Comment retirer une autorisation ?",
+      "Como revogar o acesso?"
+    ],
+    "revokeBody": [
+      "先在 Twinly 设置里关闭桌面双击，再到 Mac 的“系统设置 → 隐私与安全性”撤销对应授权。关闭窗口后桌面功能仍可在后台运行，按 ⌘Q 可退出。",
+      "Turn off desktop double-click in Twinly, then revoke the relevant permissions in System Settings → Privacy & Security on your Mac. Closing the window can leave desktop handling active. Press ⌘Q to quit.",
+      "Desactiva el doble clic en Twinly y revoca los permisos en Ajustes del Sistema → Privacidad y seguridad del Mac. La función puede seguir activa al cerrar la ventana. Sal con ⌘Q.",
+      "عطّل النقر المزدوج في Twinly ثم ألغِ الأذونات من إعدادات النظام ← الخصوصية والأمن على Mac. قد تبقى الميزة نشطة بعد إغلاق النافذة. اضغط على ⌘Q لإنهاء التطبيق.",
+      "Twinly में डेस्कटॉप पर डबल-क्लिक बंद करें। फिर Mac पर सिस्टम सेटिंग्ज़ → गोपनीयता और सुरक्षा में अनुमतियाँ वापस लें। विंडो बंद करने पर भी यह सुविधा चल सकती है। ऐप बंद करने के लिए ⌘Q दबाएँ।",
+      "Отключите двойной щелчок в Twinly. На Mac откройте «Системные настройки» → «Конфиденциальность и безопасность» и отзовите разрешения. После закрытия окна функция может остаться активной. Для выхода нажмите ⌘Q.",
+      "Désactivez le double-clic dans Twinly, puis retirez les autorisations dans Réglages Système → Confidentialité et sécurité sur le Mac. La fonction peut rester active après la fermeture de la fenêtre. Quittez avec ⌘Q.",
+      "Desative o clique duplo no Twinly e revogue as permissões em Ajustes do Sistema → Privacidade e Segurança no Mac. A função pode continuar ativa após fechar a janela. Use ⌘Q para sair."
+    ],
+    "appleSupport": [
+      "Apple 支持",
+      "Apple Support",
+      "Soporte de Apple",
+      "دعم Apple",
+      "Apple सहायता",
+      "Поддержка Apple",
+      "Assistance Apple",
+      "Suporte da Apple"
+    ],
+    "accessibility": [
+      "辅助功能",
+      "Accessibility",
+      "Accesibilidad",
+      "تسهيلات الاستخدام",
+      "ऐक्सेसिबिलिटी",
+      "Универсальный доступ",
+      "Accessibilité",
+      "Acessibilidade"
+    ],
+    "monitor": [
+      "输入监控",
+      "Input Monitoring",
+      "Monitorización de entrada",
+      "مراقبة الإدخال",
+      "इनपुट मॉनिटरिंग",
+      "Мониторинг ввода",
+      "Surveillance de l’entrée",
+      "Monitoramento de entrada"
+    ],
+    "privacyQ": [
+      "Twinly 会上传我的文件吗？",
+      "Does Twinly upload my files?",
+      "¿Twinly sube mis archivos a Internet?",
+      "هل يرفع Twinly ملفاتي إلى الإنترنت؟",
+      "क्या Twinly मेरी फ़ाइलें अपलोड करता है?",
+      "Twinly отправляет мои файлы в интернет?",
+      "Twinly envoie-t-il mes fichiers sur Internet ?",
+      "O Twinly envia meus arquivos pela internet?"
+    ],
+    "privacyA": [
+      "Mac 应用不向 Twinly 上传文件内容或文件名。收藏、模板位置和窗口恢复记录保存在本机。你在 iCloud 或网络盘里操作的文件仍由对应服务同步或传输。",
+      "The Mac app does not send file contents or names to Twinly. Favorites, template locations and window history are stored on your Mac. iCloud and network drives may still sync or transfer the files you manage there.",
+      "La app para Mac no envía contenido ni nombres de archivos a Twinly. Los favoritos, las rutas de plantillas y el historial de ventanas se guardan en el Mac. iCloud y las unidades de red pueden sincronizar o transferir los archivos que gestiones allí.",
+      "لا يرسل تطبيق Mac أسماء الملفات أو محتوياتها إلى Twinly. تُحفظ المفضلات ومواقع القوالب وسجل النوافذ على جهازك. قد تظل خدمات مثل iCloud وأقراص الشبكة تنقل الملفات التي تديرها فيها أو تزامنها.",
+      "Mac ऐप फ़ाइलों के नाम या सामग्री Twinly को नहीं भेजता। पसंदीदा फ़ोल्डर, टेम्पलेट के स्थान और विंडो का इतिहास Mac पर रहते हैं। iCloud और नेटवर्क ड्राइव वहाँ रखी फ़ाइलों को सिंक या ट्रांसफ़र कर सकते हैं।",
+      "Приложение для Mac не отправляет названия или содержимое файлов в Twinly. Избранное, пути к шаблонам и данные об окнах хранятся на Mac. iCloud и сетевые диски по-прежнему могут передавать или синхронизировать файлы в своих папках.",
+      "L’app Mac ne transmet ni le nom ni le contenu de vos fichiers à Twinly. Les favoris, les chemins des modèles et l’historique des fenêtres restent sur le Mac. iCloud et les disques réseau peuvent toujours synchroniser ou transférer les fichiers que vous y gérez.",
+      "O app para Mac não envia nomes ou conteúdo de arquivos ao Twinly. Favoritos, locais de modelos e histórico de janelas ficam no Mac. O iCloud e as unidades de rede ainda podem sincronizar ou transferir os arquivos que você gerencia nesses locais."
+    ],
+    "demoQ": [
+      "在线体验会访问我的文件或剪贴板吗？",
+      "Can the online demo access my files or clipboard?",
+      "¿La demo accede a mis archivos o al portapapeles?",
+      "هل تصل التجربة إلى ملفاتي أو الحافظة؟",
+      "क्या डेमो मेरी फ़ाइलें या क्लिपबोर्ड पढ़ता है?",
+      "Есть ли у демо доступ к файлам и буферу обмена?",
+      "La démo accède-t-elle à mes fichiers ou au presse-papiers ?",
+      "A demonstração acessa meus arquivos ou a área de transferência?"
+    ],
+    "demoA": [
+      "在线原型只操作示例文件，不读取本机文件或剪贴板。主动复制示例路径时会尝试写入剪贴板。语言和部分布局偏好保留在浏览器里。批量改名、图片转换等只在原型里演示。",
+      "The prototype uses sample files. It never reads your disk or clipboard. If you copy a sample path, it tries to write it to the clipboard. Your browser remembers language and layout preferences. Batch rename and image conversion are demo-only.",
+      "El prototipo usa archivos de ejemplo. No lee el disco ni el portapapeles. Si copias una ruta de ejemplo, intenta escribirla en el portapapeles. El navegador recuerda el idioma y la disposición. El cambio de nombre en lote y la conversión de imágenes solo están en la demo.",
+      "يستخدم النموذج ملفات تجريبية ولا يقرأ القرص أو الحافظة. عند نسخ مسار تجريبي يحاول كتابته في الحافظة. يتذكر المتصفح اللغة وبعض إعدادات العرض. إعادة التسمية الجماعية وتحويل الصور متاحان في التجربة فقط.",
+      "प्रोटोटाइप सिर्फ़ नमूना फ़ाइलें इस्तेमाल करता है। यह डिस्क या क्लिपबोर्ड नहीं पढ़ता। नमूना पथ कॉपी करने पर उसे क्लिपबोर्ड में लिखने की कोशिश करता है। ब्राउज़र भाषा और लेआउट याद रखता है। एक साथ कई नाम बदलना और तस्वीरें बदलना सिर्फ़ डेमो में हैं।",
+      "Прототип работает с примерами и не читает диск или буфер обмена. При копировании пути из примера он пытается записать его в буфер. Браузер запоминает язык и часть настроек окна. Массовое переименование и конвертация изображений доступны только в демо.",
+      "Le prototype utilise des exemples et ne lit ni le disque ni le presse-papiers. Si vous copiez un chemin fictif, il essaie de l’écrire dans le presse-papiers. Le navigateur mémorise la langue et la disposition. Le renommage par lot et la conversion d’images sont limités à la démo.",
+      "O protótipo usa arquivos de exemplo e não lê seu disco nem a área de transferência. Ao copiar um caminho de exemplo, ele tenta gravá-lo na área de transferência. O navegador lembra o idioma e o layout. Renomear em lote e converter imagens são recursos só da demonstração."
+    ],
+    "conflictQ": [
+      "复制或移动遇到同名文件怎么办？",
+      "What if the destination already has that name?",
+      "¿Qué pasa si el nombre ya existe en el destino?",
+      "ماذا لو كان الاسم موجودًا في الوجهة؟",
+      "अगर उसी नाम की फ़ाइल पहले से है तो क्या होगा?",
+      "Что будет, если такое имя уже есть?",
+      "Que se passe-t-il si le nom existe déjà ?",
+      "E se já existir um arquivo com o mesmo nome?"
+    ],
+    "conflictA": [
+      "复制时自动在名称后加“副本”，需要时再加编号。移动或改名遇到重名会提示冲突，原有文件不会被覆盖。",
+      "A copy gets “copy” in its name and a number if needed. A move or rename reports the conflict and leaves the existing file intact.",
+      "Al copiar se añade «copia» al nombre y, si hace falta, un número. Al mover o renombrar, Twinly avisa del conflicto y conserva el archivo existente.",
+      "يضيف Twinly كلمة «نسخة» إلى الاسم ورقمًا عند الحاجة. عند النقل أو تغيير الاسم ينبهك إلى التعارض ويترك الملف الموجود كما هو.",
+      "कॉपी के नाम में “प्रतिलिपि” और ज़रूरत पड़ने पर एक संख्या जुड़ती है। फ़ाइल ले जाते या नाम बदलते समय Twinly टकराव बताता है और पुरानी फ़ाइल को सुरक्षित रखता है।",
+      "При копировании к имени добавляется «копия» и при необходимости номер. При перемещении или переименовании Twinly сообщает о конфликте и сохраняет существующий файл.",
+      "Une copie prend le suffixe « copie » et un numéro si nécessaire. Lors d’un déplacement ou d’un renommage, Twinly signale le conflit et préserve le fichier existant.",
+      "Uma cópia recebe o sufixo “cópia” e um número, se necessário. Ao mover ou renomear, o Twinly avisa do conflito e mantém o arquivo existente."
+    ],
+    "trashQ": [
+      "删除的文件去哪了？可以撤销吗？",
+      "Where do deleted files go? Can I undo?",
+      "¿Dónde van los archivos eliminados? ¿Puedo deshacer?",
+      "أين تذهب الملفات المحذوفة؟ وهل يمكنني التراجع؟",
+      "हटाई गई फ़ाइलें कहाँ जाती हैं? क्या मैं कार्रवाई वापस ले सकता हूँ?",
+      "Куда попадают удалённые файлы? Можно ли отменить действие?",
+      "Où vont les fichiers supprimés ? Puis-je annuler ?",
+      "Para onde vão os arquivos apagados? Dá para desfazer?"
+    ],
+    "trashA": [
+      "按 ⌘⌫ 并确认后，文件会移到系统废纸篓。无法移入时不会尝试永久删除。当前会话最多保留 35 步撤销记录，按 ⌘Z 撤销最近一步。清空废纸篓前请先检查。",
+      "Confirm ⌘⌫ to move files to the Mac Trash. If that fails, Twinly never tries to delete them permanently. Press ⌘Z to undo the last action. Up to 35 actions are kept per session. Check the Trash before emptying it.",
+      "Confirma ⌘⌫ para enviar archivos a la Papelera del Mac. Si falla, Twinly no intenta borrarlos definitivamente. Pulsa ⌘Z para deshacer la última acción. Se guardan hasta 35 por sesión. Revisa la Papelera antes de vaciarla.",
+      "اضغط على ⌘⌫ وأكّد لنقل الملفات إلى سلة مهملات Mac. إذا تعذّر النقل فلن يحاول Twinly حذفها نهائيًا. استخدم ⌘Z للتراجع عن آخر إجراء. يُحفظ ما يصل إلى 35 إجراءً في الجلسة. راجع السلة قبل إفراغها.",
+      "⌘⌫ दबाकर पुष्टि करें। फ़ाइलें Mac के ट्रैश में जाएँगी। यह विफल होने पर Twinly उन्हें हमेशा के लिए मिटाने की कोशिश नहीं करता। पिछली कार्रवाई वापस लेने के लिए ⌘Z दबाएँ। एक सत्र में 35 तक कार्रवाइयाँ याद रहती हैं। ट्रैश खाली करने से पहले जाँच लें।",
+      "Нажмите ⌘⌫ и подтвердите перенос в Корзину Mac. При ошибке Twinly не пытается удалить файлы навсегда. Для отмены последнего действия нажмите ⌘Z. За сеанс сохраняется до 35 действий. Проверьте Корзину перед очисткой.",
+      "Confirmez ⌘⌫ pour déplacer les fichiers vers la Corbeille du Mac. En cas d’échec, Twinly ne tente jamais de suppression définitive. ⌘Z annule la dernière opération. La session conserve jusqu’à 35 opérations. Vérifiez la Corbeille avant de la vider.",
+      "Pressione ⌘⌫ e confirme para enviar os arquivos ao Lixo do Mac. Se falhar, o Twinly não tenta apagá-los permanentemente. Use ⌘Z para desfazer a última ação. A sessão mantém até 35 ações. Confira o Lixo antes de esvaziá-lo."
+    ],
+    "templatesQ": [
+      "能直接在文件夹里新建 Word 和 Excel 吗？",
+      "Can I create Word or Excel files inside a folder?",
+      "¿Puedo crear archivos de Word o Excel en una carpeta?",
+      "هل يمكن إنشاء ملفات Word أو Excel داخل مجلد؟",
+      "क्या मैं फ़ोल्डर में Word या Excel फ़ाइल बना सकता हूँ?",
+      "Можно ли создать документ Word или Excel прямо в папке?",
+      "Puis-je créer des fichiers Word ou Excel dans un dossier ?",
+      "Posso criar arquivos do Word ou Excel dentro de uma pasta?"
+    ],
+    "templatesA": [
+      "可以。右键点空白处，选“从模板新建”，就能创建 Word、Excel 或 PowerPoint 文档。也能从设置导入自己的模板。Twinly 记住模板位置，移动原件后需重新导入。",
+      "Yes. Right-click an empty area and choose New from Template for Word, Excel or PowerPoint. You can import your own templates in Settings. Twinly saves the location, so import the template again if you move the original.",
+      "Sí. Haz clic derecho en un espacio vacío y elige Nuevo desde plantilla para Word, Excel o PowerPoint. También puedes importar plantillas en Ajustes. Twinly guarda la ubicación. Si mueves el original, vuelve a importarlo.",
+      "نعم. انقر بزر الفأرة الأيمن على مساحة فارغة واختر «جديد من قالب» لإنشاء ملف Word أو Excel أو PowerPoint. يمكنك استيراد قوالبك من الإعدادات. يحفظ Twinly موقع القالب، لذا أعد استيراده إذا نقلت الأصل.",
+      "हाँ। खाली जगह पर राइट-क्लिक करके “टेम्पलेट से बनाएँ” चुनें। आप Word, Excel या PowerPoint फ़ाइल बना सकते हैं। सेटिंग्ज़ में अपने टेम्पलेट भी इम्पोर्ट करें। Twinly उनका स्थान रखता है, इसलिए मूल फ़ाइल दूसरी जगह ले जाने पर दोबारा इम्पोर्ट करें।",
+      "Да. Щёлкните правой кнопкой по свободному месту и выберите «Создать по шаблону» для Word, Excel или PowerPoint. В настройках можно импортировать свои шаблоны. Twinly запоминает путь, поэтому после перемещения оригинала импортируйте его заново.",
+      "Oui. Faites un clic droit dans un espace vide et choisissez « Créer à partir d’un modèle » pour Word, Excel ou PowerPoint. Importez aussi vos modèles dans les réglages. Twinly mémorise leur chemin. Si vous déplacez l’original, importez-le à nouveau.",
+      "Sim. Clique com o botão direito em uma área vazia e escolha “Criar a partir de modelo” para Word, Excel ou PowerPoint. Importe seus próprios modelos nos ajustes. O Twinly guarda o caminho, então importe de novo se mover o original."
+    ],
+    "finderQ": [
+      "需要替换 Finder 吗？卸载前要做什么？",
+      "Do I need to replace Finder? What if I uninstall?",
+      "¿Debo sustituir Finder? ¿Qué hago antes de desinstalar?",
+      "هل يجب استبدال Finder؟ وماذا أفعل قبل إزالة التطبيق؟",
+      "क्या Finder को बदलना होगा? अनइंस्टॉल करने से पहले क्या करूँ?",
+      "Нужно ли заменять Finder? Что сделать перед удалением?",
+      "Faut-il remplacer le Finder ? Que faire avant la désinstallation ?",
+      "Preciso substituir o Finder? O que faço antes de desinstalar?"
+    ],
+    "finderA": [
+      "不需要。Twinly 和 Finder 可以一起用。若开启默认文件查看器，兼容应用的“在 Finder 中显示”会交给 Twinly，退出后仍生效。卸载前请先关闭此项、桌面双击和登录启动。",
+      "No. You can use both apps. If you set Twinly as the default file viewer, compatible apps use it for Show in Finder even after you quit. Before uninstalling, switch off the default viewer, desktop double-click and launch at login.",
+      "No. Puedes usar ambas apps. Si Twinly es el visor predeterminado, las apps compatibles lo usan para Mostrar en Finder incluso después de salir. Antes de desinstalar, desactiva el visor predeterminado, el doble clic en el escritorio y el inicio automático.",
+      "لا. يمكنك استخدام التطبيقين معًا. إذا جعلت Twinly عارض الملفات الافتراضي فستستخدمه التطبيقات المتوافقة مع «إظهار في Finder» حتى بعد إنهائه. قبل الإزالة عطّل العارض الافتراضي والنقر المزدوج على سطح المكتب والتشغيل عند الدخول.",
+      "नहीं। दोनों ऐप साथ चल सकते हैं। Twinly को डिफ़ॉल्ट फ़ाइल व्यूअर बनाने पर संगत ऐप “Finder में दिखाएँ” के लिए इसे बंद होने के बाद भी खोलते हैं। अनइंस्टॉल करने से पहले डिफ़ॉल्ट व्यूअर, डेस्कटॉप डबल-क्लिक और लॉगिन पर खोलना बंद करें।",
+      "Нет. Оба приложения можно использовать вместе. Если Twinly назначен просмотрщиком по умолчанию, совместимые приложения вызывают его по команде «Показать в Finder» даже после выхода. Перед удалением отключите эту настройку, двойной щелчок на рабочем столе и запуск при входе.",
+      "Non. Les deux apps fonctionnent ensemble. Si Twinly est le visualiseur par défaut, les apps compatibles l’utilisent pour « Afficher dans le Finder », même après sa fermeture. Avant de le désinstaller, désactivez le visualiseur par défaut, le double-clic sur le Bureau et l’ouverture à la connexion.",
+      "Não. Os dois apps podem ser usados juntos. Com o Twinly como visualizador padrão, apps compatíveis o usam para “Mostrar no Finder” mesmo depois de encerrado. Antes de desinstalar, desative o visualizador padrão, o clique duplo na Mesa e a abertura ao iniciar sessão."
+    ],
+    "languageQ": [
+      "怎样切换界面语言？",
+      "How do I change the interface language?",
+      "¿Cómo cambio el idioma de la interfaz?",
+      "كيف أغيّر لغة الواجهة؟",
+      "इंटरफ़ेस की भाषा कैसे बदलूँ?",
+      "Как изменить язык интерфейса?",
+      "Comment changer la langue de l’interface ?",
+      "Como alterar o idioma da interface?"
+    ],
+    "languageA": [
+      "Mac 应用默认跟随系统语言。在“设置 → 系统与窗口”底部选择语言，再退出并重新打开 Twinly。原型在同一处选择后重启演示。官网右上方的语言菜单只切换网页。",
+      "The Mac app follows your system by default. Pick a language at the bottom of Settings → System & Windows, then quit and reopen Twinly. In the prototype, use the same setting and restart the demo. The website’s globe menu changes only the page.",
+      "La app sigue el idioma del Mac. Elige uno al final de Ajustes → Sistema y ventanas, sal de Twinly y vuelve a abrirlo. En el prototipo, usa el mismo ajuste y reinicia la demo. El globo de la web solo cambia la página.",
+      "يتبع التطبيق لغة Mac افتراضيًا. اختر اللغة أسفل الإعدادات ← النظام والنوافذ، ثم أنهِ Twinly وافتحه مجددًا. في النموذج استخدم الإعداد نفسه وأعد تشغيل التجربة. تغيّر قائمة الكرة الأرضية في الموقع لغة الصفحة فقط.",
+      "ऐप डिफ़ॉल्ट रूप से Mac की भाषा अपनाता है। सेटिंग्ज़ → सिस्टम और विंडो में नीचे भाषा चुनें, फिर Twinly बंद करके दोबारा खोलें। प्रोटोटाइप में वहीं भाषा चुनकर डेमो फिर शुरू करें। वेबसाइट पर ग्लोब से सिर्फ़ पेज की भाषा बदलती है।",
+      "По умолчанию используется язык Mac. Выберите язык внизу раздела «Настройки» → «Система и окна», затем выйдите из Twinly и откройте его снова. В прототипе выберите тот же пункт и перезапустите демо. Меню с глобусом меняет только язык сайта.",
+      "L’app suit la langue du Mac par défaut. Choisissez une langue au bas de Réglages → Système et fenêtres, puis quittez et rouvrez Twinly. Dans le prototype, utilisez le même réglage et relancez la démo. Le globe du site ne change que la langue de la page.",
+      "Por padrão, o app segue o idioma do Mac. Escolha o idioma na parte inferior de Ajustes → Sistema e janelas, encerre o Twinly e abra de novo. No protótipo, use a mesma opção e reinicie a demonstração. O globo do site só muda o idioma da página."
+    ],
+    "statsQ": [
+      "官网会收集哪些使用数据？",
+      "What does this website measure?",
+      "¿Qué datos mide este sitio?",
+      "ما البيانات التي يقيسها هذا الموقع؟",
+      "यह वेबसाइट कौन सा डेटा मापती है?",
+      "Какие данные собирает сайт?",
+      "Que mesure ce site ?",
+      "Quais dados este site mede?"
+    ],
+    "statsA": [
+      "仅在你同意后，官网才加载 Google Analytics 4 和 PVUV，统计访问量、访客、来源、设备、停留、滚动和按钮等交互。Google 可能使用 Cookie，PVUV 采用无 Cookie 模式。选择保存在浏览器，可随时在页脚更改。Mac 应用和完整原型均不加载这两个服务。",
+      "Only if you agree, this site uses Google Analytics 4 and PVUV to measure views, visitors, referrals, devices, engagement, scrolling and clicks. Google may use cookies. PVUV runs without cookies. Your browser saves your choice. Change it in the footer anytime. Neither the Mac app nor the full demo loads these services.",
+      "Solo con tu permiso usamos Google Analytics 4 y PVUV para medir visitas, visitantes, origen, dispositivos, tiempo, desplazamiento y clics. Google puede usar cookies. PVUV funciona sin ellas. El navegador guarda tu elección. Puedes cambiarla en el pie de página. La app y la demo completa no cargan estos servicios.",
+      "بعد موافقتك فقط يستخدم الموقع Google Analytics 4 وPVUV لقياس المشاهدات والزوار ومصادر الزيارات والأجهزة ووقت التفاعل والتمرير والنقرات. قد تستخدم Google ملفات تعريف الارتباط، ويعمل PVUV دونها. يحفظ المتصفح اختيارك ويمكنك تعديله أسفل الصفحة. لا يحمّل تطبيق Mac ولا العرض الكامل هاتين الخدمتين.",
+      "आपकी सहमति पर ही साइट Google Analytics 4 और PVUV से व्यू, विज़िटर, रेफ़रल, डिवाइस, समय, स्क्रॉल और क्लिक मापती है। Google कुकी इस्तेमाल कर सकता है। PVUV बिना कुकी के चलता है। ब्राउज़र आपकी पसंद याद रखता है। इसे पेज के नीचे कभी भी बदलें। Mac ऐप और पूरा डेमो ये सेवाएँ लोड नहीं करते।",
+      "Только с вашего согласия сайт использует Google Analytics 4 и PVUV для оценки просмотров, числа посетителей, источников, устройств, времени, прокрутки и кликов. Google может использовать cookie. PVUV работает без них. Браузер запоминает выбор. Его можно изменить внизу страницы. Приложение и полное демо эти сервисы не загружают.",
+      "Avec votre accord, le site utilise Google Analytics 4 et PVUV pour mesurer les vues, les visiteurs, la provenance, les appareils, le temps, le défilement et les clics. Google peut utiliser des cookies. PVUV fonctionne sans cookies. Le navigateur mémorise votre choix, modifiable en bas de page. L’app et la démo complète ne chargent pas ces services.",
+      "Só com sua permissão o site usa Google Analytics 4 e PVUV para medir visualizações, visitantes, origem, dispositivos, tempo, rolagem e cliques. O Google pode usar cookies. O PVUV funciona sem cookies. O navegador salva sua escolha. Mude a qualquer momento no rodapé. O app e a demonstração completa não carregam esses serviços."
+    ],
+    "installTitle": [
+      "在 Mac 上使用 Twinly",
+      "Get Twinly on your Mac",
+      "Instala Twinly en tu Mac",
+      "استخدم Twinly على Mac",
+      "अपने Mac पर Twinly पाएँ",
+      "Установка Twinly на Mac",
+      "Installer Twinly sur Mac",
+      "Instale o Twinly no Mac"
+    ],
+    "requirements": [
+      "目前从源码安装，需要 macOS 13 或更高版本、Xcode 和命令行工具。本机构建使用临时签名，未经 Apple 公证。",
+      "Build from source with macOS 13 or later, Xcode and its command line tools. The local build uses an ad hoc signature and is not notarized by Apple.",
+      "Compila desde el código fuente con macOS 13 o posterior, Xcode y las herramientas de línea de comandos. La compilación local usa una firma ad hoc y no está certificada por Apple.",
+      "أنشئ التطبيق من المصدر باستخدام macOS 13 أو أحدث وXcode وأدوات سطر الأوامر. يستخدم الإصدار المحلي توقيعًا مخصصًا ولم يخضع للتوثيق من Apple.",
+      "सोर्स से बनाने के लिए macOS 13 या बाद का संस्करण, Xcode और कमांड लाइन टूल चाहिए। लोकल बिल्ड में अस्थायी हस्ताक्षर है और Apple ने इसे नोटराइज़ नहीं किया है।",
+      "Для сборки из исходного кода нужны macOS 13 или новее, Xcode и инструменты командной строки. Локальная сборка использует временную подпись и не прошла нотарификацию Apple.",
+      "La compilation depuis les sources requiert macOS 13 ou ultérieur, Xcode et ses outils en ligne de commande. La version locale utilise une signature ad hoc et n’est pas notariée par Apple.",
+      "Compile a partir do código-fonte com macOS 13 ou posterior, Xcode e as ferramentas de linha de comando. A versão local usa assinatura ad hoc e não foi autenticada pela Apple."
+    ],
+    "build": [
+      "查看源码安装步骤",
+      "Build from source",
+      "Pasos de instalación",
+      "خطوات الإنشاء من المصدر",
+      "सोर्स से बनाने के चरण",
+      "Как собрать из исходников",
+      "Étapes de compilation",
+      "Como compilar o código"
+    ],
+    "buildStep": [
+      "先审阅 GitHub 上的源码。在终端打开一个没有同名 Twinly 文件夹的位置，依次运行以下命令。若任一步失败，请先检查原因。",
+      "Review the code on GitHub. In Terminal, start in a directory without a Twinly folder. Run the commands in order and stop if any step fails.",
+      "Revisa el código en GitHub. Abre Terminal en un directorio sin una carpeta Twinly. Ejecuta los comandos en orden y detente si falla algún paso.",
+      "راجع الشفرة على GitHub. افتح الطرفية في مجلد لا يحتوي على مجلد باسم Twinly. شغّل الأوامر بالترتيب وتوقف إذا فشلت أي خطوة.",
+      "पहले GitHub पर कोड जाँच लें। टर्मिनल में ऐसी जगह चुनें जहाँ Twinly फ़ोल्डर न हो। कमांड क्रम से चलाएँ। कोई चरण विफल हो तो रुकें।",
+      "Проверьте код на GitHub. Откройте Терминал в каталоге, где ещё нет папки Twinly. Выполните команды по порядку. Если возникла ошибка, остановитесь.",
+      "Examinez le code sur GitHub. Dans Terminal, partez d’un emplacement sans dossier Twinly. Exécutez les commandes dans l’ordre et arrêtez-vous en cas d’échec.",
+      "Revise o código no GitHub. No Terminal, escolha um diretório que ainda não tenha uma pasta Twinly. Execute os comandos em ordem e pare se alguma etapa falhar."
+    ],
+    "buildEnd": [
+      "如果旧版仍在运行，按 ⌘Q 退出。将磁盘映像中的 Twinly 拖到“应用程序”并从那里启动。",
+      "Quit any running copy with ⌘Q. Drag Twinly from the disk image to Applications and open it there.",
+      "Cierra la versión anterior con ⌘Q. Arrastra Twinly de la imagen de disco a Aplicaciones y ábrelo desde allí.",
+      "أنه أي نسخة تعمل باستخدام ⌘Q. اسحب Twinly من صورة القرص إلى مجلد التطبيقات وافتحه من هناك.",
+      "पुराना संस्करण चल रहा हो तो ⌘Q से बंद करें। डिस्क इमेज से Twinly को ऐप्लिकेशन फ़ोल्डर में खींचें और वहीं से खोलें।",
+      "Закройте прежнюю версию с помощью ⌘Q. Перетащите Twinly из образа диска в «Программы» и запустите оттуда.",
+      "Quittez la version en cours avec ⌘Q. Glissez Twinly depuis l’image disque dans Applications et ouvrez-le depuis ce dossier.",
+      "Encerre a versão em uso com ⌘Q. Arraste o Twinly da imagem de disco para Aplicativos e abra o app por lá."
+    ],
+    "source": [
+      "在 GitHub 查看源码",
+      "View source on GitHub",
+      "Ver código en GitHub",
+      "عرض المصدر على GitHub",
+      "GitHub पर सोर्स देखें",
+      "Исходный код на GitHub",
+      "Code source sur GitHub",
+      "Ver código no GitHub"
+    ],
+    "guide": [
+      "使用指南",
+      "Guide (Chinese)",
+      "Guía (chino)",
+      "الدليل (بالصينية)",
+      "गाइड (चीनी)",
+      "Руководство (кит.)",
+      "Guide (chinois)",
+      "Guia (chinês)"
+    ],
+    "settings": [
+      "统计偏好",
+      "Analytics settings",
+      "Preferencias de analítica",
+      "إعدادات الإحصاءات",
+      "आँकड़ों की सेटिंग्ज़",
+      "Настройки аналитики",
+      "Préférences de mesure",
+      "Preferências de análise"
+    ],
+    "consent": [
+      "允许官网使用 GA4 和 PVUV 分析访问与点击吗？Google 可能使用 Cookie。",
+      "Allow GA4 and PVUV to measure visits and clicks? Google may use cookies.",
+      "¿Permites que GA4 y PVUV midan visitas y clics? Google puede usar cookies.",
+      "هل تسمح لـ GA4 وPVUV بقياس الزيارات والنقرات؟ قد تستخدم Google ملفات تعريف الارتباط.",
+      "क्या GA4 और PVUV विज़िट और क्लिक माप सकते हैं? Google कुकी इस्तेमाल कर सकता है।",
+      "Разрешить GA4 и PVUV измерять посещения и клики? Google может использовать cookie.",
+      "Autoriser GA4 et PVUV à mesurer les visites et les clics ? Google peut utiliser des cookies.",
+      "Permitir que GA4 e PVUV meçam visitas e cliques? O Google pode usar cookies."
+    ],
+    "more": [
+      "了解详情",
+      "Details",
+      "Más información",
+      "التفاصيل",
+      "और जानें",
+      "Подробнее",
+      "Détails",
+      "Saiba mais"
+    ],
+    "accept": [
+      "允许",
+      "Allow",
+      "Permitir",
+      "السماح",
+      "अनुमति दें",
+      "Разрешить",
+      "Autoriser",
+      "Permitir"
+    ],
+    "decline": [
+      "拒绝",
+      "Decline",
+      "Rechazar",
+      "رفض",
+      "मना करें",
+      "Отклонить",
+      "Refuser",
+      "Recusar"
+    ],
+    "notFound": [
+      "找不到这个页面。",
+      "Page not found.",
+      "Página no encontrada.",
+      "الصفحة غير موجودة.",
+      "पेज नहीं मिला।",
+      "Страница не найдена.",
+      "Page introuvable.",
+      "Página não encontrada."
+    ]
+  }
+}

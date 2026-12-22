@@ -1,0 +1,139 @@
+#!/usr/bin/env python3
+"""在内存中验证官网，既不访问外部服务，也不需要真实站长验证值。"""
+
+import json
+import re
+import unittest
+import xml.etree.ElementTree as ET
+from html import unescape
+from html.parser import HTMLParser
+from urllib.parse import urlparse
+
+import build_website as web
+
+
+class Page(HTMLParser):
+    """收集已解码的标签与属性，避免以属性顺序判定 SEO 是否正确。"""
+
+    def __init__(self, html):
+        super().__init__()
+        self.elements = []
+        self.feed(html)
+        self.close()
+
+    def handle_starttag(self, tag, attrs):
+        self.elements.append((tag, dict(attrs)))
+
+    def all(self, tag, **attrs):
+        return [el for name, el in self.elements
+                if name == tag and all(el.get(k) == v for k, v in attrs.items())]
+
+    def one(self, tag, **attrs):
+        # 缺少元素或重复声明都属于构建错误。
+        result, = self.all(tag, **attrs)
+        return result
+
+
+class WebsiteTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.words = web.translations()
+        cls.files = web.site_files(cls.words, "public-test-placeholder")
+        cls.pages = {lang: cls.files[path.lstrip("/") + "index.html"].decode()
+                     for lang, path in web.ROUTES.items()}
+
+    def test_localized_search_pages(self):
+        self.assertEqual(len(self.pages), 8)
+        for lang, html in self.pages.items():
+            with self.subTest(lang=lang):
+                t = self.words[lang]
+                doc = Page(html)
+                self.assertNotIn("{{", html)
+                self.assertEqual(doc.one("html")["lang"], lang)
+                self.assertEqual(doc.one("html")["dir"], "rtl" if lang == "ar" else "ltr")
+                self.assertEqual(doc.one("link", rel="canonical")["href"], web.URLS[lang])
+                self.assertNotIn("noindex", doc.one("meta", name="robots")["content"])
+                self.assertEqual(doc.one("meta", name="description")["content"], t["description"])
+                self.assertEqual(doc.one("meta", property="og:url")["content"], web.URLS[lang])
+                self.assertEqual(doc.one("meta", property="og:title")["content"], t["title"])
+                self.assertEqual(len(doc.all("h1")), 1)
+                self.assertEqual(len(doc.all("link", rel="alternate")), len(web.ALTERNATES))
+                self.assertEqual({a["hreflang"]: a["href"] for a in doc.all("link", rel="alternate")},
+                                 web.ALTERNATES)
+                self.assertEqual({a["hreflang"]: a["href"] for a in doc.all("a") if "hreflang" in a},
+                                 web.ROUTES)
+                self.assertEqual(doc.one("a", **{"aria-current": "page"})["lang"], lang)
+                self.assertEqual(len(doc.all("meta", name="google-site-verification")),
+                                 1 if lang == "zh-Hans" else 0)
+                ids = [attr["id"] for _, attr in doc.elements if "id" in attr]
+                self.assertEqual(len(ids), len(set(ids)))
+                for link in doc.all("a"):
+                    href = link["href"]
+                    if href.startswith("#"):
+                        self.assertIn(href[1:], ids)
+                    elif link.get("data-event") == "demo_launch":
+                        self.assertEqual(href, f"/demo/?lang={lang}&example=photos")
+                self.assertEqual(html.count('data-event="demo_launch"'), 2)
+
+        for key in ("title", "description", "accessTitle"):
+            self.assertEqual(len({t[key] for t in self.words.values()}), len(web.LOCALES))
+
+    def test_content_and_machine_readable_answers_agree(self):
+        for lang, html in self.pages.items():
+            with self.subTest(lang=lang):
+                data = re.search(r'<script type="application/ld\+json">(.*?)</script>', html)
+                graph = json.loads(data[1])["@graph"]
+                entities = {item["@type"]: item for item in graph}
+                product = entities["SoftwareApplication"]
+                self.assertEqual(product["softwareVersion"], web.VERSION)
+                self.assertEqual(product["url"], web.URLS[lang])
+                self.assertEqual(product["screenshot"], web.ORIGIN + web.screenshot(lang, "light"))
+                answers = entities["FAQPage"]["mainEntity"]
+                visible = re.findall(r'<details id="faq-\w+">\s*<summary>(.*?)</summary>\s*<p>(.*?)</p>', html)
+                self.assertEqual(len(visible), len(web.FAQ))
+                self.assertEqual([(unescape(q), unescape(a)) for q, a in visible],
+                                 [(row["name"], row["acceptedAnswer"]["text"]) for row in answers])
+                for key in ("accessIntro", "filesBody", "desktopBody", "revokeBody"):
+                    self.assertIn(self.words[lang][key], unescape(html))
+
+    def test_sitemap_and_discovery(self):
+        pages = ET.fromstring(self.files["sitemap.xml"])
+        self.assertEqual(len(pages), 8)
+        self.assertEqual({p.findtext("{*}loc") for p in pages}, set(web.URLS.values()))
+        for page in pages:
+            self.assertEqual({link.get("hreflang"): link.get("href") for link in page.findall("{*}link")},
+                             web.ALTERNATES)
+        self.assertIn(f"Sitemap: {web.ORIGIN}/sitemap.xml", self.files["robots.txt"].decode())
+        for url in web.URLS.values():
+            self.assertIn(url, self.files["llms.txt"].decode())
+
+    def test_static_assets_and_tracking_boundary(self):
+        # 分享图、主题预览图和脚本来自同一个发布包。拒绝把工作树中的任意文件带入 ZIP。
+        for name in self.files:
+            self.assertFalse(name.startswith(("/", ".")))
+            self.assertNotIn("..", name)
+            self.assertTrue(name in {"_headers", "404.html", "robots.txt", "llms.txt", "sitemap.xml",
+                                     "Twinly.svg", "style.css", "analytics.js", "demo.js", "demo/index.html"}
+                            or re.fullmatch(r"(?:[a-z]{2}/)?index\.html", name)
+                            or re.fullmatch(r"images/(?:windows/)?[\w-]+\.(?:png|jpg|webp)", name), name)
+        for lang, html in self.pages.items():
+            doc = Page(html)
+            scripts = [tag["src"] for tag in doc.all("script") if "src" in tag]
+            self.assertEqual(scripts, ["/analytics.js", "/demo.js"])
+            for tag in doc.all("img") + doc.all("source"):
+                src = tag.get("src") or tag.get("srcset")
+                if src:
+                    self.assertTrue(src.startswith("/") and src[1:] in self.files)
+            image = doc.one("meta", property="og:image")["content"]
+            self.assertIn(urlparse(image).path.lstrip("/"), self.files)
+            self.assertEqual(doc.one("img", id="screenshot")["src"], web.screenshot(lang, "light"))
+        preview = web.render("zh-Hans", self.words["zh-Hans"], preview=True)
+        self.assertEqual(preview, web.PREVIEW.read_text(encoding="utf-8"))
+        for html in (preview, self.files["demo/index.html"].decode(), self.files["404.html"].decode()):
+            self.assertIn("noindex", Page(html).one("meta", name="robots")["content"])
+            for marker in ("analytics.js", "pvuv.ai", "googletagmanager.com", "google-site-verification"):
+                self.assertNotIn(marker, html)
+
+
+if __name__ == "__main__":
+    unittest.main()

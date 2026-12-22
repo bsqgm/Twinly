@@ -8,6 +8,8 @@
 <p align="center">回车打开文件，F2 改名，⌘X 剪切，双击标题栏最大化。</p>
 
 <p align="center">
+  <a href="https://twinly-mac.pages.dev/">官网</a> ·
+  <a href="https://twinly-mac.pages.dev/demo/?lang=zh-Hans&amp;example=photos">在线体验</a> ·
   <a href="#安装">安装</a> ·
   <a href="#操作速查">操作速查</a> ·
   <a href="Docs/Guide.md">使用指南</a> ·
@@ -71,6 +73,8 @@ open dist/Twinly-0.2.2-universal.dmg
 支持简体中文、英语、西班牙语、阿拉伯语、印地语、俄语、法语和葡萄牙语。第一次打开时按系统语言偏好依次匹配，未匹配时使用英语。在「Twinly 设置 → 系统与窗口 → 界面语言」选好语言后，退出并重新打开 Twinly。语言设置只影响 Twinly 的界面，系统授权弹窗和 Finder 的「服务」菜单由 macOS 选择语言。
 
 切换语言不会改动文件名、自定义模板或快捷键。应用内文字和快捷键目录共用 [多语言词表](Sources/Twinly/Localization/Messages.json)，对应的系统授权说明放在各语言的 `.lproj` 文件夹中。原生应用和离线原型均不加载官网的统计代码。
+
+官网使用相同的八种语言，可在顶部切换。了解[文件与系统权限](https://twinly-mac.pages.dev/#permissions)、[隐私与常见问题](https://twinly-mac.pages.dev/#faq)或查看[网站构建、收录和统计说明](Prototype/Website/README.md)。
 
 ## 第一次使用
 

@@ -12,6 +12,8 @@ dist/
 *.zip
 *.xcresult/
 .DS_Store
+# 本机 Cloudflare 工具产生的账号和部署缓存
+.wrangler/
 # 本机签名、配置、凭据和数据
 .env
 .env.*

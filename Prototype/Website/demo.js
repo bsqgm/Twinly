@@ -1,10 +1,16 @@
-// 本页只展示网站设计。所有演示状态都保存在当前页面内，刷新即可还原。
+// 官网的所有示例文件只存在于当前页面。评审页不加载统计模块，正式页拒绝统计也可完整使用。
 (() => {
   "use strict";
+
+  // 只发送固定动作，不把照片名、快捷键事件对象或反馈文案交给统计模块。
+  function action(name) {
+    document.dispatchEvent(new CustomEvent("twinly-action", { detail: name }));
+  }
 
   // 首次访问跟随系统。手动切换后，页首和大图共用这一选择，不修改系统及应用偏好。
   const systemTheme = window.matchMedia("(prefers-color-scheme: dark)");
   const themeButtons = document.querySelectorAll(".theme-switch");
+  const themeLabels = themeButtons[0].dataset;
   const screenshot = document.querySelector("#screenshot");
   const darkShot = document.querySelector("#dark-shot");
   const viewer = document.querySelector("#viewer");
@@ -17,7 +23,7 @@
     if (manualTheme) darkShot.media = dark ? "all" : "not all";
     if (viewer.open) largeImage.src = dark ? darkShot.srcset : screenshot.src;
     for (const button of themeButtons) {
-      button.setAttribute("aria-label", dark ? "切换到浅色外观" : "切换到深色外观");
+      button.setAttribute("aria-label", dark ? themeLabels.light : themeLabels.dark);
     }
   }
 
@@ -29,6 +35,7 @@
     button.addEventListener("click", () => {
       manualTheme = true;
       setTheme(document.documentElement.dataset.theme !== "dark");
+      action("theme_switch");
     });
   }
 
@@ -37,6 +44,7 @@
     largeImage.src = screenshot.currentSrc || screenshot.src;
     viewer.showModal();
     viewer.querySelector(".viewer-scroll").scrollTo(0, 0);
+    action("preview_open");
   });
   viewer.addEventListener("click", event => {
     if (event.target === viewer) viewer.close();
@@ -45,10 +53,11 @@
   // 移动端导航打开时，选择锚点、点到外部、移出焦点或按 Esc 都会收起。
   const menu = document.querySelector(".menu-switch");
   const nav = document.querySelector("#navigation");
+  const languages = document.querySelector(".languages");
   function toggleMenu(open) {
     nav.classList.toggle("open", open);
     menu.setAttribute("aria-expanded", String(open));
-    menu.setAttribute("aria-label", open ? "关闭导航" : "打开导航");
+    menu.setAttribute("aria-label", open ? menu.dataset.close : menu.dataset.open);
     menu.querySelector("use").setAttribute("href", open ? "#close" : "#menu");
   }
   menu.addEventListener("click", event => {
@@ -59,14 +68,20 @@
   });
   window.matchMedia("(max-width: 850px)").addEventListener("change", () => toggleMenu(false));
   document.addEventListener("click", event => {
+    if (!languages.contains(event.target)) languages.open = false;
     if (nav.classList.contains("open") && !menu.contains(event.target)) toggleMenu(false);
   });
   document.addEventListener("focusin", event => {
+    if (!languages.contains(event.target)) languages.open = false;
     if (nav.classList.contains("open") && !menu.contains(event.target) && !nav.contains(event.target)) {
       toggleMenu(false);
     }
   });
   document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && languages.open) {
+      languages.open = false;
+      languages.querySelector("summary").focus();
+    }
     if (event.key === "Escape" && nav.classList.contains("open")) {
       toggleMenu(false);
       menu.focus();
@@ -78,6 +93,9 @@
   const photos = [...demo.querySelectorAll(".photos button")];
   const project = demo.querySelector("#project");
   const status = demo.querySelector("#status");
+  const messages = status.dataset;
+  // 隔离文件名方向，防止阿拉伯语中的标点或扩展名错位。仅用于显示，重名判断保留原文。
+  const message = (key, name) => messages[key].replace("{file}", () => "\u2068" + name + "\u2069");
   const copy = demo.querySelector("#copy");
   const move = demo.querySelector("#move");
   const reset = demo.querySelector("#reset");
@@ -103,7 +121,7 @@
       selectPhoto(photo);
       // 有些浏览器点击按钮后不会自动聚焦。让后续按键只交给当前演示区处理。
       photo.focus({ preventScroll: true });
-      status.textContent = "已选中 " + photo.textContent + "。";
+      status.textContent = message("selected", photo.textContent.trim());
     });
   }
 
@@ -114,7 +132,8 @@
     const name = selected.textContent.trim();
     const names = new Set([...project.children].map(item => item.textContent));
     if (moving && names.has(name)) {
-      status.textContent = "左栏有同名照片，已跳过移动。两边的文件都保留。";
+      status.textContent = messages.conflict;
+      action("demo_conflict");
       return;
     }
     // 保留最后一个扩展名。即使更换演示素材，生成副本名时也不依赖具体的图片格式。
@@ -123,7 +142,7 @@
     const extension = dot > 0 ? name.slice(dot) : "";
     let destination = name;
     for (let number = 1; names.has(destination); number++) {
-      const suffix = number === 1 ? " 副本" : " 副本 " + number;
+      const suffix = messages.suffix + (number === 1 ? "" : " " + number);
       destination = stem + suffix + extension;
     }
 
@@ -133,6 +152,7 @@
     const row = document.createElement("li");
     const thumbnail = source.cloneNode();
     row.textContent = destination;
+    row.dir = "ltr";
     row.prepend(thumbnail);
     row.className = "added";
     project.querySelector(".added")?.classList.remove("added");
@@ -160,9 +180,11 @@
       selectPhoto(photos.find(photo => !photo.disabled));
       if (!selected) reset.focus({ preventScroll: true });
       else if (focused) selected.focus({ preventScroll: true });
-      status.textContent = name + " 已移到左栏。";
+      status.textContent = message("moved", name);
+      action("demo_move");
     } else {
-      status.textContent = "已复制为 " + destination + "，右栏保留原图。";
+      status.textContent = message("copied", destination);
+      action("demo_copy");
     }
   }
 
@@ -174,7 +196,8 @@
     for (const row of project.querySelectorAll("li:has(img)")) row.remove();
     for (const photo of photos) photo.disabled = false;
     selectPhoto(photos[0]);
-    status.textContent = "已还原示例照片。";
+    status.textContent = messages.restored;
+    action("demo_reset");
   });
   // 仅焦点位于演示内时接收 F5、F6，避免整页接管浏览器快捷键和组合键。
   demo.addEventListener("keydown", event => {

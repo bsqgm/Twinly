@@ -2,4 +2,5 @@
 # 原型包含长行内嵌图片，使用文本换行并跳过默认的大段图片差异。
 Prototype/Luma.html text eol=lf -diff
 *.png binary
+*.webp binary
 *.icns binary

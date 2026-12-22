@@ -1,0 +1,318 @@
+#!/usr/bin/env python3
+"""用 Python 标准库生成官网。默认只检查，不扫描或打包工作目录。"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import plistlib
+import re
+import zipfile
+from html import escape
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+WEB = ROOT / "Prototype" / "Website"
+ORIGIN = "https://twinly-mac.pages.dev"
+REPO = "https://github.com/bsqgm/Twinly"
+# 键是 HTML 和 hreflang 使用的语言标记，最后一项只供 Open Graph 表示地区格式。
+LOCALES = {
+    "zh-Hans": ("简体中文", "中", "zh_CN"),
+    "en": ("English", "EN", "en_US"),
+    "es": ("Español", "ES", "es_ES"),
+    "ar": ("العربية", "ع", "ar_SA"),
+    "hi": ("हिन्दी", "हि", "hi_IN"),
+    "ru": ("Русский", "RU", "ru_RU"),
+    "fr": ("Français", "FR", "fr_FR"),
+    "pt": ("Português", "PT", "pt_BR"),
+}
+ROUTES = {lang: "/" if lang == "zh-Hans" else f"/{lang}/" for lang in LOCALES}
+URLS = {lang: ORIGIN + path for lang, path in ROUTES.items()}
+ALTERNATES = {**URLS, "x-default": URLS["zh-Hans"]}
+FAQ = ("privacy", "demo", "conflict", "trash", "templates", "finder", "language", "stats")
+PHOTOS = ("alpenglow", "aurora", "milky-way", "ocean")
+INFO = plistlib.loads((ROOT / "Resources/Info.plist").read_bytes())
+VERSION = INFO["CFBundleShortVersionString"]
+TEMPLATE = (WEB / "template.html").read_text(encoding="utf-8")
+PREVIEW = WEB / "index.html"
+SLOT = re.compile(r"{{([a-zA-Z][a-zA-Z0-9]*)}}")
+
+
+def translations() -> dict[str, dict[str, str]]:
+    """复用应用中的命令和原型里的示例目录名。缺列、少行或占位符错误时停止发布。"""
+    catalog = json.loads((WEB / "content.json").read_text(encoding="utf-8"))
+    if catalog["languages"] != list(LOCALES):
+        raise ValueError("官网语言顺序与模板不匹配")
+    messages = catalog["messages"]
+    for filename, names in (
+        ("Sources/Twinly/Localization/Messages.json", {
+            "shortcuts": "快捷键", "move": "移动", "copy": "复制", "suffix": " 副本",
+        }),
+        ("Prototype/Translations.json", {
+            "projects": "设计项目", "exports": "交付文件", "references": "参考素材",
+            "branding": "品牌资产", "landscapes": "风景摄影",
+        }),
+    ):
+        source = json.loads((ROOT / filename).read_text(encoding="utf-8"))
+        if source["languages"] != list(LOCALES):
+            raise ValueError(f"{filename} 的语言顺序不一致")
+        rows = {row[0]: row for row in source["rows"]}
+        for key, label in names.items():
+            messages[key] = rows[label]
+
+    for key, row in messages.items():
+        if len(row) != len(LOCALES) or any(not text.strip() for text in row):
+            raise ValueError(f"{key} 存在缺失的翻译")
+        expected = int(key in ("selected", "moved", "copied"))
+        if any(text.count("{file}") != expected for text in row):
+            raise ValueError(f"{key} 的文件名占位符错误")
+    return {
+        lang: {key: row[i] for key, row in messages.items()}
+        for i, lang in enumerate(LOCALES)
+    }
+
+
+def screenshot(lang: str, mode: str, preview: bool = False) -> str:
+    """原生版和原型截图标明各自来源，发布路径只映射需要的图片。"""
+    if lang == "zh-Hans":
+        prefix = "../../Docs/" if preview else "/images/windows/"
+        return f"{prefix}Twinly-{mode.title()}.png"
+    return f"/images/windows/{lang}-{mode}.webp"
+
+
+def structured_data(lang: str, t: dict[str, str]) -> str:
+    """结构化问答和页面正文从相同译文生成，版本跟随原生应用声明。"""
+    site_id = ORIGIN + "/#website"
+    product_id = URLS[lang] + "#software"
+    graph = [
+        {
+            "@type": "WebSite", "@id": site_id, "url": ORIGIN + "/",
+            "name": "Twinly", "inLanguage": list(LOCALES),
+        },
+        {
+            "@type": "SoftwareApplication", "@id": product_id, "name": "Twinly",
+            "url": URLS[lang], "description": t["description"],
+            "softwareVersion": VERSION, "applicationCategory": "UtilitiesApplication",
+            "operatingSystem": f"macOS {INFO['LSMinimumSystemVersion']}+",
+            "inLanguage": list(LOCALES), "sameAs": REPO,
+            "screenshot": ORIGIN + screenshot(lang, "light"),
+            "featureList": [t["demoLabel"], t["shortcutTitle"], t["keyNew"]],
+        },
+        {
+            "@type": "FAQPage", "@id": URLS[lang] + "#faq", "inLanguage": lang,
+            "name": t["faqTitle"], "isPartOf": {"@id": site_id},
+            "about": {"@id": product_id},
+            "mainEntity": [
+                {
+                    "@type": "Question", "name": t[key + "Q"],
+                    "acceptedAnswer": {"@type": "Answer", "text": t[key + "A"]},
+                }
+                for key in FAQ
+            ],
+        },
+    ]
+    # 即使译文中含有 HTML 结束标签，写入 JSON-LD 时也不能提前闭合脚本。
+    payload = json.dumps({"@context": "https://schema.org", "@graph": graph}, ensure_ascii=False)
+    return payload.replace("<", r"\u003c")
+
+
+def metadata(lang: str, t: dict[str, str], verification: str) -> str:
+    """索引地址与语言互链保持绝对路径。只有正式根页面需要站长验证。"""
+    url = URLS[lang]
+    tags = [
+        '<meta name="robots" content="index,follow,max-image-preview:large">',
+        f'<link rel="canonical" href="{url}">',
+        *(f'<link rel="alternate" hreflang="{key}" href="{href}">' for key, href in ALTERNATES.items()),
+        '<meta property="og:type" content="website">',
+        '<meta property="og:site_name" content="Twinly">',
+        f'<meta property="og:url" content="{url}">',
+        f'<meta property="og:locale" content="{LOCALES[lang][2]}">',
+        *(f'<meta property="og:locale:alternate" content="{locale[2]}">'
+          for key, locale in LOCALES.items() if key != lang),
+        f'<meta property="og:title" content="{escape(t["title"])}">',
+        f'<meta property="og:description" content="{escape(t["description"])}">',
+        f'<meta property="og:image" content="{ORIGIN}{screenshot(lang, "light")}">',
+        '<meta property="og:image:width" content="1320">',
+        '<meta property="og:image:height" content="800">',
+        f'<meta property="og:image:alt" content="{escape(t["window"])}">',
+        '<meta name="twitter:card" content="summary_large_image">',
+        f'<script type="application/ld+json">{structured_data(lang, t)}</script>',
+    ]
+    if ROUTES[lang] == "/" and verification:
+        tags.insert(0, f'<meta name="google-site-verification" content="{escape(verification)}">')
+    return "\n  ".join(tags)
+
+
+def render(lang: str, t: dict[str, str], verification: str = "", *, preview: bool = False) -> str:
+    """模板只允许固定槽位。一般译文只作文本节点或属性值，HTML 片段在本函数内组装。"""
+    local_root = lang == "zh-Hans"
+    languages = []
+    for code, (name, _, _) in LOCALES.items():
+        href = URLS[code] if preview else ROUTES[code]
+        if preview and lang == code:
+            href = "index.html"
+        current = ' aria-current="page"' if lang == code else ""
+        languages.append(
+            f'<a href="{href}" lang="{code}" hreflang="{code}" dir="auto"{current}>{name}</a>'
+        )
+
+    texts = {key: escape(value) for key, value in t.items()}
+    fragments = {
+        "lang": lang, "dir": "rtl" if lang == "ar" else "ltr",
+        "head": '<meta name="robots" content="noindex">' if preview else metadata(lang, t, verification),
+        "analytics": "" if preview else '<script src="/analytics.js" defer></script>',
+        "icon": "../../Resources/Twinly.svg" if preview else "/Twinly.svg",
+        "assets": "" if preview else "/",
+        "repoURL": REPO, "version": escape(VERSION),
+        "demoURL": ("../Luma.html" if preview else "/demo/") + f"?lang={lang}&amp;example=photos",
+        "light": screenshot(lang, "light", preview), "dark": screenshot(lang, "dark", preview),
+        "traffic": '<span class="traffic" aria-hidden="true"><i></i><i></i><i></i></span>' if local_root else "",
+        "space": "" if local_root else " ",
+        "languages": "\n            ".join(languages), "languageCode": LOCALES[lang][1],
+        "questions": "\n        ".join(
+            f'<details id="faq-{key}">\n          <summary>{texts[key + "Q"]}</summary>\n'
+            f'          <p>{texts[key + "A"]}</p>\n        </details>'
+            for key in FAQ
+        ),
+    }
+    if local_root:
+        # 只收紧中文全角标点，不影响其他语言的单词断行。
+        for key in ("headline", "tagline"):
+            value = texts[key]
+            texts[key] = value[:-1] + f"<span>{value[-1]}</span>"
+    values = {**texts, **fragments}
+    return SLOT.sub(lambda match: values[match[1]], TEMPLATE).replace("  \n", "\n")
+
+
+def sitemap() -> str:
+    """站点地图与 HTML 中的替代链接共用一组映射；不把折叠项或演示参数当作新页面。"""
+    links = "\n".join(
+        f'    <xhtml:link rel="alternate" hreflang="{code}" href="{href}"/>'
+        for code, href in ALTERNATES.items()
+    )
+    pages = "\n".join(f"  <url>\n    <loc>{url}</loc>\n{links}\n  </url>" for url in URLS.values())
+    return (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" '
+        'xmlns:xhtml="http://www.w3.org/1999/xhtml">\n' + pages + "\n</urlset>\n"
+    )
+
+
+def facts(translated: dict[str, dict[str, str]]) -> str:
+    """供人和工具核对的简短来源目录。产品说明仍以可索引的 HTML 和仓库文档为准。"""
+    en = translated["en"]
+    lines = [
+        "# Twinly", "", f"> {en['description']}", "",
+        f"Twinly {VERSION} · {en['requires']} · {en['chips']}", "",
+        "## Product pages", "",
+        *(f"- [{LOCALES[code][0]}]({url})" for code, url in URLS.items()),
+        "", "## Permissions and data", "",
+        en["accessIntro"], "", en["desktopBody"], "", en["privacyA"], "", en["demoA"],
+        "", "## Installation and sources", "", en["requirements"], "",
+        f"- [Installation]({URLS['en']}#install)",
+        f"- [Permissions]({URLS['en']}#permissions)",
+        f"- [Questions and answers]({URLS['en']}#faq)",
+        f"- [Source code]({REPO})",
+        f"- [Guide in Chinese]({REPO}/blob/main/Docs/Guide.md)",
+        f"- [Finder integration in Chinese]({REPO}/blob/main/Docs/SystemIntegration.md)", "",
+    ]
+    return "\n".join(lines)
+
+
+def missing(translated: dict[str, dict[str, str]]) -> str:
+    """顶级 404 让 Pages 返回真实的未找到状态，避免无效路径被映射为中文首页。"""
+    choices = "\n".join(
+        f'<p lang="{code}" dir="auto">{t["notFound"]} '
+        f'<a href="{ROUTES[code]}">{escape(t["home"])}</a></p>'
+        for code, t in translated.items()
+    )
+    return (
+        '<!doctype html>\n<html lang="zh-Hans"><meta charset="utf-8">'
+        '<meta name="viewport" content="width=device-width, initial-scale=1">'
+        '<meta name="robots" content="noindex"><title>404 · Twinly</title>'
+        '<link rel="stylesheet" href="/style.css"><main class="content missing">'
+        '<h1>404 · Twinly</h1>\n' + choices + "\n</main></html>\n"
+    )
+
+
+def site_files(translated: dict[str, dict[str, str]], verification: str) -> dict[str, bytes]:
+    """只列出公开的成品文件，私有配置、源码目录、测试截图和授权文件不会随站点打包。"""
+    files = {
+        "style.css": (WEB / "style.css").read_bytes(),
+        "demo.js": (WEB / "demo.js").read_bytes(),
+        "analytics.js": (WEB / "analytics.js").read_bytes(),
+        "Twinly.svg": (ROOT / "Resources/Twinly.svg").read_bytes(),
+        "demo/index.html": (ROOT / "Prototype/Luma.html").read_bytes(),
+        "sitemap.xml": sitemap().encode(),
+        "robots.txt": f"User-agent: *\nAllow: /\nSitemap: {ORIGIN}/sitemap.xml\n".encode(),
+        "llms.txt": facts(translated).encode(),
+        "404.html": missing(translated).encode(),
+        "_headers": (
+            "/*\n"
+            "  X-Content-Type-Options: nosniff\n"
+            "  Referrer-Policy: no-referrer\n"
+            "  Permissions-Policy: camera=(), microphone=(), geolocation=()\n"
+            "  X-Frame-Options: DENY\n"
+            "/demo/*\n"
+            "  X-Robots-Tag: noindex, follow\n"
+        ).encode(),
+    }
+    for item in PHOTOS:
+        path = f"images/{item}.jpg"
+        files[path] = (WEB / path).read_bytes()
+    for lang, route in ROUTES.items():
+        files[route.lstrip("/") + "index.html"] = render(lang, translated[lang], verification).encode()
+        for mode in ("light", "dark"):
+            name = screenshot(lang, mode).lstrip("/")
+            source = ROOT / "Docs" / Path(name).name if lang == "zh-Hans" else WEB / name
+            files[name] = source.read_bytes()
+    return files
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output", type=Path, help="写到新目录，拒绝覆盖已有目录")
+    parser.add_argument("--archive", type=Path, help="创建可直接上传 Pages 的 ZIP，拒绝覆盖已有文件")
+    parser.add_argument("--refresh-preview", action="store_true", help="由模板刷新中文离线评审页")
+    parser.add_argument("--verification-file", type=Path, help="仅从仓库外读取 Google HTML 标签的公开 content 值")
+    args = parser.parse_args()
+    verification = ""
+    if args.verification_file:
+        if ROOT in args.verification_file.resolve().parents:
+            parser.error("验证文件请保存在仓库外")
+        verification = args.verification_file.read_text(encoding="utf-8-sig").strip()
+        if not re.fullmatch(r"[A-Za-z0-9_-]{20,128}", verification):
+            parser.error("站点验证文件应只包含 HTML 标签的 content 值")
+
+    # 先在内存中校验并生成所有结果，再打开目标。失败时不回收已有目录或用户文件。
+    translated = translations()
+    preview = render("zh-Hans", translated["zh-Hans"], preview=True).encode()
+    files = site_files(translated, verification)
+    for target in (args.output, args.archive):
+        if target and (target.exists() or target.is_symlink() or ROOT in target.resolve().parents):
+            parser.error("输出需要使用仓库之外的新目录或新 ZIP 路径")
+    if args.output and args.archive and (
+        args.output.resolve() == args.archive.resolve() or args.output.resolve() in args.archive.resolve().parents
+    ):
+        parser.error("请将 ZIP 放在网站输出目录之外")
+    if args.refresh_preview:
+        PREVIEW.write_bytes(preview)
+    elif PREVIEW.read_bytes().replace(b"\r\n", b"\n") != preview:
+        parser.error("评审页与当前文案或模板不一致，请先用 --refresh-preview 刷新")
+
+    if args.output:
+        args.output.mkdir()
+        for name, data in files.items():
+            target = args.output / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            with target.open("xb") as fp:
+                fp.write(data)
+    if args.archive:
+        with zipfile.ZipFile(args.archive, mode="x", compression=zipfile.ZIP_DEFLATED) as archive:
+            for name, data in sorted(files.items()):
+                archive.writestr(name, data)
+    print(f"官网校验通过，共 {len(LOCALES)} 种语言，{len(files)} 个公开文件。")
+
+
+if __name__ == "__main__":
+    main()

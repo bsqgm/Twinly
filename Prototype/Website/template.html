@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="{{lang}}" dir="{{dir}}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{title}}</title>
+  <meta name="description" content="{{description}}">
+  {{head}}
+  <link rel="icon" href="{{icon}}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{assets}}style.css">
+  {{analytics}}
+  <script src="{{assets}}demo.js" defer></script>
+</head>
+<body id="top">
+  <!-- 图标共用同一套线宽。标有文字的控件只让读屏软件读文字。 -->
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="moon" viewBox="0 0 24 24"><path d="M21 14A9.2 9.2 0 0 1 10 3 9.2 9.2 0 1 0 21 14Z"/></symbol>
+    <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
+    <symbol id="github" viewBox="0 0 24 24">
+      <path fill="currentColor" stroke="none" d="M12 .7a11.6 11.6 0 0 0-3.66 22.6c.58.1.8-.25.8-.56v-2.17c-3.24.7-3.92-1.38-3.92-1.38-.53-1.34-1.3-1.7-1.3-1.7-1.05-.72.08-.71.08-.71 1.17.08 1.78 1.19 1.78 1.19 1.03 1.78 2.72 1.27 3.39.97.1-.75.4-1.27.74-1.56-2.59-.29-5.31-1.29-5.31-5.73 0-1.27.46-2.31 1.2-3.12-.12-.3-.52-1.48.12-3.08 0 0 .98-.31 3.2 1.19a11.15 11.15 0 0 1 5.83 0c2.22-1.5 3.2-1.19 3.2-1.19.64 1.6.24 2.78.12 3.08a4.49 4.49 0 0 1 1.19 3.12c0 4.45-2.73 5.43-5.33 5.72.42.36.8 1.07.8 2.16v3.21c0 .31.21.67.8.56A11.6 11.6 0 0 0 12 .7Z"/>
+    </symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M6 4.9a1.8 1.8 0 0 1 2.7-1.56l12 7.1a1.8 1.8 0 0 1 0 3.12l-12 7.1A1.8 1.8 0 0 1 6 19.1Z"/></symbol>
+    <symbol id="apple" viewBox="0 0 24 24">
+      <path stroke="none" fill="currentColor" d="M17.1 1c.12 1.28-.44 2.55-1.19 3.43-.8.96-2.15 1.71-3.42 1.6-.15-1.28.47-2.6 1.18-3.42C14.48 1.68 15.87 1.02 17.1 1ZM20.85 8.7a5.14 5.14 0 0 0-2.45 4.34c.03 3.2 2.81 4.28 2.84 4.29-.03.07-.44 1.51-1.47 3.02-.89 1.29-1.8 2.57-3.26 2.6-1.43.03-1.89-.85-3.52-.85s-2.14.82-3.49.88c-1.4.05-2.46-1.39-3.36-2.68-1.82-2.64-3.22-7.46-1.35-10.72a5.24 5.24 0 0 1 4.44-2.7c1.39-.03 2.69.93 3.52.93.84 0 2.4-1.15 4.04-.98.69.03 2.64.29 4.06 1.87Z"/>
+    </symbol>
+    <symbol id="menu" viewBox="0 0 24 24"><path d="M3 7h18M3 17h18"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></symbol>
+    <symbol id="expand" viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></symbol>
+    <symbol id="reset-icon" viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6"/></symbol>
+    <symbol id="check" viewBox="0 0 24 24"><path d="m5 12 5 5L20 7"/></symbol>
+    <symbol id="panes" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M12 4v16"/></symbol>
+    <symbol id="keyboard" viewBox="0 0 24 24"><rect x="1" y="5" width="22" height="14" rx="3"/><path d="M5 9h.1m3.4 0h.1m3.4 0h.1m3.4 0h.1m3.4 0h.1M5 12h.1m3.4 0h.1m3.4 0h.1m3.4 0h.1m3.4 0h.1M9 15.2h6"/></symbol>
+    <symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.3" ry="9.5"/><path d="M3 9h18M3 15h18"/></symbol>
+    <symbol id="shield" viewBox="0 0 24 24"><path d="M12 2c2 2 6 3 8 3v6q0 7-8 11-8-4-8-11V5c2 0 6-1 8-3Z"/><path d="m8.8 12 2 2 4.5-4.6"/></symbol>
+  </svg>
+
+  <a class="skip" href="#demo">{{skip}}</a>
+  <div class="hero">
+    <header class="masthead wrap">
+      <a class="brand" href="#top" aria-label="{{home}}">
+        <img src="{{icon}}" alt="" width="46" height="46">Twinly
+      </a>
+      <nav aria-label="{{nav}}" id="navigation">
+        <a href="#demo">{{demo}}</a>
+        <a href="#shortcuts">{{shortcuts}}</a>
+        <a href="#permissions">{{permissions}}</a>
+        <a href="#faq">{{faq}}</a>
+      </nav>
+      <div class="tools">
+        <!-- 使用能直接抓取的语言链接；不根据 IP 或浏览器语言强制跳转。 -->
+        <details class="languages">
+          <summary aria-label="{{language}}" title="{{language}}">
+            <svg class="icon" aria-hidden="true"><use href="#globe"/></svg>
+            <span>{{languageCode}}</span>
+          </summary>
+          <div class="language-list">{{languages}}</div>
+        </details>
+        <button type="button" class="icon-button theme-switch" aria-label="{{toDark}}" data-dark="{{toDark}}" data-light="{{toLight}}">
+          <svg class="icon day" aria-hidden="true"><use href="#moon"/></svg>
+          <svg class="icon night" aria-hidden="true"><use href="#sun"/></svg>
+        </button>
+        <a class="repo" href="{{repoURL}}" data-event="source_click" target="_blank" rel="noopener noreferrer" aria-label="{{repo}}">
+          <svg class="icon" aria-hidden="true"><use href="#github"/></svg><span>GitHub</span>
+        </a>
+        <button type="button" class="icon-button menu-switch" aria-controls="navigation" aria-expanded="false"
+                aria-label="{{openMenu}}" data-open="{{openMenu}}" data-close="{{closeMenu}}">
+          <svg class="icon" aria-hidden="true"><use href="#menu"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="intro wrap">
+      <h1>{{headline}}{{space}}<span class="phrase">{{tagline}}</span></h1>
+      <p>{{pitch}}{{space}}<span class="phrase">{{pitchEnd}}</span></p>
+      <div class="actions">
+        <a class="button primary" href="{{demoURL}}" data-event="demo_launch" target="_blank" rel="noopener noreferrer">
+          <svg class="icon" aria-hidden="true"><use href="#play"/></svg>{{try}}
+        </a>
+        <a class="button secondary" href="#install" data-event="install_click">
+          <svg class="icon" aria-hidden="true"><use href="#apple"/></svg>{{install}}
+        </a>
+      </div>
+      <small><bdi>{{requires}}</bdi><span aria-hidden="true">·</span><bdi>{{chips}}</bdi></small>
+    </div>
+
+    <!-- 中文使用原生窗口，其他语言使用对应的演示窗口。大图和缩略图共用同一资源。 -->
+    <button class="preview" type="button" aria-label="{{zoom}}" aria-haspopup="dialog">
+      {{traffic}}
+      <picture>
+        <source id="dark-shot" media="(prefers-color-scheme: dark)" srcset="{{dark}}">
+        <img id="screenshot" src="{{light}}" alt="{{window}}" width="1320" height="800" fetchpriority="high">
+      </picture>
+      <span class="zoom"><svg class="icon" aria-hidden="true"><use href="#expand"/></svg></span>
+    </button>
+  </div>
+  <p class="caption">{{sourceLabel}}</p>
+
+  <main>
+    <section id="demo" class="demo content" aria-labelledby="demo-title">
+      <div class="demo-intro">
+        <p class="eyebrow"><svg class="icon" aria-hidden="true"><use href="#panes"/></svg>{{demoLabel}}</p>
+        <h2 id="demo-title">{{pick}}{{space}}<br>{{place}}</h2>
+        <p class="description">{{example}}</p>
+      </div>
+      <!-- 两栏的位置对应原生版和示例文字。阿拉伯语仍从右栏选照片，栏内标题按本地顺序阅读。 -->
+      <div class="example">
+        <div class="panes" dir="ltr">
+          <div class="pane" dir="{{dir}}">
+            <h3><span class="folder"></span>{{projects}}</h3>
+            <ul id="project">
+              <li><span class="folder"></span>{{exports}}</li>
+              <li><span class="folder"></span>{{references}}</li>
+              <li><span class="folder"></span>{{branding}}</li>
+            </ul>
+          </div>
+          <div class="pane" dir="{{dir}}">
+            <h3><span class="folder"></span>{{landscapes}}</h3>
+            <div class="photos" role="group" aria-label="{{selectPhoto}}" dir="ltr">
+              <button type="button" aria-pressed="true"><img src="{{assets}}images/alpenglow.jpg" alt="" loading="lazy">Alpenglow.jpg</button>
+              <button type="button" aria-pressed="false"><img src="{{assets}}images/aurora.jpg" alt="" loading="lazy">Aurora.jpg</button>
+              <button type="button" aria-pressed="false"><img src="{{assets}}images/milky-way.jpg" alt="" loading="lazy">Milky Way.jpg</button>
+              <button type="button" aria-pressed="false"><img src="{{assets}}images/ocean.jpg" alt="" loading="lazy">Ocean.jpg</button>
+            </div>
+            <p id="empty" hidden>{{empty}}</p>
+          </div>
+        </div>
+        <div class="feedback">
+          <p role="status" id="status" data-selected="{{selected}}" data-conflict="{{conflict}}" data-suffix="{{suffix}}"
+             data-moved="{{moved}}" data-copied="{{copied}}" data-restored="{{restored}}">{{safe}}</p>
+          <button type="button" id="reset"><svg class="icon" aria-hidden="true"><use href="#reset-icon"/></svg>{{reset}}</button>
+        </div>
+      </div>
+      <div class="commands">
+        <button type="button" id="copy" aria-keyshortcuts="F5"><kbd>F5</kbd>{{copy}}</button>
+        <button type="button" id="move" aria-keyshortcuts="F6"><kbd>F6</kbd>{{move}}</button>
+      </div>
+    </section>
+
+    <section id="shortcuts" aria-labelledby="shortcuts-title">
+      <div class="content">
+        <p class="eyebrow"><svg class="icon" aria-hidden="true"><use href="#keyboard"/></svg>{{shortcuts}}</p>
+        <h2 id="shortcuts-title">{{shortcutTitle}}</h2>
+        <p class="description">{{shortcutBody}}</p>
+        <dl class="key-list">
+          <div><dt>{{keyOpen}}</dt><dd><kbd>Enter</kbd></dd></div>
+          <div><dt>{{keyRename}}</dt><dd><kbd>F2</kbd></dd></div>
+          <div><dt>{{keyPath}}</dt><dd><kbd>F4</kbd></dd></div>
+          <div><dt>{{keyPane}}</dt><dd><kbd>Tab</kbd></dd></div>
+          <div><dt>{{keyCut}}</dt><dd dir="ltr"><kbd aria-label="Command">⌘</kbd><kbd>X</kbd><span>{{then}}</span><kbd aria-label="Command">⌘</kbd><kbd>V</kbd></dd></div>
+          <div><dt>{{keyNew}}</dt><dd dir="ltr"><kbd aria-label="Option">⌥</kbd><kbd aria-label="Command">⌘</kbd><kbd>N</kbd></dd></div>
+        </dl>
+        <p class="note">{{note}}</p>
+      </div>
+    </section>
+
+    <!-- 权限是选择文件管理器时的重要信息。无需点击折叠项、同意统计或执行脚本即可阅读。 -->
+    <section id="permissions" class="content" aria-labelledby="access-title">
+      <div>
+        <p class="eyebrow"><svg class="icon" aria-hidden="true"><use href="#shield"/></svg>{{permissions}}</p>
+        <h2 id="access-title">{{accessTitle}}</h2>
+        <p class="description">{{accessIntro}}</p>
+      </div>
+      <div class="permission-list">
+        <h3>{{filesTitle}}</h3>
+        <p>{{filesBody}}</p>
+        <h3>{{desktopTitle}}</h3>
+        <p>{{desktopBody}}</p>
+        <h3>{{revokeTitle}}</h3>
+        <p>{{revokeBody}}</p>
+        <div class="support">
+          <strong>{{appleSupport}}</strong>
+          <a href="https://support.apple.com/guide/mac-help/mchld5a35146/mac" target="_blank" rel="noopener noreferrer">{{filesTitle}}</a>
+          <a href="https://support.apple.com/guide/mac-help/mh43185/mac" target="_blank" rel="noopener noreferrer">{{accessibility}}</a>
+          <a href="https://support.apple.com/guide/mac-help/mchl4cedafb6/mac" target="_blank" rel="noopener noreferrer">{{monitor}}</a>
+        </div>
+      </div>
+    </section>
+
+    <section id="faq" class="content" aria-labelledby="faq-title">
+      <h2 id="faq-title">{{faqTitle}}</h2>
+      <div class="questions">
+        {{questions}}
+      </div>
+    </section>
+
+    <section id="install" aria-labelledby="install-title">
+      <div class="content">
+        <img class="app-icon" src="{{icon}}" width="88" height="88" alt="" loading="lazy">
+        <h2 id="install-title">{{installTitle}}</h2>
+        <p class="description">{{requirements}}</p>
+        <details id="build">
+          <summary>{{build}}</summary>
+          <p>{{buildStep}}</p>
+          <pre dir="ltr"><code>git clone {{repoURL}}.git &amp;&amp;
+cd Twinly &amp;&amp;
+bash Scripts/package.sh &amp;&amp;
+open dist/Twinly-{{version}}-universal.dmg</code></pre>
+          <p>{{buildEnd}}</p>
+        </details>
+        <a class="button primary" href="{{repoURL}}" data-event="source_click" target="_blank" rel="noopener noreferrer">
+          {{source}}<svg class="icon small" aria-hidden="true"><use href="#external"/></svg>
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="wrap">
+    <a href="#top" class="brand"><img src="{{icon}}" width="34" height="34" alt="">Twinly</a>
+    <a href="{{repoURL}}/blob/main/Docs/Guide.md" data-event="guide_click" target="_blank" rel="noopener noreferrer">{{guide}}</a>
+    <a href="{{repoURL}}" data-event="source_click" target="_blank" rel="noopener noreferrer">GitHub</a>
+    <a href="{{demoURL}}" data-event="demo_launch" target="_blank" rel="noopener noreferrer">{{try}}<svg class="icon small" aria-hidden="true"><use href="#external"/></svg></a>
+    <button type="button" id="preferences" aria-controls="consent" hidden>{{settings}}</button>
+  </footer>
+
+  <aside id="consent" aria-label="{{settings}}" hidden>
+    <p>{{consent}} <a href="#faq-stats">{{more}}</a></p>
+    <div>
+      <button type="button" value="no">{{decline}}</button>
+      <button type="button" value="yes">{{accept}}</button>
+    </div>
+  </aside>
+
+  <dialog id="viewer" aria-label="{{window}}">
+    <div class="viewer-bar">
+      <span>{{sourceLabel}}</span>
+      <button class="icon-button theme-switch" type="button" aria-label="{{toDark}}">
+        <svg class="icon day" aria-hidden="true"><use href="#moon"/></svg>
+        <svg class="icon night" aria-hidden="true"><use href="#sun"/></svg>
+      </button>
+      <form method="dialog">
+        <button class="icon-button" type="submit" aria-label="{{closePreview}}" autofocus>
+          <svg class="icon" aria-hidden="true"><use href="#close"/></svg>
+        </button>
+      </form>
+    </div>
+    <div class="viewer-scroll"><img alt="{{window}}"></div>
+  </dialog>
+</body>
+</html>
