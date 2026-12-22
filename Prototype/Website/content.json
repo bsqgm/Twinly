@@ -841,6 +841,16 @@
       "Avec votre accord, le site utilise Google Analytics 4 et PVUV pour mesurer les vues, les visiteurs, la provenance, les appareils, le temps, le défilement et les clics. Google peut utiliser des cookies. PVUV fonctionne sans cookies. Le navigateur mémorise votre choix, modifiable en bas de page. L’app et la démo complète ne chargent pas ces services.",
       "Só com sua permissão o site usa Google Analytics 4 e PVUV para medir visualizações, visitantes, origem, dispositivos, tempo, rolagem e cliques. O Google pode usar cookies. O PVUV funciona sem cookies. O navegador salva sua escolha. Mude a qualquer momento no rodapé. O app e a demonstração completa não carregam esses serviços."
     ],
+    "candidateStatsA": [
+      "这个预览站和完整演示都不加载 Google Analytics 4 或 PVUV。演示会在浏览器中保存语言和部分布局偏好，刷新后会恢复默认手势。",
+      "This preview site and the full demo do not load Google Analytics 4 or PVUV. The demo saves your language and some layout preferences in your browser. Reloading restores the default gestures.",
+      "Este sitio de prueba y la demo completa no cargan Google Analytics 4 ni PVUV. La demo guarda el idioma y algunas preferencias de diseño en el navegador. Al recargar se restablecen los gestos predeterminados.",
+      "لا يحمّل موقع المعاينة ولا العرض التجريبي الكامل Google Analytics 4 أو PVUV. يحفظ العرض اللغة وبعض تفضيلات التخطيط في المتصفح. تعود الإيماءات الافتراضية عند إعادة تحميل الصفحة.",
+      "यह पूर्वावलोकन साइट और पूरा डेमो Google Analytics 4 या PVUV लोड नहीं करते। डेमो आपकी भाषा और लेआउट की कुछ प्राथमिकताएँ ब्राउज़र में सहेजता है। पेज फिर से लोड करने पर डिफ़ॉल्ट जेस्चर बहाल हो जाते हैं।",
+      "На этом тестовом сайте и в полной демоверсии Google Analytics 4 и PVUV не загружаются. Демоверсия сохраняет язык и часть настроек интерфейса в браузере. При перезагрузке страницы восстанавливаются стандартные жесты.",
+      "Ni ce site de prévisualisation ni la démo complète ne chargent Google Analytics 4 ou PVUV. La démo conserve la langue et certaines préférences d’affichage dans le navigateur. Recharger la page rétablit les gestes par défaut.",
+      "Este site de prévia e a demonstração completa não carregam o Google Analytics 4 nem o PVUV. A demonstração salva o idioma e algumas preferências de layout no navegador. Recarregar a página restaura os gestos padrão."
+    ],
     "installTitle": [
       "在 Mac 上使用 Twinly",
       "Get Twinly on your Mac",

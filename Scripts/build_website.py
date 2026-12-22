@@ -156,6 +156,9 @@ def metadata(lang: str, t: dict[str, str], verification: str, *, candidate: bool
 def render(lang: str, t: dict[str, str], verification: str = "", *,
            preview: bool = False, candidate: bool = False) -> str:
     """模板只允许固定槽位。一般译文只作文本节点或属性值，HTML 片段在本函数内组装。"""
+    # 新站不显示统计偏好入口。正文与结构化问答共用同一个回答，不能影响旧站词表。
+    if candidate:
+        t = {**t, "statsA": t["candidateStatsA"]}
     local_root = lang == "zh-Hans"
     languages = []
     for code, (name, _, _) in LOCALES.items():

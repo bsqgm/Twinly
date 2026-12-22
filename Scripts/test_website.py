@@ -178,6 +178,12 @@ class WebsiteTests(unittest.TestCase):
             self.assertEqual(doc.one("link", rel="canonical")["href"], web.URLS[lang])
             self.assertNotIn("google-site-verification", html)
             self.assertNotIn("analytics.js", html)
+            answer = self.words[lang]["candidateStatsA"]
+            self.assertIn(answer, unescape(html.split('<details id="faq-stats">')[1].split("</details>")[0]))
+            self.assertNotIn(answer, unescape(self.pages[lang]))
+            graph = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', html)[1])["@graph"]
+            faq = next(item for item in graph if item["@type"] == "FAQPage")
+            self.assertIn(answer, [row["acceptedAnswer"]["text"] for row in faq["mainEntity"]])
             self.assertEqual(doc.one("a", **{"class": "gesture-demo"})["href"],
                              f"/demo/?lang={lang}&example=photos")
         with self.assertRaises(ValueError):
