@@ -58,11 +58,17 @@ node Scripts/test_analytics.mjs
 ```sh
 work="$(mktemp -d)"
 python3 Scripts/build_website.py --output "$work/public" --archive "$work/twinly.zip" \
-  --verification-file "$TMPDIR/google-public-tag.txt"
+  --verification-file "$TMPDIR/google-public-tag.txt" \
+  --indexnow-key-file "$HOME/.config/twinly-website/twinly-mac.pages.dev.indexnow"
 python3 -m http.server 8080 --bind 127.0.0.1 --directory "$work/public"
 ```
 
 构建只选取公开文件，不递归复制仓库。失败时保留已有文件并停止，重新构建选新目录。持原站锁，推送并核实 GitHub 主分支，核对后台和线上版本，按同一 ZIP 检查与记录发布。控制台可上传 ZIP，Wrangler 只传与 ZIP 逐文件一致的 `public` 目录。不要上传仓库根目录、`dist` 或整个临时目录。上线后另核对原站验证标签与 GSC 站点地图状态。
+
+### 通知搜索引擎
+
+- 正式站使用单独生成的 32 位十六进制 [IndexNow 验证串](https://www.indexnow.org/documentation)。在仓库外保存，发布时只生成同名的根目录文本文件，文件正文仅包含验证串。不要将站长验证值、其他网站的验证串或任何服务的访问令牌用于此处。换机器时先安全迁移原文件，预览站和本地评审页不携带它。
+- 构建与测试不发送通知。正式站验收后，确认验证文件不跳转、返回 200 且内容一致，再向 `https://api.indexnow.org/indexnow` 单次提交变更的规范网址。请求正文使用协议规定的 `host`、`key` 和 `urlList`，不含访客参数、演示、锚点或预览站地址。已受理的批次不要重复提交。IndexNow 不保证收录，也不能替代 Search Console 或确认 ChatGPT 已引用。
 
 ## 官网统计
 

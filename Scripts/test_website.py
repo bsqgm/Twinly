@@ -314,6 +314,20 @@ class WebsiteTests(unittest.TestCase):
             for name, data in self.files.items():
                 self.assertEqual(archive.read(name), data)
 
+    def test_indexnow_verification_is_isolated(self):
+        # 在内存里使用占位串。仅额外生成一个根目录验证文件，正文、链接、站点地图全部不变。
+        key = "ab" * 16
+        published = web.site_files(self.words, "public-test-placeholder", indexnow_key=key)
+        self.assertEqual(published.pop(key + ".txt"), key.encode())
+        self.assertEqual(set(published), set(self.files))
+        for name, data in published.items():
+            self.assertEqual(data, self.files[name], name)
+        with self.assertRaises(ValueError):
+            web.site_files(self.words, "", candidate=True, indexnow_key=key)
+        for invalid in ("../" + key, key + ".txt", "ABC", key + "\n" + key, "g" * 32):
+            with self.assertRaises(ValueError):
+                web.site_files(self.words, "", indexnow_key=invalid)
+
     def test_static_assets_and_tracking_boundary(self):
         # 分享图、主题预览图和脚本来自同一个发布包。拒绝把工作树中的任意文件带入 ZIP。
         for name in self.files:

@@ -376,9 +376,9 @@ def missing(translated: dict[str, dict[str, str]]) -> str:
 
 
 def site_files(translated: dict[str, dict[str, str]], verification: str, *,
-               candidate: bool = False) -> dict[str, bytes]:
+               candidate: bool = False, indexnow_key: str = "") -> dict[str, bytes]:
     """只列出公开的成品文件，私有配置、源码目录、测试截图和授权文件不会随站点打包。"""
-    if candidate and verification:
+    if candidate and (verification or indexnow_key):
         raise ValueError("新网址确认前不能携带旧站验证值")
     files = {
         "style.css": (WEB / "style.css").read_bytes(),
@@ -401,6 +401,11 @@ def site_files(translated: dict[str, dict[str, str]], verification: str, *,
     }
     if not candidate:
         files["analytics.js"] = (WEB / "analytics.js").read_bytes()
+    if indexnow_key:
+        # 只接收为这个站点单独生成的公开验证串，不复制任意凭据文件、目录或其他平台的令牌。
+        if not re.fullmatch(r"[0-9a-f]{32}", indexnow_key):
+            raise ValueError("IndexNow 验证串应使用 32 位小写十六进制字符")
+        files[indexnow_key + ".txt"] = indexnow_key.encode("ascii")
     for item in PHOTOS:
         path = f"images/{item}.jpg"
         files[path] = (WEB / path).read_bytes()
@@ -431,6 +436,7 @@ def main() -> None:
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--verification-file", type=Path, help="仅从仓库外读取 Google HTML 标签的公开 content 值")
     mode.add_argument("--candidate", action="store_true", help="构建待确认的新网址，禁止收录且不接入统计")
+    parser.add_argument("--indexnow-key-file", type=Path, help="仅正式站从仓库外读取专用的 IndexNow 验证串")
     args = parser.parse_args()
     verification = ""
     if args.verification_file:
@@ -439,11 +445,16 @@ def main() -> None:
         verification = args.verification_file.read_text(encoding="utf-8-sig").strip()
         if not re.fullmatch(r"[A-Za-z0-9_-]{20,128}", verification):
             parser.error("站点验证文件应只包含 HTML 标签的 content 值")
+    indexnow_key = ""
+    if args.indexnow_key_file:
+        if args.candidate or ROOT in args.indexnow_key_file.resolve().parents:
+            parser.error("仅正式站接受仓库外的 IndexNow 验证文件")
+        indexnow_key = args.indexnow_key_file.read_text(encoding="ascii").strip()
 
     # 先在内存中校验并生成所有结果，再打开目标。失败时不回收已有目录或用户文件。
     translated = translations()
     preview = render("zh-Hans", translated["zh-Hans"], preview=True).encode()
-    files = site_files(translated, verification, candidate=args.candidate)
+    files = site_files(translated, verification, candidate=args.candidate, indexnow_key=indexnow_key)
     for target in (args.output, args.archive):
         if target and (target.exists() or target.is_symlink() or ROOT in target.resolve().parents):
             parser.error("输出需要使用仓库之外的新目录或新 ZIP 路径")
