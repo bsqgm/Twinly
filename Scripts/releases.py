@@ -1,7 +1,7 @@
-"""从已签名的发布记录生成网站、只读摘要和 Sparkle 更新源。全程离线。
+"""解析官网手动下载和正式发布记录。全程离线。
 
-仓库中只有公开数据。没有正式包时不输出下载地址或未签名的更新源。
-版本排序、最低系统、文件大小、摘要以及八语更新说明都必须与签名覆盖的内容相符。
+普通 DMG 使用独立的预发布标签，只用于官网。应用的版本摘要和 Sparkle 更新源
+只允许读取通过签名检查的正式发布清单。
 """
 from __future__ import annotations
 
@@ -28,19 +28,67 @@ def check_binary(value: str, length: int):
 
 
 @dataclass(frozen=True)
-class Release:
+class Download:
+    """共用的文件信息。文件名由版本生成，清单不能指定任意站外地址。"""
+
     version: str
     build: int
     minimum: str
     length: int
     sha256: str
-    signature: str
-    date: str
-    notes: dict[str, str]
 
     @property
     def filename(self) -> str:
         return f"Twinly-{self.version}-universal.dmg"
+
+    def validate_file(self, date: str):
+        if not all(isinstance(x, str) for x in (self.version, self.minimum, self.sha256, date)):
+            raise ValueError("版本、最低系统、摘要及日期必须是文本")
+        if not re.fullmatch(r"(?:0|[1-9][0-9]{0,4})(?:\.(?:0|[1-9][0-9]{0,4})){2}", self.version):
+            raise ValueError("需要三段式版本号")
+        if not re.fullmatch(r"[1-9][0-9]\.[0-9]{1,2}(?:\.[0-9]{1,2})?", self.minimum):
+            raise ValueError("最低系统版本号无效")
+        if any(type(v) is not int or not 0 < v < 2**31 for v in (self.build, self.length)):
+            raise ValueError("构建号或安装包字节数无效")
+        if not re.fullmatch(r"[0-9a-f]{64}", self.sha256):
+            raise ValueError("缺少安装包 SHA-256")
+        if datetime.strptime(date, "%Y-%m-%d").date().isoformat() != date:
+            raise ValueError("需要完整的发布日期")
+
+
+@dataclass(frozen=True)
+class ManualDownload(Download):
+    date: str
+    preview: int
+    commit: str
+
+    def __post_init__(self):
+        self.validate_file(self.date)
+        if type(self.preview) is not int or not 0 < self.preview < 2**31:
+            raise ValueError("预发布序号必须是正整数")
+        if not isinstance(self.commit, str) or not re.fullmatch(r"[0-9a-f]{40}", self.commit):
+            raise ValueError("手动安装包缺少完整的源码提交号")
+
+    @property
+    def url(self) -> str:
+        return f"{REPO}/releases/download/v{self.version}-preview.{self.preview}/{self.filename}"
+
+
+def manual_download(data) -> ManualDownload | None:
+    """空对象关闭手动下载。误用正式清单、多填或漏填字段均停止构建。"""
+    if data == {}:
+        return None
+    try:
+        return ManualDownload(**data)
+    except TypeError as error:
+        raise ValueError("手动下载清单字段不正确") from error
+
+
+@dataclass(frozen=True)
+class Release(Download):
+    signature: str
+    date: str
+    notes: dict[str, str]
 
     @property
     def url(self) -> str:
@@ -48,17 +96,8 @@ class Release:
         return f"{REPO}/releases/download/v{self.version}/{self.filename}"
 
     def validate(self, languages):
-        if not re.fullmatch(r"(?:0|[1-9][0-9]{0,4})(?:\.(?:0|[1-9][0-9]{0,4})){2}", self.version):
-            raise ValueError("需要三段式正式版本号")
-        if not re.fullmatch(r"[1-9][0-9]\.[0-9]{1,2}(?:\.[0-9]{1,2})?", self.minimum):
-            raise ValueError("最低系统版本号无效")
-        if any(type(v) is not int or not 0 < v < 2**31 for v in (self.build, self.length)):
-            raise ValueError("构建号或安装包字节数无效")
-        if not re.fullmatch(r"[0-9a-f]{64}", self.sha256):
-            raise ValueError("缺少安装包 SHA-256")
+        self.validate_file(self.date)
         check_binary(self.signature, 64)
-        if datetime.strptime(self.date, "%Y-%m-%d").date().isoformat() != self.date:
-            raise ValueError("需要完整的发布日期")
         if not isinstance(self.notes, dict) or set(self.notes) != set(languages):
             raise ValueError("每次发布必须提供全部语言的说明")
         for text in self.notes.values():
@@ -128,7 +167,7 @@ if (!verify(null, require("node:fs").readFileSync(0), key, Buffer.from(process.a
 
 def update_files(items: list[Release], feed: bytes | None) -> dict[str, bytes]:
     """没有发布记录时返回明确的 null，网络错误或 404 与没有正式包分开处理。"""
-    if bool(items) != bool(feed):
+    if bool(items) != bool(feed) or any(not isinstance(item, Release) for item in items):
         raise ValueError("官网版本与更新源状态不一致")
     brief = {"version": items[0].version, "build": items[0].build} if items else None
     files = {"latest.json": (json.dumps(brief) + "\n").encode()}

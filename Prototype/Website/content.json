@@ -1351,6 +1351,106 @@
       "Raccourcis clavier du Mac sur le site de l’assistance Apple",
       "Atalhos do teclado do Mac no Suporte da Apple"
     ],
+    "manualDownload": [
+      "下载 DMG",
+      "Download DMG",
+      "Descargar DMG",
+      "تنزيل DMG",
+      "DMG डाउनलोड करें",
+      "Скачать DMG",
+      "Télécharger le DMG",
+      "Baixar DMG"
+    ],
+    "manualWarning": [
+      "临时签名 · 未经 Apple 公证",
+      "Ad hoc signature · Not notarized by Apple",
+      "Firma ad hoc · Sin notarización de Apple",
+      "توقيع مؤقت · دون توثيق من Apple",
+      "अस्थायी हस्ताक्षर · Apple ने नोटराइज़ नहीं किया है",
+      "Временная подпись · Без нотарификации Apple",
+      "Signature ad hoc · Sans notarisation Apple",
+      "Assinatura temporária · Sem autenticação da Apple"
+    ],
+    "manualInfo": [
+      "Apple 芯片和 Intel 机型共用一个安装包，无需 Xcode。此版本采用临时签名，未经 Apple 公证。核对文件后，打开 DMG，将 Twinly 拖到“应用程序”。",
+      "One DMG works on Apple silicon and Intel Macs. No Xcode needed. The app has an ad hoc signature and Apple hasn’t notarized it. After verifying the DMG, open it and drag Twinly to Applications.",
+      "Un solo DMG para Mac con chip de Apple o Intel. No necesitas Xcode. La app lleva una firma ad hoc y carece de notarización de Apple. Verifica el DMG, ábrelo y arrastra Twinly a Aplicaciones.",
+      "ملف DMG واحد لأجهزة Mac بشرائح Apple وIntel، دون الحاجة إلى Xcode. يحمل التطبيق توقيعًا مؤقتًا ولم توثّقه Apple. بعد التحقق من الملف، افتحه واسحب Twinly إلى مجلد التطبيقات.",
+      "Apple सिलिकॉन और Intel वाले Mac के लिए एक ही DMG है। Xcode की ज़रूरत नहीं है। ऐप पर अस्थायी हस्ताक्षर है और Apple ने इसे नोटराइज़ नहीं किया है। जाँच के बाद DMG खोलें और Twinly को ऐप्लिकेशन फ़ोल्डर में खींचें।",
+      "Один DMG для Mac с Apple silicon и Intel. Xcode не нужен. У приложения временная подпись, оно не прошло нотарификацию Apple. Проверьте DMG, откройте его и перетащите Twinly в «Программы».",
+      "Un seul DMG pour les Mac à puce Apple ou Intel. Pas besoin de Xcode. L’app porte une signature ad hoc et Apple ne l’a pas notariée. Vérifiez le DMG, ouvrez-le et glissez Twinly dans Applications.",
+      "Um único DMG para Macs com chip Apple ou Intel. Não é preciso ter o Xcode. O app tem assinatura temporária e não foi autenticado pela Apple. Confira o DMG, abra-o e arraste o Twinly para Aplicativos."
+    ],
+    "manualDescription": [
+      "下载 Twinly 双栏文件管理器，适用于 macOS {systemVersion} 及以上版本。回车打开，F2 改名，F5 复制，F6 移动。通用 DMG 适配 Apple 芯片和 Intel，未经 Apple 公证。",
+      "Twinly is a dual-pane file manager for macOS {systemVersion}+. Enter opens, F2 renames, F5 copies and F6 moves. Universal DMG without Apple notarization.",
+      "Twinly, gestor de archivos de doble panel para macOS {systemVersion} o posterior. Intro abre, F2 renombra, F5 copia y F6 mueve. DMG universal sin notarización de Apple.",
+      "Twinly مدير ملفات بلوحتين لنظام macOS {systemVersion} أو أحدث. اضغط على Enter للفتح وF2 لتغيير الاسم وF5 للنسخ وF6 للنقل. ملف DMG موحّد لإصدار لم توثّقه Apple.",
+      "macOS {systemVersion}+ के लिए Twinly दो पैनल वाला फ़ाइल मैनेजर है। Enter से खोलें, F2 से नाम बदलें, F5 से कॉपी और F6 से मूव करें। यूनिवर्सल DMG बिना Apple नोटराइज़ेशन के।",
+      "Twinly — двухпанельный файловый менеджер для macOS {systemVersion}+. Enter открывает, F2 меняет имя, F5 копирует, F6 перемещает. Универсальный DMG без нотарификации Apple.",
+      "Twinly gère vos fichiers sur deux volets sous macOS {systemVersion} ou ultérieur. Entrée ouvre, F2 renomme, F5 copie et F6 déplace. DMG universel sans notarisation Apple.",
+      "O Twinly gerencia arquivos em dois painéis no macOS {systemVersion} ou posterior. Enter abre, F2 renomeia, F5 copia e F6 move. DMG universal sem autenticação da Apple."
+    ],
+    "manualUpdates": [
+      "Twinly 菜单中的“检查更新…”只查询正式版。此版本不会自动安装更新，请从官网下载后手动安装。在线演示仅模拟更新。",
+      "Check for Updates in the Twinly menu only checks for official releases. Download updates here and install them manually. There’s no automatic installation. The web demo only simulates updates.",
+      "Buscar actualizaciones en el menú Twinly solo consulta versiones oficiales. Descárgalas aquí e instálalas a mano. No hay instalación automática. La demo solo simula el proceso.",
+      "خيار «التحقق من التحديثات» في قائمة Twinly يعرض الإصدارات الرسمية فقط. نزّل التحديثات من هنا وثبّتها يدويًا. لا يتوفر تثبيت تلقائي. تجربة الويب تحاكي التحديث فقط.",
+      "Twinly मेनू में “अपडेट जाँचें” सिर्फ़ आधिकारिक संस्करण दिखाता है। अपडेट यहाँ से डाउनलोड करके मैन्युअल रूप से इंस्टॉल करें। ये अपने आप इंस्टॉल नहीं होते। वेब डेमो सिर्फ़ इस प्रक्रिया का अनुकरण करता है।",
+      "Команда «Проверить обновления» в меню Twinly ищет только официальные версии. Скачивайте обновления с этого сайта и устанавливайте вручную. Автоматической установки нет. В демоверсии обновление лишь имитируется.",
+      "Dans le menu Twinly, « Rechercher des mises à jour » ne vise que les versions officielles. Téléchargez-les ici et installez-les manuellement. Pas d’installation automatique. La démo simule la mise à jour.",
+      "Verificar atualizações no menu Twinly só consulta versões oficiais. Baixe as atualizações aqui e instale-as manualmente. Não há instalação automática. A demonstração apenas simula o processo."
+    ],
+    "manualVerify": [
+      "核对“下载”文件夹中 DMG 的 SHA-256。若与本页所列值不一致，请勿打开。",
+      "Compare the SHA-256 of the DMG in Downloads with the value on this page. If they differ, don’t open the file.",
+      "Compara el SHA-256 del DMG de la carpeta Descargas con el de esta página. Si no coinciden, no abras el archivo.",
+      "قارن قيمة SHA-256 لملف DMG في مجلد التنزيلات بالقيمة المعروضة هنا. إذا اختلفتا، فلا تفتح الملف.",
+      "डाउनलोड फ़ोल्डर में मौजूद DMG का SHA-256 इस पेज पर दिए गए मान से मिलाएँ। मेल न खाने पर फ़ाइल न खोलें।",
+      "Сравните SHA-256 файла DMG в папке «Загрузки» со значением на этой странице. Если они различаются, не открывайте файл.",
+      "Comparez la somme SHA-256 du DMG dans Téléchargements à celle indiquée ici. Si elles diffèrent, n’ouvrez pas le fichier.",
+      "Compare o SHA-256 do DMG na pasta Downloads com o valor desta página. Se forem diferentes, não abra o arquivo."
+    ],
+    "manualSafety": [
+      "macOS 可能提示无法验证开发者。确认来源可信且校验值一致后，再考虑打开。如果系统提示应用已损坏或含有恶意软件，请停止安装。",
+      "macOS may say it can’t verify the developer. Only consider opening the app if you trust the source and the checksum matches. Stop if macOS reports damage or malware.",
+      "Es posible que macOS no pueda verificar al desarrollador. Solo considera abrir la app si confías en el origen y la suma coincide. Detente si macOS detecta daños o software malicioso.",
+      "قد يعرض macOS تنبيهًا يفيد بتعذّر التحقق من المطوّر. لا تفكّر في فتح التطبيق إلا إذا وثقت بالمصدر وتطابقت قيمة التحقق. أوقف التثبيت إذا حذّر النظام من تلف التطبيق أو وجود برامج ضارة.",
+      "macOS बता सकता है कि डेवलपर की पुष्टि नहीं हो सकी। स्रोत भरोसेमंद हो और चेकसम मेल खाए, तभी ऐप खोलने पर विचार करें। ऐप खराब होने या मैलवेयर की चेतावनी मिले तो इंस्टॉल करना रोक दें।",
+      "macOS может сообщить, что не удаётся проверить разработчика. Открывайте приложение, только если доверяете источнику и контрольная сумма совпадает. При предупреждении о повреждении или вредоносном ПО остановите установку.",
+      "macOS peut indiquer qu’il ne parvient pas à vérifier l’identité du développeur. N’envisagez d’ouvrir l’app que si la source est fiable et la somme de contrôle identique. En cas d’alerte de fichier endommagé ou de logiciel malveillant, arrêtez l’installation.",
+      "O macOS pode avisar que não conseguiu verificar o desenvolvedor. Só considere abrir o app se confiar na origem e a soma de verificação conferir. Pare a instalação se houver aviso de danos ou malware."
+    ],
+    "manualAppleHelp": [
+      "查看 Apple 的安全打开说明",
+      "Apple’s guide to opening apps safely",
+      "Guía de Apple para abrir apps de forma segura",
+      "دليل Apple لفتح التطبيقات بأمان",
+      "ऐप सुरक्षित रूप से खोलने के लिए Apple की गाइड",
+      "Советы Apple по безопасному запуску приложений",
+      "Guide Apple pour ouvrir une app en toute sécurité",
+      "Guia da Apple para abrir apps com segurança"
+    ],
+    "manualNotes": [
+      "选中收藏项、颜色标签或标签页，按 F2 即可修改别名。现在也能从 Twinly 菜单手动检查更新。",
+      "Press F2 to edit the alias of a favorite, color tag or tab. You can now check for updates manually from the Twinly menu.",
+      "Pulsa F2 para editar el alias de un favorito, una etiqueta de color o una pestaña. Ya puedes buscar actualizaciones manualmente desde el menú Twinly.",
+      "اضغط على F2 لتغيير الاسم المعروض لعنصر في المفضلة أو وسم ملوّن أو تبويب. يمكنك الآن التحقق من التحديثات يدويًا من قائمة Twinly.",
+      "पसंदीदा आइटम, रंगीन टैग या टैब का उपनाम बदलने के लिए F2 दबाएँ। अब आप Twinly मेनू से अपडेट भी मैन्युअल रूप से जाँच सकते हैं।",
+      "Нажмите F2, чтобы задать псевдоним для элемента избранного, цветной метки или вкладки. Теперь в меню Twinly можно вручную проверить обновления.",
+      "Appuyez sur F2 pour modifier l’alias d’un favori, d’une étiquette de couleur ou d’un onglet. Vous pouvez désormais rechercher les mises à jour manuellement dans le menu Twinly.",
+      "Pressione F2 para alterar o apelido de um favorito, uma etiqueta colorida ou uma aba. Agora você pode verificar atualizações manualmente pelo menu Twinly."
+    ],
+    "manualLabel": [
+      "手动安装版",
+      "Manual install",
+      "Instalación manual",
+      "تثبيت يدوي",
+      "मैन्युअल इंस्टॉल",
+      "Ручная установка",
+      "Installation manuelle",
+      "Instalação manual"
+    ],
     "download": [
       "免费下载",
       "Free download",

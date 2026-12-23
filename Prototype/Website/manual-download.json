@@ -1,0 +1,10 @@
+{
+  "version": "0.3.0",
+  "build": 5,
+  "minimum": "13.0",
+  "length": 2186773,
+  "sha256": "616b010e2970d91e5b5bc0f0183332b1c8e176a62f28af37af1625259b976d1f",
+  "date": "2026-12-23",
+  "preview": 1,
+  "commit": "3d8fc497eda9c46056ad6a498370e451a1d46c14"
+}

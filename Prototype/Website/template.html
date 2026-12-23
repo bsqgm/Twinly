@@ -89,6 +89,10 @@
       </div>
       <small>{{releaseVersion}}<bdi>{{requires}}</bdi><span aria-hidden="true">·</span><bdi>{{chips}}</bdi>
         <span aria-hidden="true">·</span><a class="release-link" href="#releases" data-event="release_notes">{{releaseNotes}}</a></small>
+      {{#manual}}
+      <small class="manual-notice"><bdi id="manual-warning">{{manualWarning}}</bdi>
+        <span aria-hidden="true">·</span><a class="release-link" href="#install" data-event="install_click">{{install}}</a></small>
+      {{/manual}}
     </div>
 
     <!-- 中文使用原生窗口，其他语言使用对应的演示窗口。大图和缩略图共用同一资源。 -->
@@ -257,6 +261,19 @@
         <h2 id="install-title">{{installTitle}}</h2>
         <p class="description">{{requirements}}</p>
         {{downloadButton}}
+        {{#manual}}
+        <div class="manual-guide">
+          <p class="file-meta" dir="ltr">{{manualFile}} · {{manualSize}}</p>
+          <p>{{manualSafety}} <a href="{{appleHelpURL}}" target="_blank" rel="noopener noreferrer">{{manualAppleHelp}}</a></p>
+          <details id="checksum">
+            <summary><bdi>SHA-256</bdi></summary>
+            <p>{{manualVerify}}</p>
+            <code dir="ltr">shasum -a 256 ~/Downloads/{{manualFile}}</code>
+            <code dir="ltr" class="digest">{{manualHash}}</code>
+            <a href="{{checksumURL}}" dir="ltr">{{manualFile}}.sha256</a>
+          </details>
+        </div>
+        {{/manual}}
         <section id="releases" aria-labelledby="release-heading">
           <h3 id="release-heading">{{history}}</h3>
           {{releaseList}}

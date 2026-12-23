@@ -92,10 +92,10 @@
   const demo = document.querySelector("#demo");
   if (!demo) return;
 
-  // 直接从搜索结果或指南进入时，只展开目标问答或安装步骤。
+  // 从指南和下载页直接进入时，只展开对应的问答、文件校验或源码安装步骤。
   function revealDetails() {
     const item = document.getElementById(location.hash.slice(1));
-    if (item?.matches(".questions details, #build")) item.open = true;
+    if (item?.matches(".questions details, #checksum, #build")) item.open = true;
   }
   revealDetails();
   window.addEventListener("hashchange", revealDetails);

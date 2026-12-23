@@ -149,6 +149,7 @@ html:lang(zh) h1 > span:first-child { width: .82em; }
 .intro small { display: block; margin-top: 15px; font-size: 13px; color: var(--hero-text); text-wrap: balance; }
 .intro small span { margin: 0 10px; }
 .intro small bdi { display: inline-block; }
+.intro .manual-notice { margin-top: 4px; color: var(--hero-ink); font-weight: 500; }
 
 /* 按原生截图的实际比例定位窗口灯，不遮挡工具栏，缩小到手机宽度时仍与截图同步。 */
 .preview {
@@ -416,6 +417,20 @@ details[open] summary::after { background-size: 100% 2px, 2px 0; }
 details p { padding: 0 0 24px; padding-inline-end: 32px; line-height: 1.8; color: var(--text); }
 #install { text-align: center; }
 .release-link { display: inline-block; text-decoration: underline; text-underline-offset: 3px; }
+/* 手动版与正式版共用下载按钮。校验命令、文件名和摘要按原顺序显示，允许在窄屏断行。 */
+.manual-guide { max-width: 680px; margin-inline: auto; text-align: start; }
+.manual-guide .file-meta { margin: 10px 0 24px; text-align: center; font-size: 14px; overflow-wrap: anywhere; }
+.manual-guide p { color: var(--text); line-height: 1.75; }
+.manual-guide a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; }
+.manual-guide details { margin-top: 18px; border-block: 1px solid var(--rule); }
+.manual-guide summary { padding-block: 15px; font-size: 16px; }
+.manual-guide details p { padding: 0; }
+.manual-guide code {
+  display: block; background: var(--paper); padding: 12px 16px; margin: 10px 0;
+  border-radius: 10px; text-align: left; font-size: 14px; overflow-wrap: anywhere; user-select: all;
+}
+.manual-guide .digest { background: transparent; padding-block: 0; }
+.manual-guide details a { display: inline-block; margin-bottom: 16px; max-width: 100%; font-size: 14px; }
 /* 版本号和校验值始终从左到右显示。说明按本地语言排版，窄屏也能展开旧版记录。 */
 #releases { max-width: 680px; margin: 34px auto 0; text-align: start; }
 #releases h3 { font-size: 21px; margin-bottom: 10px; }
@@ -550,7 +565,12 @@ footer .brand { margin-inline-end: auto; font-size: 19px; color: var(--ink); }
   .intro p { font-size: clamp(15px, 4vw, 17px); margin-top: 16px; }
   .actions { margin-top: 24px; gap: 11px; }
   .button { font-size: 15px; min-width: 124px; min-height: 48px; padding: 0 15px; gap: 7px; }
-  .intro small { font-size: 12px; margin-top: 13px; }
+  .intro small {
+    display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline;
+    gap: 2px 12px; font-size: 12px; margin-top: 13px;
+  }
+  /* 窄屏由间距区分版本和操作，避免分隔点单独换行。 */
+  .intro small span[aria-hidden] { display: none; }
   .preview { margin-top: 36px; width: 91vw; }
   .zoom { opacity: 1; bottom: 7px; right: 7px; width: 32px; height: 32px; }
   .zoom .icon { width: 16px; }

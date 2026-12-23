@@ -271,7 +271,8 @@ class WebsiteTests(unittest.TestCase):
                        "Sources/Twinly/Localization/Messages.json", "Resources/Info.plist",
                        "Docs/Twinly-Light.png", "Docs/Twinly-Dark.png", "Scripts/build_pages.py",
                        "Scripts/build_website.py", "Scripts/test_website.py", "Scripts/sync_prototype.py",
-                       "Prototype/Website/releases.json", "Scripts/releases.py"):
+                       "Prototype/Website/releases.json", "Prototype/Website/manual-download.json",
+                       "Scripts/releases.py"):
             self.assertTrue(watches(source), source)
         for source in ("README.md", "Prototype/Website/README.md", "Sources/Twinly/Application.swift"):
             self.assertFalse(watches(source), source)
@@ -371,6 +372,108 @@ class WebsiteTests(unittest.TestCase):
                 self.assertNotIn(marker, html)
 
 
+class ManualDownloadTests(unittest.TestCase):
+    """普通 DMG 仅在官网提供手动下载，不能成为应用内更新。"""
+
+    record = {
+        "version": "0.3.0", "build": 5, "minimum": "13.0", "length": 2097152,
+        "sha256": "ab" * 32, "date": "2026-12-23", "preview": 1, "commit": "cd" * 20,
+    }
+
+    def test_manual_download_is_pinned_to_a_prerelease(self):
+        self.assertIsNone(releases.manual_download({}))
+        item = releases.manual_download(self.record)
+        self.assertIsInstance(item, releases.ManualDownload)
+        self.assertEqual(item.filename, "Twinly-0.3.0-universal.dmg")
+        self.assertEqual(item.url, "https://github.com/bsqgm/Twinly/releases/download/"
+                         "v0.3.0-preview.1/Twinly-0.3.0-universal.dmg")
+        with self.assertRaises(ValueError):
+            releases.update_files([item], b"invalid")
+        revised = releases.manual_download({**self.record, "preview": 2})
+        self.assertEqual(revised.url, item.url.replace("-preview.1/", "-preview.2/"))
+        # 确保构建真实读取独立的手动下载清单，避免只测到替身。
+        raw = json.loads((web.WEB / "manual-download.json").read_text(encoding="utf-8"))
+        self.assertEqual(web.MANUAL, releases.manual_download(raw))
+
+    def test_manual_download_rejects_malformed_records(self):
+        invalid = {
+            "version": ["0.3", "0.3.0/../other", "0.3.0-rc1", "0.03.0"],
+            "minimum": ["13", "13.0/"], "date": ["2026-02-30", "2026-1-9"],
+            "sha256": ["a" * 63, "Z" * 64], "commit": ["cd" * 19, "AB" * 20],
+            "preview": [0, -1, "1", True], "build": [0, True], "length": [-1, 1.5],
+            "url": ["https://example.com/other.dmg"], "tag": ["v0.3.0"],
+            "filename": ["other.dmg"], "signature": ["A" * 86 + "=="],
+        }
+        for key, values in invalid.items():
+            for value in values:
+                with self.subTest(key=key, value=value), self.assertRaises(ValueError):
+                    releases.manual_download({**self.record, key: value})
+        for invalid_data in (None, [], "0.3.0", 1, {"releases": []}):
+            with self.subTest(invalid=invalid_data), self.assertRaises(ValueError):
+                releases.manual_download(invalid_data)
+        for key in self.record:
+            with self.subTest(missing=key), self.assertRaises(ValueError):
+                releases.manual_download({k: v for k, v in self.record.items() if k != key})
+
+    def test_manual_download_isolated_from_updates(self):
+        item = releases.manual_download(self.record)
+        # 留出比下载包更高的源码版本及系统要求，避免从开发中的 Info.plist 串入下载区。
+        with patch.multiple(web, MANUAL=item, RELEASES=[], FEED=None, VERSION=item.version,
+                            SOURCE_VERSION="0.4.0"), patch.dict(web.INFO, LSMinimumSystemVersion="14.0"):
+            words = web.translations()
+            for candidate in (False, True):
+                files = web.site_files(words, "", candidate=candidate)
+                self.assertIsNone(json.loads(files["latest.json"]))
+                self.assertNotIn("appcast.xml", files)
+                self.assertFalse(any(name.endswith((".dmg", ".sha256")) for name in files))
+                self.assertIn(item.url, files["llms.txt"].decode())
+                for lang, root in web.ROUTES.items():
+                    with self.subTest(lang=lang, candidate=candidate):
+                        text = words[lang]
+                        self.assertIn("macOS 14", text["sourceRequirements"])
+                        self.assertIn("macOS 13", text["requirements"])
+                        html = files[root.lstrip("/") + "index.html"].decode()
+                        self.check_download_sections(html, text, item)
+                        self.assertIn(text["manualInfo"], text["installA"])
+                        self.assertEqual(text["updatesA"], text["manualUpdates"])
+                        self.assertIn("open dist/Twinly-0.4.0-universal.dmg", html)
+                        for suffix in web.PAGES.values():
+                            page = files[(root + suffix).lstrip("/") + "index.html"].decode()
+                            data = re.search(r'<script type="application/ld\+json">(.*?)</script>', page)
+                            graph = {row["@type"]: row for row in json.loads(data[1])["@graph"]}
+                            product = graph["SoftwareApplication"]
+                            self.assertEqual(product["downloadUrl"], item.url)
+                            self.assertEqual(product["softwareVersion"], item.version)
+                            self.assertEqual(product["operatingSystem"], "macOS 13.0+")
+                            if suffix:
+                                self.assertIn(f'href="{root}#install"', page)
+                            else:
+                                answers = [row["acceptedAnswer"]["text"]
+                                           for row in graph["FAQPage"]["mainEntity"]]
+                                self.assertIn(text["installA"], answers)
+                                self.assertIn(text["manualUpdates"], answers)
+            chinese = words["zh-Hans"]
+            self.check_download_sections(web.render("zh-Hans", chinese, preview=True), chinese, item)
+
+    def check_download_sections(self, html, text, item):
+        # 单独检查两个入口，防止只剩更新日志中的一个可点击链接。
+        hero = html.split("<body", 1)[1].split("<main", 1)[0]
+        install = html.split('<section id="install"', 1)[1].split("</main>", 1)[0]
+        self.assertIn(text["manualWarning"], unescape(hero))
+        self.assertIn(item.sha256, install)
+        Page(install).one("details", id="checksum")
+        Page(install).one("a", href=item.url + ".sha256")
+        self.assertIn("shasum -a 256 ~/Downloads/" + item.filename, install)
+        self.assertIn(text["manualSafety"], unescape(install))
+        self.assertTrue(any(link["href"].startswith("https://support.apple.com/")
+                            for link in Page(install).all("a")))
+        for section in (hero, install.split('<section id="releases"', 1)[0]):
+            button = Page(section).one("a", **{"data-event": "download_click"})
+            self.assertEqual(button["href"], item.url)
+            self.assertEqual(button["data-version"], item.version)
+            self.assertIn(text["manualDownload"], unescape(section))
+
+
 class ReleaseTests(unittest.TestCase):
     """仅在内存中生成临时密钥，签名测试 XML。没有私钥或假安装包进入仓库。"""
 
@@ -420,8 +523,8 @@ process.stdout.write(JSON.stringify({
                     self.assertIn("macOS 13", text["requirements"])
                     self.assertIn("macOS 13.0+", web.structured_data(lang, text, "home"))
 
-    def test_no_download_before_first_release(self):
-        with patch.multiple(web, RELEASES=[], FEED=None, VERSION=web.SOURCE_VERSION):
+    def test_source_only_when_neither_package_exists(self):
+        with patch.multiple(web, RELEASES=[], MANUAL=None, FEED=None, VERSION=web.SOURCE_VERSION):
             words = web.translations()
             files = web.site_files(words, "")
             self.assertNotIn("appcast.xml", files)
@@ -438,9 +541,13 @@ process.stdout.write(JSON.stringify({
     def test_downloads_website_and_appcast_agree(self):
         # 模拟源码先于正式版的正常开发状态。公开版本只能跟随最新签名发布记录。
         latest = self.records[0]
-        with patch.multiple(web, RELEASES=self.records, FEED=self.feed, VERSION=latest.version):
+        manual = releases.manual_download(ManualDownloadTests.record)
+        with patch.multiple(web, RELEASES=self.records, MANUAL=manual, FEED=self.feed, VERSION=latest.version):
             words = web.translations()
             files = web.site_files(words, "")
+            # 即使手动安装版版本号更高，正式版也应接管所有公开下载入口。
+            self.assertNotIn(manual.url, files["llms.txt"].decode())
+            self.assertIn(latest.url, files["llms.txt"].decode())
             self.assertEqual(files["appcast.xml"], self.feed)
             self.assertEqual(json.loads(files["latest.json"]), {"version": latest.version, "build": latest.build})
             xml = ET.fromstring(files["appcast.xml"]).find("channel")
@@ -457,6 +564,8 @@ process.stdout.write(JSON.stringify({
                 with self.subTest(lang=lang):
                     html = files[route.lstrip("/") + "index.html"].decode()
                     doc = Page(html)
+                    self.assertNotIn(manual.url, html)
+                    self.assertNotIn(words[lang]["manualWarning"], unescape(html))
                     links = doc.all("a", **{"data-event": "download_click"})
                     self.assertEqual([a["href"] for a in links], [latest.url] * 3 + [self.records[1].url])
                     self.assertEqual([a["data-version"] for a in links], [latest.version] * 3 + [self.records[1].version])

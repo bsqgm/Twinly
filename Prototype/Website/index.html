@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Twinly · Mac 双栏文件管理器，沿用 Windows 快捷键</title>
-  <meta name="description" content="Twinly 是适用于 macOS 13 及以上版本的双栏文件管理器。回车打开，F2 改名，F5 复制，F6 移动。可与 Finder 并用，支持在线演示，目前需用 Xcode 从源码安装。">
+  <meta name="description" content="下载 Twinly 双栏文件管理器，适用于 macOS 13 及以上版本。回车打开，F2 改名，F5 复制，F6 移动。通用 DMG 适配 Apple 芯片和 Intel，未经 Apple 公证。">
   <meta name="robots" content="noindex">
   <link rel="icon" href="../../Resources/Twinly.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
@@ -84,13 +84,15 @@
       <h1>换了 Mac<span>，</span><span class="phrase">习惯不用换<span>。</span></span></h1>
       <p>Twinly 是一款 Mac 双栏文件管理器。<span class="phrase">像在 Windows 一样，回车打开，F2 改名。</span></p>
       <div class="actions">
-        <a class="button primary" href="../Luma.html?lang=zh-Hans&amp;example=photos" data-event="demo_launch" target="_blank" rel="noopener noreferrer">
+        <a class="button primary" href="https://github.com/bsqgm/Twinly/releases/download/v0.3.0-preview.1/Twinly-0.3.0-universal.dmg" data-event="download_click" data-version="0.3.0" aria-describedby="manual-warning"><svg class="icon" aria-hidden="true"><use href="#apple"/></svg>下载 DMG</a>
+        <a class="button secondary" href="../Luma.html?lang=zh-Hans&amp;example=photos" data-event="demo_launch" target="_blank" rel="noopener noreferrer">
           <svg class="icon" aria-hidden="true"><use href="#play"/></svg>在线体验
         </a>
-        <a class="button secondary" href="#install" data-event="install_click"><svg class="icon" aria-hidden="true"><use href="#apple"/></svg>安装指南</a>
       </div>
-      <small><bdi>macOS 13 及以上</bdi><span aria-hidden="true">·</span><bdi>Apple 芯片与 Intel</bdi>
+      <small><bdi>v0.3.0</bdi><span aria-hidden="true">·</span><bdi>macOS 13 及以上</bdi><span aria-hidden="true">·</span><bdi>Apple 芯片与 Intel</bdi>
         <span aria-hidden="true">·</span><a class="release-link" href="#releases" data-event="release_notes">查看更新日志</a></small>
+      <small class="manual-notice"><bdi id="manual-warning">临时签名 · 未经 Apple 公证</bdi>
+        <span aria-hidden="true">·</span><a class="release-link" href="#install" data-event="install_click">安装指南</a></small>
     </div>
 
     <!-- 中文使用原生窗口，其他语言使用对应的演示窗口。大图和缩略图共用同一资源。 -->
@@ -259,8 +261,8 @@
         </details>
         <details id="faq-install">
           <summary>安装 Twinly 需要什么？</summary>
-          <p>目前可从源码安装，需要 macOS 13 或更高版本、Xcode 和命令行工具。默认构建使用临时签名，未经 Apple 公证。</p>
-          <a href="#build" data-event="install_click">查看源码安装步骤</a>
+          <p>macOS 13 及以上 · Apple 芯片和 Intel 机型共用一个安装包，无需 Xcode。此版本采用临时签名，未经 Apple 公证。核对文件后，打开 DMG，将 Twinly 拖到“应用程序”。</p>
+          <a href="#install" data-event="install_click">安装指南</a>
         </details>
         <details id="faq-privacy">
           <summary>Twinly 会上传我的文件吗？</summary>
@@ -292,7 +294,7 @@
         </details>
         <details id="faq-updates">
           <summary>如何检查更新？</summary>
-          <p>在 Twinly 菜单里选择“检查更新…”。默认源码构建只能手动查询正式版本。在线体验中的检查和安装都只是模拟，不会下载文件。</p>
+          <p>Twinly 菜单中的“检查更新…”只查询正式版。此版本不会自动安装更新，请从官网下载后手动安装。在线演示仅模拟更新。</p>
           <a href="#releases" data-event="release_notes">查看更新日志</a>
         </details>
         <details id="faq-reinstall">
@@ -310,14 +312,27 @@
       <div class="content">
         <img class="app-icon" src="../../Resources/Twinly.svg" width="88" height="88" alt="" loading="lazy">
         <h2 id="install-title">在 Mac 上使用 Twinly</h2>
-        <p class="description">目前可从源码安装，需要 macOS 13 或更高版本、Xcode 和命令行工具。默认构建使用临时签名，未经 Apple 公证。</p>
+        <p class="description">macOS 13 及以上 · Apple 芯片和 Intel 机型共用一个安装包，无需 Xcode。此版本采用临时签名，未经 Apple 公证。核对文件后，打开 DMG，将 Twinly 拖到“应用程序”。</p>
+        <a class="button primary" href="https://github.com/bsqgm/Twinly/releases/download/v0.3.0-preview.1/Twinly-0.3.0-universal.dmg" data-event="download_click" data-version="0.3.0" aria-describedby="manual-warning"><svg class="icon" aria-hidden="true"><use href="#apple"/></svg>下载 DMG</a>
+        <div class="manual-guide">
+          <p class="file-meta" dir="ltr">Twinly-0.3.0-universal.dmg · 2.2 MB</p>
+          <p>macOS 可能提示无法验证开发者。确认来源可信且校验值一致后，再考虑打开。如果系统提示应用已损坏或含有恶意软件，请停止安装。 <a href="https://support.apple.com/zh-cn/102445" target="_blank" rel="noopener noreferrer">查看 Apple 的安全打开说明</a></p>
+          <details id="checksum">
+            <summary><bdi>SHA-256</bdi></summary>
+            <p>核对“下载”文件夹中 DMG 的 SHA-256。若与本页所列值不一致，请勿打开。</p>
+            <code dir="ltr">shasum -a 256 ~/Downloads/Twinly-0.3.0-universal.dmg</code>
+            <code dir="ltr" class="digest">616b010e2970d91e5b5bc0f0183332b1c8e176a62f28af37af1625259b976d1f</code>
+            <a href="https://github.com/bsqgm/Twinly/releases/download/v0.3.0-preview.1/Twinly-0.3.0-universal.dmg.sha256" dir="ltr">Twinly-0.3.0-universal.dmg.sha256</a>
+          </details>
+        </div>
         <section id="releases" aria-labelledby="release-heading">
           <h3 id="release-heading">更新日志与历史版本</h3>
-          <p><strong>暂无正式安装包</strong></p><p><bdi>Twinly 0.3.0</bdi> · 源码版新增手动检查更新，支持在本机复用开发签名。</p>
-          <p>在 Twinly 菜单里选择“检查更新…”。默认源码构建只能手动查询正式版本。在线体验中的检查和安装都只是模拟，不会下载文件。</p>
+          <p><strong><bdi>Twinly 0.3.0</bdi> · 手动安装版</strong> · <time dir="ltr">2026-12-23</time></p><p>选中收藏项、颜色标签或标签页，按 F2 即可修改别名。现在也能从 Twinly 菜单手动检查更新。</p>
+          <p>Twinly 菜单中的“检查更新…”只查询正式版。此版本不会自动安装更新，请从官网下载后手动安装。在线演示仅模拟更新。</p>
         </section>
         <details id="build">
           <summary>查看源码安装步骤</summary>
+          <p>目前可从源码安装，需要 macOS 13 或更高版本、Xcode 和命令行工具。默认构建使用临时签名，未经 Apple 公证。</p>
           <p>先审阅 GitHub 上的源码。在终端打开一个没有同名 Twinly 文件夹的位置，依次运行以下命令。若任一步失败，请先检查原因。</p>
           <pre dir="ltr"><code>git clone https://github.com/bsqgm/Twinly.git &amp;&amp;
 cd Twinly &amp;&amp;
@@ -325,7 +340,7 @@ bash Scripts/package.sh &amp;&amp;
 open dist/Twinly-0.3.0-universal.dmg</code></pre>
           <p>如果旧版仍在运行，按 ⌘Q 退出。将磁盘映像中的 Twinly 拖到“应用程序”并从那里启动。</p>
         </details>
-        <a class="button primary" href="https://github.com/bsqgm/Twinly" data-event="source_click" target="_blank" rel="noopener noreferrer">
+        <a class="button secondary" href="https://github.com/bsqgm/Twinly" data-event="source_click" target="_blank" rel="noopener noreferrer">
           在 GitHub 查看源码<svg class="icon small" aria-hidden="true"><use href="#external"/></svg>
         </a>
       </div>

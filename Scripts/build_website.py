@@ -40,16 +40,23 @@ FAQ = ("windows", "panes", "install", "privacy", "demo", "conflict", "trash", "t
 PHOTOS = ("alpenglow", "aurora", "milky-way", "ocean")
 INFO = plistlib.loads((ROOT / "Resources/Info.plist").read_bytes())
 SOURCE_VERSION = INFO["CFBundleShortVersionString"]
-# 只有签名通过的正式版能出现在按钮、搜索信息和客户端更新源中。提交新的源码
-# 版本号不会提前切换下载地址。初次发布前明确显示源码构建说明。
+# 官网可以单独提供临时签名的手动安装包。更新源永远只读已验签的正式记录。
 RELEASES, FEED = releases.catalog(json.loads((WEB / "releases.json").read_text(encoding="utf-8")), INFO)
-VERSION = RELEASES[0].version if RELEASES else SOURCE_VERSION
+MANUAL = releases.manual_download(json.loads((WEB / "manual-download.json").read_text(encoding="utf-8")))
+
+
+def website_download() -> releases.Release | releases.ManualDownload | None:
+    """一旦有正式版，所有入口同时切换到正式版，不再推荐手动预发布包。"""
+    return RELEASES[0] if RELEASES else MANUAL
+
+
+VERSION = website_download().version if website_download() else SOURCE_VERSION
 TEMPLATE = (WEB / "template.html").read_text(encoding="utf-8")
 PREVIEW = WEB / "index.html"
 SLOT = re.compile(r"{{([a-zA-Z][a-zA-Z0-9]*)}}")
 # 固定分区只处理模板本身，保持译文与模板指令分离。外层先处理，再选择对应的文章。
 BLOCKS = {key: re.compile(r"^ *{{#" + key + r"}}\n(.*?)^ *{{/" + key + r"}}\n", re.M | re.S)
-          for key in ("home", "article", "switch", "pane", "analytics")}
+          for key in ("home", "article", "switch", "pane", "analytics", "manual")}
 
 
 def alternates(page: str) -> dict[str, str]:
@@ -59,7 +66,8 @@ def alternates(page: str) -> dict[str, str]:
 
 def minimum_system() -> str:
     """开发中的系统要求可能先于正式版调整，下载提示始终描述实际分发的镜像。"""
-    return RELEASES[0].minimum if RELEASES else INFO["LSMinimumSystemVersion"]
+    item = website_download()
+    return item.minimum if item else INFO["LSMinimumSystemVersion"]
 
 
 def translations() -> dict[str, dict[str, str]]:
@@ -90,8 +98,8 @@ def translations() -> dict[str, dict[str, str]]:
             messages[key] = rows[label]
 
     # 分开替换源码和正式包的最低系统，保留各语言的词序和「及以上」写法。
-    for key in ("description", "requires", "requirements"):
-        minimum = minimum_system() if key == "requires" else INFO["LSMinimumSystemVersion"]
+    for key in ("description", "requires", "requirements", "manualDescription"):
+        minimum = minimum_system() if key in ("requires", "manualDescription") else INFO["LSMinimumSystemVersion"]
         if any(text.count("{systemVersion}") != 1 for text in messages[key]):
             raise ValueError(f"{key} 缺少最低系统版本占位符")
         messages[key] = [text.replace("{systemVersion}", minimum.removesuffix(".0")) for text in messages[key]]
@@ -100,6 +108,11 @@ def translations() -> dict[str, dict[str, str]]:
         messages["requirements"] = [f"{os} · {step}" for os, step in zip(messages["requires"], messages["downloadInfo"])]
         messages["updatesA"] = messages["signedUpdates"]
         messages["description"] = messages["releaseDescription"]
+    elif MANUAL:
+        messages["requirements"] = [f"{os} · {step}" for os, step in zip(messages["requires"], messages["manualInfo"])]
+        messages["updatesA"] = messages["manualUpdates"]
+        messages["description"] = messages["manualDescription"]
+        messages["download"] = messages["manualDownload"]
 
     # 主页问答直接复用对应指南的可见回答，避免改了正文却漏改搜索摘要。
     for topic, question, answer in (("windows", "switchHeading", "switchIntro"),
@@ -144,7 +157,7 @@ def questions(texts: dict[str, str], articles: dict[str, str]) -> str:
     related = {
         "windows": ("article_click", articles["switch"], texts["switchLabel"]),
         "panes": ("article_click", articles["pane"], texts["paneLabel"]),
-        "install": ("install_click", "#install", texts["install"]) if RELEASES else
+        "install": ("install_click", "#install", texts["install"]) if website_download() else
                    ("install_click", "#build", texts["build"]),
         "updates": ("release_notes", "#releases", texts["releaseNotes"]),
     }
@@ -165,6 +178,7 @@ def structured_data(lang: str, t: dict[str, str], page: str) -> str:
     """同一应用使用稳定标识，网页和指南使用各自的规范地址。所有内容来自实际展示的译文。"""
     site_id = ORIGIN + "/#website"
     product_id = ORIGIN + "/#software"
+    item = website_download()
     url = PAGE_URLS[page][lang]
     image = ORIGIN + screenshot(lang, "light")
     guide = page != "home"
@@ -185,7 +199,7 @@ def structured_data(lang: str, t: dict[str, str], page: str) -> str:
             "url": URLS[lang], "description": t["description"],
             "identifier": INFO["CFBundleIdentifier"], "installUrl": URLS[lang] + "#install",
             "softwareVersion": VERSION, "applicationCategory": "UtilitiesApplication",
-            **({"downloadUrl": RELEASES[0].url, "releaseNotes": URLS[lang] + "#releases"} if RELEASES else {}),
+            **({"downloadUrl": item.url, "releaseNotes": URLS[lang] + "#releases"} if item else {}),
             "operatingSystem": f"macOS {minimum_system()}+",
             "inLanguage": list(LOCALES), "sameAs": REPO,
             "screenshot": image, "image": ORIGIN + "/Twinly.svg",
@@ -262,6 +276,12 @@ def metadata(lang: str, t: dict[str, str], verification: str, *, page: str, cand
 
 def release_section(lang: str, texts: dict[str, str]) -> str:
     """历史版本直接下载到对应的版本标签。更新说明是纯文本，不能向页面插入 HTML。"""
+    if not RELEASES and MANUAL:
+        return (
+            f'<p><strong><bdi>Twinly {MANUAL.version}</bdi> · {texts["manualLabel"]}</strong>'
+            f' · <time dir="ltr">{MANUAL.date}</time></p>'
+            f'<p>{texts["manualNotes"]}</p>'
+        )
     if not RELEASES:
         return (f'<p><strong>{texts["noRelease"]}</strong></p>'
                 f'<p><bdi>Twinly {escape(SOURCE_VERSION)}</bdi> · {texts["sourceNews"]}</p>')
@@ -285,7 +305,11 @@ def render(lang: str, t: dict[str, str], verification: str = "", *, page: str = 
     # 只有正式站包含统计脚本、同意面板和偏好入口。静态预览的正文与结构化回答都要匹配。
     tracking = not (preview or candidate)
     is_home = page == "home"
+    item = website_download()
+    manual = isinstance(item, releases.ManualDownload)
     active = {page}
+    if manual:
+        active.add("manual")
     if not is_home:
         active.add("article")
     if tracking:
@@ -315,6 +339,7 @@ def render(lang: str, t: dict[str, str], verification: str = "", *, page: str = 
     root = ROUTES[lang]
     articles = {key: PAGE_URLS[key][lang] if preview else root + path
                 for key, path in PAGES.items() if key != "home"}
+    aria = ' aria-describedby="manual-warning"' if manual else ""
     fragments = {
         "lang": lang, "dir": "rtl" if lang == "ar" else "ltr",
         "head": '<meta name="robots" content="noindex">' if preview else
@@ -328,22 +353,22 @@ def render(lang: str, t: dict[str, str], verification: str = "", *, page: str = 
         "assets": "" if preview else "/",
         "repoURL": REPO, "version": escape(VERSION), "sourceVersion": escape(SOURCE_VERSION),
         "releaseList": release_section(lang, texts) if is_home else "",
-        "guideInstall": texts["install"] if RELEASES else texts["build"],
-        "guideTarget": "#install" if RELEASES else "#build",
+        "guideInstall": texts["install"] if item else texts["build"],
+        "guideTarget": "#install" if item else "#build",
         "heroInstall": (
             f'<a class="button secondary" href="#install" data-event="install_click">'
             f'<svg class="icon" aria-hidden="true"><use href="#apple"/></svg>{texts["install"]}</a>'
-            if not RELEASES else ""
+            if not item else ""
         ),
         "downloadButton": (
-            f'<a class="button primary" href="{RELEASES[0].url}" data-event="download_click" '
-            f'data-version="{VERSION}"><svg class="icon" aria-hidden="true"><use href="#apple"/></svg>'
-            f'{texts["download"]}</a>' if RELEASES else ""
+            f'<a class="button primary" href="{item.url}" data-event="download_click" '
+            f'data-version="{item.version}"{aria}><svg class="icon" aria-hidden="true"><use href="#apple"/></svg>'
+            f'{texts["download"]}</a>' if item else ""
         ),
-        "demoStyle": "secondary" if RELEASES else "primary",
-        "sourceStyle": "secondary" if RELEASES else "primary",
-        "releaseVersion": f'<bdi>v{VERSION}</bdi><span aria-hidden="true">·</span>' if RELEASES else "",
-        "sourceNotice": f'<p>{texts["sourceRequirements"]}</p>' if RELEASES else "",
+        "demoStyle": "secondary" if item else "primary",
+        "sourceStyle": "secondary" if item else "primary",
+        "releaseVersion": f'<bdi>v{VERSION}</bdi><span aria-hidden="true">·</span>' if item else "",
+        "sourceNotice": f'<p>{texts["sourceRequirements"]}</p>' if item else "",
         "demoURL": ("../Luma.html" if preview else "/demo/") + f"?lang={lang}&amp;example=photos",
         "light": screenshot(lang, "light", preview), "dark": screenshot(lang, "dark", preview),
         "traffic": '<span class="traffic" aria-hidden="true"><i></i><i></i><i></i></span>' if local_root else "",
@@ -351,6 +376,12 @@ def render(lang: str, t: dict[str, str], verification: str = "", *, page: str = 
         "languages": "\n            ".join(languages), "languageCode": LOCALES[lang][1],
         "questions": questions(texts, articles) if is_home else "",
     }
+    if manual:
+        fragments.update({
+            "manualFile": item.filename, "manualSize": f"{item.length / 1_000_000:.1f} MB",
+            "manualHash": item.sha256, "checksumURL": item.url + ".sha256",
+            "appleHelpURL": apple_url(lang, "102445"),
+        })
     if not is_home:
         other = "pane" if page == "switch" else "switch"
         fragments.update({
@@ -394,6 +425,7 @@ def sitemap() -> str:
 def facts(translated: dict[str, dict[str, str]]) -> str:
     """供人和工具核对的简短来源目录。产品说明仍以可索引的 HTML 和仓库文档为准。"""
     en = translated["en"]
+    item = website_download()
     lines = [
         "# Twinly — Dual-pane file manager for Mac", "", f"> {en['description']}", "",
         f"Twinly {VERSION} · {en['requires']} · {en['chips']} · {INFO['CFBundleIdentifier']}", "",
@@ -417,7 +449,8 @@ def facts(translated: dict[str, dict[str, str]]) -> str:
         f"- [Installation]({URLS['en']}#install)",
         "", en["updatesA"], "", en["reinstallA"], "",
         f"- [Release notes]({URLS['en']}#releases)",
-        *([f"- [Download Twinly {VERSION}]({RELEASES[0].url})"] if RELEASES else []),
+        *([f"- [Download Twinly {VERSION}]({item.url})"] if item else []),
+        *([f"- SHA-256: {item.sha256}", en["manualSafety"]] if isinstance(item, releases.ManualDownload) else []),
         f"- [Permissions]({URLS['en']}#permissions)",
         f"- [Questions and answers]({URLS['en']}#faq)",
         f"- [Source code]({REPO})",
