@@ -166,7 +166,8 @@ final class PathBar: Surface, NSTextFieldDelegate, NSDraggingSource {
         if let scope = pane.tab.scope {
             segments.removeAll()
             let rect = locationRect.insetBy(dx: 9, dy: 0)
-            scope.title.paint(NSRect(x: rect.minX, y: rect.minY, width: rect.width - 19, height: rect.height),
+            let title = pane.windowHost?.favorites.scopeTitle(scope) ?? scope.title
+            title.paint(NSRect(x: rect.minX, y: rect.minY, width: rect.width - 19, height: rect.height),
                               font: .systemFont(ofSize: 13, weight: .semibold), color: Palette.accent)
             "×".paint(rect, font: .systemFont(ofSize: 16), color: .secondaryLabelColor, align: .right)
             return

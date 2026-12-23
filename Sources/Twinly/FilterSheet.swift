@@ -94,7 +94,7 @@ final class FilterSheet: NSObject, NSTableViewDataSource, NSTableViewDelegate, N
 
     private func configure() {
         let filter = tab.filter
-        let title = NSTextField(labelWithString: L("筛选 · ") + tab.title)
+        let title = NSTextField(labelWithString: L("筛选 · ") + pane.title(for: tab))
         title.font = .systemFont(ofSize: 19, weight: .bold)
         title.lineBreakMode = .byTruncatingMiddle
         title.place(23, 17, 445, 27)
@@ -122,9 +122,16 @@ final class FilterSheet: NSObject, NSTableViewDataSource, NSTableViewDelegate, N
         keyword.stringValue = tab.query
         ext.stringValue = filter.extensions.sorted().joined(separator: ", ")
         if let value = filter.minimum { minimum.stringValue = String(Double(value) / 1_000_000) }
+        // 别名允许重复。这里保留原色名，避免下拉框合并同名选项，导致筛选索引错位。
+        let colorNames = colors.map { value -> String in
+            guard let value else { return L("全部标签") }
+            let original = Labels.title(value)
+            guard let name = pane.windowHost?.favorites.labelTitle(value), name != original else { return original }
+            return original + " · " + name
+        }
         let menus: [(NSPopUpButton, String, CGFloat, CGFloat, CGFloat, [String], Int)] = [
             (kind, L("类型"), 321, 55, 143, SearchFilter.Kind.allCases.map(\.title), filter.kind.rawValue),
-            (color, L("标签"), 479, 55, 157, colors.map { $0.map(Labels.title) ?? L("全部标签") }, colors.firstIndex(of: filter.color) ?? 0),
+            (color, L("标签"), 479, 55, 157, colorNames, colors.firstIndex(of: filter.color) ?? 0),
             (age, L("修改时间"), 321, 115, 143, [L("不限"), L("24 小时内"), L("7 天内"), L("30 天内")], periods.firstIndex(of: filter.days) ?? 0)
         ]
         for (button, name, x, y, width, choices, selected) in menus {

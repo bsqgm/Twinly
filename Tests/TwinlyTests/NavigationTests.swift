@@ -61,6 +61,67 @@ final class NavigationTests: XCTestCase {
         XCTAssertTrue(left.current === a)
     }
 
+    func testFavoriteAliasesSurviveGroupingAndRelocationButNotRemoval() throws {
+        let source = folder("项目"), moved = folder("归档")
+        // 旧版记录没有别名字段，仍须保留全部收藏和默认名称。
+        let legacy = #"{"groups":[],"links":[{"url":"file:///example/old/"}]}"#
+        var pins = try JSONDecoder().decode(Favorites.self, from: Data(legacy.utf8))
+        let old = try XCTUnwrap(pins.links.first)
+        XCTAssertEqual(old.title, "old")
+        pins.place(source)
+        XCTAssertTrue(pins.nameLink(source, "  今年 / 一期  "))
+        pins.nameGroup("常用")
+        let group = try XCTUnwrap(pins.groups.first?.id)
+        pins.place(source, group: group)
+        pins.ungroup(group)
+        pins.place(source, before: old.url)
+        pins.relocate(from: source, to: moved)
+        let restored = try JSONDecoder().decode(Favorites.self, from: JSONEncoder().encode(pins))
+        XCTAssertEqual(restored.links.map(\.title), ["今年 / 一期", "old"])
+        XCTAssertEqual(restored.links.first?.url, moved)
+        XCTAssertFalse(pins.nameLink(source, "过期路径"))
+        XCTAssertTrue(pins.nameLink(moved, "   "))
+        XCTAssertNil(pins.links.first?.alias)
+        pins.nameLink(moved, "临时别名")
+        pins.remove(moved)
+        pins.place(moved)
+        XCTAssertEqual(pins.links.last?.title, "归档")
+    }
+
+    func testColorAliasAndTabAliasHaveIndependentLifetimes() throws {
+        var pins = Favorites()
+        let red = Labels.title(6)
+        pins.nameLabel(6, "  待处理 ")
+        pins.nameLabel(0, "不能修改无颜色")
+        pins = try JSONDecoder().decode(Favorites.self, from: JSONEncoder().encode(pins))
+        XCTAssertEqual(pins.labelTitle(6), "待处理")
+        XCTAssertEqual(pins.labelTitle(0), Labels.title(0))
+        XCTAssertEqual(Labels.title(6), red)
+        let tab = BrowserTab(folder("文稿"))
+        tab.scope = .color(6)
+        XCTAssertEqual(pins.tabTitle(tab), L("标签 · ") + "待处理")
+        tab.alias = "交付"
+        let copy = tab.copyTab()
+        XCTAssertEqual(copy.alias, tab.alias)
+        copy.alias = "校对"
+        let book = TabBook(tab)
+        book.add(copy)
+        book.close(1)
+        XCTAssertEqual(book.lastClosed?.alias, "校对")
+        book.reopen()
+        XCTAssertEqual(book.current.alias, "校对")
+        XCTAssertEqual(tab.alias, "交付")
+        pins.nameLabel(6, "")
+        XCTAssertEqual(pins.labelTitle(6), red)
+        XCTAssertEqual(pins.tabTitle(tab), "交付")
+        tab.arrive(folder("项目"))
+        let restored = try XCTUnwrap(BrowserTab(restoring: tab.savedPage, pinned: false))
+        XCTAssertEqual(pins.tabTitle(restored), "交付")
+        restored.alias = displayAlias(" 项目 ", defaultName: restored.title)
+        XCTAssertNil(restored.alias)
+        XCTAssertEqual(pins.tabTitle(restored), "项目")
+    }
+
     func testFavoriteGroupingIsNonDestructiveAndRoundTrips() throws {
         var pins = Favorites()
         XCTAssertTrue(pins.nameGroup("设计"))
@@ -154,6 +215,7 @@ final class NavigationTests: XCTestCase {
 
     func testPinStorageExcludesOrdinaryPages() throws {
         let a = BrowserTab(folder("工程"), view: .columns)
+        a.alias = "固定的工程"
         let book = TabBook(a)
         a.order = .modified
         a.ascending = false

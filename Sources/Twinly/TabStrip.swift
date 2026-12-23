@@ -57,7 +57,7 @@ final class TabStrip: Surface, NSDraggingSource {
             }
             NSRect(x: rect.maxX - 1, y: 0, width: 1, height: rect.height).paint(Palette.line)
             drawIcon(NSWorkspace.shared.icon(for: .folder), in: NSRect(x: rect.minX + 11, y: rect.midY - 10, width: 20, height: 20))
-            tab.title.paint(NSRect(x: rect.minX + 37, y: 0, width: rect.width - 62, height: rect.height),
+            pane.title(for: tab).paint(NSRect(x: rect.minX + 37, y: 0, width: rect.width - 62, height: rect.height),
                                                font: .systemFont(ofSize: 12.5, weight: active ? .semibold : .regular),
                                                color: active ? .labelColor : .secondaryLabelColor)
             if tab.pinned {
@@ -80,14 +80,16 @@ final class TabStrip: Surface, NSDraggingSource {
         let index = tabIndex ?? book.selected
         if tabIndex == nil {
             for (i, tab) in book.items.enumerated() {
-                let item = menu.add(tab.title, icon: tab.pinned ? "pin" : "folder", checked: book.selected == i) { [weak pane] in
+                let item = menu.add(pane.title(for: tab), icon: tab.pinned ? "pin" : "folder", checked: book.selected == i) { [weak pane] in
                     pane?.selectTab(i)
+                    pane?.windowHost?.renameTarget = .tab(tab)
                 }
                 item.toolTip = tab.location.path
             }
             menu.divider()
         }
         let tab = book.items[index]
+        pane.windowHost?.addAliasItem(to: menu, for: .tab(tab))
         menu.add(tab.pinned ? L("取消固定") : L("固定标签页"), icon: tab.pinned ? "pin.slash" : "pin") { [weak self] in
             book.togglePin(index)
             self?.pane?.windowHost?.savePins()
@@ -104,7 +106,7 @@ final class TabStrip: Surface, NSDraggingSource {
         menu.add(L("复制路径"), icon: "doc.on.doc") { [weak pane] in pane?.windowHost?.copyPaths([tab.location]) }
         menu.divider()
         menu.add(L("关闭标签页"), enabled: !tab.pinned) { [weak pane] in pane?.closeTab(index) }
-        let name = book.lastClosed.map { L("恢复「{0}」", Directory.title($0)) } ?? L("恢复关闭的标签页")
+        let name = book.lastClosed.map { L("恢复「{0}」", pane.title(for: $0)) } ?? L("恢复关闭的标签页")
         menu.add(name, icon: "arrow.counterclockwise", enabled: book.lastClosed != nil) { [weak pane] in pane?.reopen() }
         return menu
     }
@@ -127,6 +129,7 @@ final class TabStrip: Surface, NSDraggingSource {
         dragged = i
         origin = point
         pane.selectTab(i)
+        pane.windowHost?.renameTarget = .tab(pane.tab)
     }
 
     override func otherMouseDown(with event: NSEvent) {

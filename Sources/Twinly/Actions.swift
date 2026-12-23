@@ -58,21 +58,67 @@ extension TwinlyWindow {
         }
     }
 
-    func prompt(_ title: String, initial: String, accept: @escaping (String) -> Void) {
+    func prompt(_ title: String, initial: String, hint: String = "", accept: @escaping (String) -> Void) {
         guard let window, window.attachedSheet == nil else { return }
         let alert = NSAlert()
         alert.messageText = title
+        alert.informativeText = hint
         let input = NSTextField(frame: NSRect(x: 0, y: 0, width: 330, height: 26))
         input.stringValue = initial
         input.setAccessibilityLabel(title)
         alert.accessoryView = input
         alert.addButton(withTitle: L("确定"))
-        alert.addButton(withTitle: L("取消"))
+        alert.addButton(withTitle: L("取消")).keyEquivalent = "\u{1b}"
         alert.window.initialFirstResponder = input
         alert.beginSheetModal(for: window) { response in
             if response == .alertFirstButtonReturn { accept(input.stringValue) }
         }
         input.selectText(nil)
+    }
+
+    enum RenameTarget {
+        case favorite(URL), label(Int), tab(BrowserTab), group(UUID)
+    }
+
+    /// F2 和菜单共用入口。目标失效时停在这里，不能把改名请求转交给文件区残留的选中项。
+    func editName(_ target: RenameTarget) {
+        let initial: String
+        switch target {
+        case .favorite(let url):
+            guard let link = favorites.links.first(where: { $0.url.path == url.path }) else { return }
+            initial = link.title
+        case .label(let number):
+            guard Labels.order.contains(number) else { return }
+            initial = favorites.labelTitle(number)
+        case .tab(let tab):
+            initial = favorites.tabTitle(tab)
+        case .group(let id):
+            editGroup(id)
+            return
+        }
+        prompt(L("修改别名"), initial: initial, hint: L("仅在 Twinly 中显示。留空恢复默认名称。")) { [weak self] input in
+            guard let self else { return }
+            // 只保存显示偏好，不进入文件操作、Finder 标签写入或撤销历史。
+            switch target {
+            case .favorite(let url):
+                guard self.favorites.nameLink(url, input) else { self.announce(L("请重新选择项目")); return }
+                self.saveFavorites()
+            case .label(let number):
+                self.favorites.nameLabel(number, input)
+                self.saveFavorites()
+            case .tab(let tab):
+                let name = tab.scope.map(self.favorites.scopeTitle) ?? tab.title
+                tab.alias = displayAlias(input, defaultName: name)
+                self.savePins()
+                self.updateChrome()
+            case .group: break
+            }
+        }
+    }
+
+    func addAliasItem(to menu: NSMenu, for target: RenameTarget) {
+        let item = menu.add(L("修改别名"), icon: "pencil") { [weak self] in self?.editName(target) }
+        shortcuts.bind(.rename, to: item)
     }
 
     func renameSelection() {
@@ -243,6 +289,7 @@ extension TwinlyWindow {
 
     func locationMenu(_ url: URL) -> NSMenu {
         let menu = NSMenu()
+        if favorites.contains(url) { addAliasItem(to: menu, for: .favorite(url)) }
         locationActions(menu, url: url)
         menu.divider()
         menu.add(L("复制路径"), icon: "doc.on.doc") { [weak self] in self?.copyPaths([url]) }

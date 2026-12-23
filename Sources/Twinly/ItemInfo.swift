@@ -97,7 +97,9 @@ final class ItemInfo: Surface {
             Thumbnails.shared.image(for: $0, large: true) { [weak self] in self?.needsDisplay = true }
         } ?? NSWorkspace.shared.icon(for: .folder)
         drawIcon(icon, in: slot.insetBy(dx: 7, dy: 7))
-        let title = multiple ? L("已选 {0} 个项目", board.selected.count) : entry?.name ?? pane.tab.title
+        // 简介描述当前集合或真实目录，独立的标签页别名不替换项目名称。
+        let location = pane.tab.scope.map(host.favorites.scopeTitle) ?? pane.tab.title
+        let title = multiple ? L("已选 {0} 个项目", board.selected.count) : entry?.name ?? location
         title.paint(NSRect(x: 14, y: slot.maxY + 5, width: width, height: 30),
                     font: .boldSystemFont(ofSize: 14), align: .center)
         func time(_ date: Date?) -> String {
@@ -105,7 +107,7 @@ final class ItemInfo: Surface {
         }
         let kind = entry.map { $0.folder || $0.isImage || $0.symbolic ? $0.kindText : $0.localizedType ?? $0.kindText } ?? (pane.tab.scope == nil ? L("文件夹") : L("聚合视图"))
         let names = entry?.tagNames.joined(separator: "、") ?? ""
-        let tag = names.isEmpty ? Labels.title(entry?.tag ?? 0) : names
+        let tag = names.isEmpty ? host.favorites.labelTitle(entry?.tag ?? 0) : names
         let members = entry?.contentCount.map { L("{0} 个项目", $0) } ?? (entry == nil ? L("{0} 个项目", board.items.count) : count)
         let access = entry?.writable.map { $0 ? L("可写入") : L("只读") } ?? "—"
         let size = entry == nil ? visibleTotal : board.selectedSize

@@ -257,6 +257,8 @@ extension TwinlyWindow {
         if e.type == .scrollWheel { return navigationGestures.handle(e, in: self) }
         navigationGestures.cancel()
         if e.type == .leftMouseDown || e.type == .rightMouseDown || e.type == .otherMouseDown {
+            // 新的点击先交还文件区，命中收藏、标签或标签页时由对应控件重新指定。
+            renameTarget = nil
             if let target = inlineName.board {
                 let input = inlineName.field
                 if !input.bounds.contains(input.convert(e.locationInWindow, from: nil)) {
@@ -277,6 +279,9 @@ extension TwinlyWindow {
             return true
         }
         guard e.type == .keyDown, !(window.firstResponder is NSTextView) else { return false }
+        let shortcut = shortcuts.action(for: e)
+        // 命令在 performShortcut 中统一处理；普通按键（方向键、键入筛选等）直接回到文件区。
+        if shortcut == nil { renameTarget = nil }
         let key = Int(e.keyCode)
         let flags = e.modifierFlags.intersection([.command, .option, .shift, .control])
         // 从另一栏切回或点击文件后焦点在画布。此时退格继续逐字缩短关键词，
@@ -288,7 +293,7 @@ extension TwinlyWindow {
             default: break
             }
         }
-        if let action = shortcuts.action(for: e) {
+        if let action = shortcut {
             if !e.isARepeat { performShortcut(action) }
             return true
         }
@@ -312,6 +317,7 @@ extension TwinlyWindow {
 
     /// 菜单和文件区共用命令，保留文件操作原有的确认、权限及目标检查。
     func performShortcut(_ action: ShortcutAction) {
+        if action != .rename { renameTarget = nil }
         switch action {
         case .up: active.up()
         case .enter: active.enterSelectedFolder()
@@ -322,7 +328,9 @@ extension TwinlyWindow {
         case .reload: active.reload()
         case .newFolder: newFolder()
         case .newFile: newFile()
-        case .rename: renameSelection()
+        case .rename:
+            if let renameTarget { editName(renameTarget) }
+            else { renameSelection() }
         case .selectAll: active.board.selectAll()
         case .trash: trashSelected()
         case .undo: undoMove()

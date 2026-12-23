@@ -88,6 +88,8 @@ final class TwinlyWindow: NSWindowController, NSWindowDelegate {
     var filterSheet: FilterSheet?
     let navigationGestures = NavigationGestures()
     let inlineName = InlineRename()
+    // 自绘侧栏和标签栏点击后，文件画布仍是第一响应者。单独记录这次点击的改名对象。
+    var renameTarget: RenameTarget?
     let finderQueue = DispatchQueue(label: "io.github.bsqgm.Twinly.finder", qos: .userInitiated)
 
     init(leftURL: URL = Directory.home, rightURL: URL = Directory.documents,
@@ -219,6 +221,7 @@ final class TwinlyWindow: NSWindowController, NSWindowDelegate {
     }
 
     func activate(_ pane: BrowserPane) {
+        renameTarget = nil
         setActivePane(pane)
         window?.makeFirstResponder(pane.board.canvas)
     }
@@ -236,7 +239,7 @@ final class TwinlyWindow: NSWindowController, NSWindowDelegate {
     }
 
     func updateChrome() {
-        window?.title = "\(active.tab.title) — Twinly"
+        window?.title = "\(favorites.tabTitle(active.tab)) — Twinly"
         for pane in [left, right] {
             pane.tabs.needsDisplay = true
             pane.board.canvas.needsDisplay = true

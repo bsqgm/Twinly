@@ -68,7 +68,7 @@ extension TwinlyWindow {
         let colors = Set(active.board.items.lazy.filter { paths.contains($0.url.path) }.map(\.tag))
         let enabled = !files.isEmpty && !running && !active.inTrash
         for value in Labels.order {
-            let item = menu.add(Labels.title(value), enabled: enabled) { [weak self] in self?.run(.color(files, value)) }
+            let item = menu.add(favorites.labelTitle(value), enabled: enabled) { [weak self] in self?.run(.color(files, value)) }
             let style = NSImage.SymbolConfiguration(paletteColors: [Palette.tags[value]])
             item.image = symbol("circle.fill", size: 12)?.withSymbolConfiguration(style)
             if colors.contains(value) { item.state = colors.count == 1 ? .on : .mixed }
