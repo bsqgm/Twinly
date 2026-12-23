@@ -81,14 +81,14 @@
       <h1>{{headline}}{{space}}<span class="phrase">{{tagline}}</span></h1>
       <p>{{pitch}}{{space}}<span class="phrase">{{pitchEnd}}</span></p>
       <div class="actions">
-        <a class="button primary" href="{{demoURL}}" data-event="demo_launch" target="_blank" rel="noopener noreferrer">
+        {{downloadButton}}
+        <a class="button {{demoStyle}}" href="{{demoURL}}" data-event="demo_launch" target="_blank" rel="noopener noreferrer">
           <svg class="icon" aria-hidden="true"><use href="#play"/></svg>{{try}}
         </a>
-        <a class="button secondary" href="#install" data-event="install_click">
-          <svg class="icon" aria-hidden="true"><use href="#apple"/></svg>{{install}}
-        </a>
+        {{heroInstall}}
       </div>
-      <small><bdi>{{requires}}</bdi><span aria-hidden="true">·</span><bdi>{{chips}}</bdi></small>
+      <small>{{releaseVersion}}<bdi>{{requires}}</bdi><span aria-hidden="true">·</span><bdi>{{chips}}</bdi>
+        <span aria-hidden="true">·</span><a class="release-link" href="#releases" data-event="release_notes">{{releaseNotes}}</a></small>
     </div>
 
     <!-- 中文使用原生窗口，其他语言使用对应的演示窗口。大图和缩略图共用同一资源。 -->
@@ -256,16 +256,23 @@
         <img class="app-icon" src="{{icon}}" width="88" height="88" alt="" loading="lazy">
         <h2 id="install-title">{{installTitle}}</h2>
         <p class="description">{{requirements}}</p>
+        {{downloadButton}}
+        <section id="releases" aria-labelledby="release-heading">
+          <h3 id="release-heading">{{history}}</h3>
+          {{releaseList}}
+          <p>{{updatesA}}</p>
+        </section>
         <details id="build">
           <summary>{{build}}</summary>
+          {{sourceNotice}}
           <p>{{buildStep}}</p>
           <pre dir="ltr"><code>git clone {{repoURL}}.git &amp;&amp;
 cd Twinly &amp;&amp;
 bash Scripts/package.sh &amp;&amp;
-open dist/Twinly-{{version}}-universal.dmg</code></pre>
+open dist/Twinly-{{sourceVersion}}-universal.dmg</code></pre>
           <p>{{buildEnd}}</p>
         </details>
-        <a class="button primary" href="{{repoURL}}" data-event="source_click" target="_blank" rel="noopener noreferrer">
+        <a class="button {{sourceStyle}}" href="{{repoURL}}" data-event="source_click" target="_blank" rel="noopener noreferrer">
           {{source}}<svg class="icon small" aria-hidden="true"><use href="#external"/></svg>
         </a>
       </div>
@@ -284,7 +291,7 @@ open dist/Twinly-{{version}}-universal.dmg</code></pre>
         </div>
         <h1 id="article-title">{{articleHeading}}</h1>
         <p class="description">{{articleIntro}}</p>
-        <p class="caption"><bdi>Twinly {{version}}</bdi> · <bdi>{{requires}}</bdi> · <a href="{{homePath}}#build" data-event="install_click">{{build}}</a></p>
+        <p class="caption"><bdi>Twinly {{version}}</bdi> · <bdi>{{requires}}</bdi> · <a href="{{homePath}}{{guideTarget}}" data-event="install_click">{{guideInstall}}</a></p>
       </header>
 
       <div class="reading content">

@@ -8,13 +8,15 @@ import json
 import plistlib
 import re
 import zipfile
+
+import releases
 from html import escape
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / "Prototype" / "Website"
 ORIGIN = "https://twinly-mac.pages.dev"
-REPO = "https://github.com/bsqgm/Twinly"
+REPO = releases.REPO
 # 键是 HTML 和 hreflang 使用的语言标记，最后一项只供 Open Graph 表示地区格式。
 LOCALES = {
     "zh-Hans": ("简体中文", "中", "zh_CN"),
@@ -34,10 +36,14 @@ PAGE_URLS = {page: {lang: ORIGIN + root + suffix for lang, root in ROUTES.items(
 URLS = PAGE_URLS["home"]
 APPLE_LOCALES = dict(zip(LOCALES, ("zh-cn", "en-us", "es-es", "ar-sa", "hi-in", "ru-ru", "fr-fr", "pt-br")))
 FAQ = ("windows", "panes", "install", "privacy", "demo", "conflict", "trash", "templates",
-       "finder", "language", "stats")
+       "finder", "language", "updates", "reinstall", "stats")
 PHOTOS = ("alpenglow", "aurora", "milky-way", "ocean")
 INFO = plistlib.loads((ROOT / "Resources/Info.plist").read_bytes())
-VERSION = INFO["CFBundleShortVersionString"]
+SOURCE_VERSION = INFO["CFBundleShortVersionString"]
+# 只有签名通过的正式版能出现在按钮、搜索信息和客户端更新源中。提交新的源码
+# 版本号不会提前切换下载地址。初次发布前明确显示源码构建说明。
+RELEASES, FEED = releases.catalog(json.loads((WEB / "releases.json").read_text(encoding="utf-8")), INFO)
+VERSION = RELEASES[0].version if RELEASES else SOURCE_VERSION
 TEMPLATE = (WEB / "template.html").read_text(encoding="utf-8")
 PREVIEW = WEB / "index.html"
 SLOT = re.compile(r"{{([a-zA-Z][a-zA-Z0-9]*)}}")
@@ -51,6 +57,11 @@ def alternates(page: str) -> dict[str, str]:
     return {**urls, "x-default": urls["zh-Hans"]}
 
 
+def minimum_system() -> str:
+    """开发中的系统要求可能先于正式版调整，下载提示始终描述实际分发的镜像。"""
+    return RELEASES[0].minimum if RELEASES else INFO["LSMinimumSystemVersion"]
+
+
 def translations() -> dict[str, dict[str, str]]:
     """复用应用中的命令和原型里的示例目录名。缺列、少行或占位符错误时停止发布。"""
     catalog = json.loads((WEB / "content.json").read_text(encoding="utf-8"))
@@ -61,7 +72,8 @@ def translations() -> dict[str, dict[str, str]]:
         ("Sources/Twinly/Localization/Messages.json", {
             "shortcuts": "快捷键", "move": "移动", "copy": "复制", "suffix": " 副本",
             "action": "操作", "open": "打开", "rename": "重命名", "quickLook": "快速预览",
-            "spaceKey": "空格",
+            "spaceKey": "空格", "releaseNotes": "查看更新日志",
+            "noRelease": "暂无正式安装包", "updateTitle": "软件更新",
             "gestureTitle": "触控板手势", "gesturePinch": "双指向内捏合",
             "gestureSpread": "双指向外张开", "gestureParent": "返回上级目录",
         }),
@@ -76,6 +88,18 @@ def translations() -> dict[str, dict[str, str]]:
         rows = {row[0]: row for row in source["rows"]}
         for key, label in names.items():
             messages[key] = rows[label]
+
+    # 分开替换源码和正式包的最低系统，保留各语言的词序和「及以上」写法。
+    for key in ("description", "requires", "requirements"):
+        minimum = minimum_system() if key == "requires" else INFO["LSMinimumSystemVersion"]
+        if any(text.count("{systemVersion}") != 1 for text in messages[key]):
+            raise ValueError(f"{key} 缺少最低系统版本占位符")
+        messages[key] = [text.replace("{systemVersion}", minimum.removesuffix(".0")) for text in messages[key]]
+    messages["sourceRequirements"] = messages["requirements"]
+    if RELEASES:
+        messages["requirements"] = [f"{os} · {step}" for os, step in zip(messages["requires"], messages["downloadInfo"])]
+        messages["updatesA"] = messages["signedUpdates"]
+        messages["description"] = messages["releaseDescription"]
 
     # 主页问答直接复用对应指南的可见回答，避免改了正文却漏改搜索摘要。
     for topic, question, answer in (("windows", "switchHeading", "switchIntro"),
@@ -120,7 +144,9 @@ def questions(texts: dict[str, str], articles: dict[str, str]) -> str:
     related = {
         "windows": ("article_click", articles["switch"], texts["switchLabel"]),
         "panes": ("article_click", articles["pane"], texts["paneLabel"]),
-        "install": ("install_click", "#build", texts["build"]),
+        "install": ("install_click", "#install", texts["install"]) if RELEASES else
+                   ("install_click", "#build", texts["build"]),
+        "updates": ("release_notes", "#releases", texts["releaseNotes"]),
     }
     rows = []
     for key in FAQ:
@@ -159,10 +185,11 @@ def structured_data(lang: str, t: dict[str, str], page: str) -> str:
             "url": URLS[lang], "description": t["description"],
             "identifier": INFO["CFBundleIdentifier"], "installUrl": URLS[lang] + "#install",
             "softwareVersion": VERSION, "applicationCategory": "UtilitiesApplication",
-            "operatingSystem": f"macOS {INFO['LSMinimumSystemVersion']}+",
+            **({"downloadUrl": RELEASES[0].url, "releaseNotes": URLS[lang] + "#releases"} if RELEASES else {}),
+            "operatingSystem": f"macOS {minimum_system()}+",
             "inLanguage": list(LOCALES), "sameAs": REPO,
             "screenshot": image, "image": ORIGIN + "/Twinly.svg",
-            "featureList": [t["paneLabel"], t["shortcutTitle"], t["keyCut"], t["keyNew"], t["gestureTitle"]],
+            "featureList": [t["paneLabel"], t["shortcutTitle"], t["keyCut"], t["keyNew"], t["gestureTitle"], t["updateTitle"]],
         },
         document,
     ]
@@ -233,6 +260,25 @@ def metadata(lang: str, t: dict[str, str], verification: str, *, page: str, cand
     return "\n  ".join(tags)
 
 
+def release_section(lang: str, texts: dict[str, str]) -> str:
+    """历史版本直接下载到对应的版本标签。更新说明是纯文本，不能向页面插入 HTML。"""
+    if not RELEASES:
+        return (f'<p><strong>{texts["noRelease"]}</strong></p>'
+                f'<p><bdi>Twinly {escape(SOURCE_VERSION)}</bdi> · {texts["sourceNews"]}</p>')
+    rows = []
+    for i, item in enumerate(RELEASES):
+        label = f'Twinly {item.version} · macOS {item.minimum}+ · {item.length / 1048576:.1f} MB'
+        rows.append(
+            '<details' + (' open' if i == 0 else '') + '>'
+            f'<summary><bdi>{label}</bdi></summary><time dir="ltr">{item.date}</time>'
+            f'<p>{escape(item.notes[lang])}</p>'
+            f'<a data-event="download_click" data-version="{item.version}" href="{item.url}">'
+            f'{texts["download"]} · <bdi>{item.filename}</bdi></a>'
+            f'<code dir="ltr">SHA-256 · {item.sha256}</code></details>'
+        )
+    return "\n".join(rows)
+
+
 def render(lang: str, t: dict[str, str], verification: str = "", *, page: str = "home",
            preview: bool = False, candidate: bool = False) -> str:
     """模板只允许固定槽位。一般译文只作文本节点或属性值，HTML 片段在本函数内组装。"""
@@ -280,7 +326,24 @@ def render(lang: str, t: dict[str, str], verification: str = "", *, page: str = 
         "heroClass": "hero" if is_home else "guide-header",
         "icon": "../../Resources/Twinly.svg" if preview else "/Twinly.svg",
         "assets": "" if preview else "/",
-        "repoURL": REPO, "version": escape(VERSION),
+        "repoURL": REPO, "version": escape(VERSION), "sourceVersion": escape(SOURCE_VERSION),
+        "releaseList": release_section(lang, texts) if is_home else "",
+        "guideInstall": texts["install"] if RELEASES else texts["build"],
+        "guideTarget": "#install" if RELEASES else "#build",
+        "heroInstall": (
+            f'<a class="button secondary" href="#install" data-event="install_click">'
+            f'<svg class="icon" aria-hidden="true"><use href="#apple"/></svg>{texts["install"]}</a>'
+            if not RELEASES else ""
+        ),
+        "downloadButton": (
+            f'<a class="button primary" href="{RELEASES[0].url}" data-event="download_click" '
+            f'data-version="{VERSION}"><svg class="icon" aria-hidden="true"><use href="#apple"/></svg>'
+            f'{texts["download"]}</a>' if RELEASES else ""
+        ),
+        "demoStyle": "secondary" if RELEASES else "primary",
+        "sourceStyle": "secondary" if RELEASES else "primary",
+        "releaseVersion": f'<bdi>v{VERSION}</bdi><span aria-hidden="true">·</span>' if RELEASES else "",
+        "sourceNotice": f'<p>{texts["sourceRequirements"]}</p>' if RELEASES else "",
         "demoURL": ("../Luma.html" if preview else "/demo/") + f"?lang={lang}&amp;example=photos",
         "light": screenshot(lang, "light", preview), "dark": screenshot(lang, "dark", preview),
         "traffic": '<span class="traffic" aria-hidden="true"><i></i><i></i><i></i></span>' if local_root else "",
@@ -304,7 +367,9 @@ def render(lang: str, t: dict[str, str], verification: str = "", *, page: str = 
             value = texts[key]
             texts[key] = value[:-1] + f"<span>{value[-1]}</span>"
     values = {**texts, **fragments}
-    html = SLOT.sub(lambda match: values[match[1]], template).replace("  \n", "\n")
+    html = SLOT.sub(lambda match: values[match[1]], template)
+    # 下载和源码提示按发布状态择一显示。移除空槽位带来的空白行，不影响命令示例。
+    html = re.sub(r"^[ \t]+\n", "", html, flags=re.MULTILINE)
     if "{{" in html:
         raise ValueError(f"存在未处理的官网模板片段：{page}/{lang}")
     return html
@@ -350,6 +415,9 @@ def facts(translated: dict[str, dict[str, str]]) -> str:
         en["accessIntro"], "", en["desktopBody"], "", en["privacyA"], "", en["demoA"],
         "", "## Installation and sources", "", en["requirements"], "",
         f"- [Installation]({URLS['en']}#install)",
+        "", en["updatesA"], "", en["reinstallA"], "",
+        f"- [Release notes]({URLS['en']}#releases)",
+        *([f"- [Download Twinly {VERSION}]({RELEASES[0].url})"] if RELEASES else []),
         f"- [Permissions]({URLS['en']}#permissions)",
         f"- [Questions and answers]({URLS['en']}#faq)",
         f"- [Source code]({REPO})",
@@ -381,6 +449,7 @@ def site_files(translated: dict[str, dict[str, str]], verification: str, *,
     if candidate and (verification or indexnow_key):
         raise ValueError("新网址确认前不能携带旧站验证值")
     files = {
+        **releases.update_files(RELEASES, FEED),
         "style.css": (WEB / "style.css").read_bytes(),
         "demo.js": (WEB / "demo.js").read_bytes(),
         "Twinly.svg": (ROOT / "Resources/Twinly.svg").read_bytes(),
@@ -397,6 +466,8 @@ def site_files(translated: dict[str, dict[str, str]], verification: str, *,
             "  X-Frame-Options: DENY\n"
             + ("" if candidate else "/demo/*\n")
             + "  X-Robots-Tag: noindex, follow\n"
+            + "/latest.json\n  Cache-Control: no-cache, no-transform\n  X-Robots-Tag: noindex\n"
+            + "/appcast.xml\n  Cache-Control: no-cache, no-transform\n  X-Robots-Tag: noindex\n"
         ).encode(),
     }
     if not candidate:

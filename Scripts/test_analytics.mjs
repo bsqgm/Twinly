@@ -58,8 +58,8 @@ function visit(href = "/", { lang = "zh-Hans", choice = "yes", referrer = "", bl
   script.runInNewContext({ document, location, window: win, localStorage, URL });
   const ga = type => Array.from(win.dataLayer ?? [], row => [...row]).filter(row => row[0] === type);
   const pv = () => Array.from(win.pvuv?.q ?? [], row => [...row]);
-  const click = (event, hreflang = "") =>
-    document.fire("click", { target: { closest: () => ({ dataset: { event }, hreflang }) } });
+  const click = (event, hreflang = "", version = "") =>
+    document.fire("click", { target: { closest: () => ({ dataset: { event, version }, hreflang }) } });
   return {
     scripts, win, settings, panel, more, yes, no, details, document, location, ga, pv, click,
     choice: () => choice, reloads: () => reloads,
@@ -213,4 +213,23 @@ test("首页已知问答、安装命令、演示事件保持一致，跨标签�
   assert.equal(blocked.scripts.length, 2);
   blocked.win.fire("pageshow", { persisted: true });
   assert.equal(blocked.reloads(), 1);
+});
+
+test("下载只在同意后发送页面语言与合法版本号，撤回后停止", () => {
+  const page = visit("/fr/", { lang: "fr", choice: "" });
+  page.click("download_click", "", "0.3.0");
+  quiet(page);
+  page.yes.fire("click");
+  for (const version of ["", "file.dmg", "1.2.3?path", "1.2", "0.3.0-beta", "123456.0.0"]) {
+    page.click("download_click", "", version);
+  }
+  page.click("release_notes");
+  page.click("download_click", "", "0.3.0");
+  const rows = page.ga("event");
+  assert.deepEqual(rows.map(row => row[1]), ["release_notes", "download_click"]);
+  assert.deepEqual({ ...rows[1][2] }, { content_language: "fr", app_version: "0.3.0" });
+  assert.deepEqual(page.pv(), rows);
+  page.no.fire("click");
+  page.click("download_click", "", "0.3.1");
+  assert.equal(page.ga("event").length, rows.length);
 });

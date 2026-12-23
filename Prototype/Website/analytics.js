@@ -121,15 +121,21 @@
   const actions = new Set([
     "theme_switch", "preview_open", "demo_copy", "demo_move", "demo_conflict",
     "demo_reset", "demo_launch", "source_click", "guide_click", "article_click", "install_click",
-    "permissions_view", "install_view", "build_open", "faq_open", "language_switch"
+    "permissions_view", "install_view", "build_open", "faq_open", "language_switch",
+    "download_click", "release_notes"
   ]);
   const topics = new Set([
     "windows", "panes", "install", "privacy", "demo", "conflict", "trash", "templates",
-    "finder", "language", "stats"
+    "finder", "language", "updates", "reinstall", "stats"
   ]);
   function event(name, target = "") {
     if (!active || !actions.has(name)) return;
     const fields = { content_language: lang };
+    // 按钮点击不能代表下载完成。版本号以外的链接信息不进入统计。
+    if (name === "download_click") {
+      if (!/^[0-9]{1,5}\.[0-9]{1,5}\.[0-9]{1,5}$/.test(target)) return;
+      fields.app_version = target;
+    }
     if (name === "language_switch" && languages.has(target)) fields.target_language = target;
     if (name === "faq_open" && topics.has(target)) fields.faq_topic = target;
     window.gtag("event", name, fields);
@@ -138,7 +144,7 @@
   document.addEventListener("twinly-action", e => event(e.detail));
   document.addEventListener("click", e => {
     const link = e.target.closest("a");
-    if (link?.dataset.event) event(link.dataset.event);
+    if (link?.dataset.event) event(link.dataset.event, link.dataset.version);
     if (link?.hreflang && link.hreflang !== lang) event("language_switch", link.hreflang);
   });
   for (const item of document.querySelectorAll(".questions details, #build")) {
