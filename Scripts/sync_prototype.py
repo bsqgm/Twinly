@@ -12,10 +12,9 @@ source = root / "Sources/Twinly"
 page = root / "Prototype/Luma.html"
 
 
-def translations(html, shortcuts):
+def translations(html, shortcuts, info):
     """原型可以使用原生词表，反方向没有依赖。检查缺词、重复、参数和系统权限说明。"""
     directory = source / "Localization"
-    info = plistlib.loads((root / "Resources/Info.plist").read_bytes())
     languages = info["CFBundleLocalizations"]
     if languages != ["zh-Hans", "en", "es", "ar", "hi", "ru", "fr", "pt"]:
         raise ValueError("应用语言声明与词表约定不一致")
@@ -110,7 +109,7 @@ def replace_block(text, start, end, value):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--write", action="store_true", help="写回原型中的图标、快捷键和多语言文案")
+    parser.add_argument("--write", action="store_true", help="写回原型中的版本、图标、快捷键和多语言文案")
     args = parser.parse_args()
     html = page.read_text(encoding="utf-8")
     photos = html.split("const photos=", 1)[1].split("}", 1)[0] + "}"
@@ -120,10 +119,18 @@ if __name__ == "__main__":
     rows = catalog((source / "ShortcutGuide.swift").read_text(encoding="utf-8"))
     updated = replace_block(html, 'id="twinlyIcon" href="data:image/png;base64,', '"', icon)
     updated = replace_block(updated, "const guideRows=[\n", "\n]", rows)
-    updated = replace_block(updated, "const translationRows=[\n", "\n]", translations(html, rows))
+    info = plistlib.loads((root / "Resources/Info.plist").read_bytes())
+    updated = replace_block(updated, "const translationRows=[\n", "\n]", translations(html, rows, info))
+    # 演示从当前源码版本开始，下一补丁号只用于模拟，不读取或改动实际更新源。
+    version = info["CFBundleShortVersionString"]
+    if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version):
+        raise ValueError("应用版本应为三段数字")
+    series, patch = version.rsplit(".", 1)
+    updated = replace_block(updated, "const updateDemo={version:'", "',automatic:",
+                            f"{version}',next:'{series}.{int(patch) + 1}")
     if updated != html:
         if not args.write:
             raise SystemExit("原型未同步，请执行 python3 Scripts/sync_prototype.py --write")
         # 与网站按字节同步。Windows 下也保持 LF，避免浏览器示例与发布文件不一致。
         page.write_bytes(updated.encode("utf-8"))
-    print("原型图标、快捷键、示例照片、八语词表与系统权限说明校验通过")
+    print("原型版本、图标、快捷键、示例照片、八语词表与系统权限说明校验通过")

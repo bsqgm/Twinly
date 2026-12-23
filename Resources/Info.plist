@@ -8,8 +8,8 @@
     <key>CFBundleIdentifier</key><string>io.github.bsqgm.Twinly</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleIconFile</key><string>Twinly.icns</string>
-    <key>CFBundleVersion</key><string>5</string>
-    <key>CFBundleShortVersionString</key><string>0.3.0</string>
+    <key>CFBundleVersion</key><string>6</string>
+    <key>CFBundleShortVersionString</key><string>0.3.1</string>
     <!-- 只有打包时显式注入 SUPublicEDKey 才启动 Sparkle。首次询问由框架管理。 -->
     <key>SUFeedURL</key><string>https://twinly-mac.pages.dev/appcast.xml</string>
     <key>SUScheduledCheckInterval</key><integer>86400</integer>

@@ -2555,7 +2555,7 @@ function settingsTabs(page='systemSettings'){
 }
 // 这里的两个版本只存在于本页内存中。模拟安装不重载页面，因而不会丢失示例文件或窗口。
 // 与原生版相同，跳过只影响自动提醒，手动检查时仍可重新选择这一版。
-const updateDemo={version:'0.3.0',next:'0.3.1',automatic:false,download:false,checked:'',status:''}
+const updateDemo={version:'0.3.1',next:'0.3.2',automatic:false,download:false,checked:'',status:''}
 function softwareSettings(){
  const d=updateDemo
  modal(tr('Twinly 设置'),`${settingsTabs('software')}

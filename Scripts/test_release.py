@@ -24,7 +24,7 @@ class PublishTests(unittest.TestCase):
         self.work = Path(folder.name)
         self.head = "3" * 40
         self.content = b"isolated stream for download verification"
-        self.notes = json.loads((publisher.ROOT / "Docs/Releases/0.3.0.json").read_text(encoding="utf-8"))
+        self.notes = json.loads((publisher.ROOT / f"Docs/Releases/{publisher.VERSION}.json").read_text(encoding="utf-8"))
         self.item = releases.Release(publisher.VERSION, int(publisher.INFO["CFBundleVersion"]),
                                      publisher.INFO["LSMinimumSystemVersion"], len(self.content),
                                      hashlib.sha256(self.content).hexdigest(), "A" * 86 + "==",
