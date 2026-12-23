@@ -28,3 +28,6 @@ dist/
 *.db
 *.log
 *.local.*
+
+# 版本与网站脚本的本地 Python 缓存
+__pycache__/
