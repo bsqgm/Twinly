@@ -9,6 +9,7 @@ final class TabStrip: Surface, NSDraggingSource {
     private let menuButton = ToolButton("chevron.down", L("所有标签页和最近关闭的标签页"), size: 13)
     private var dragged: Int?
     private var origin: NSPoint?
+    private var nameClick: InlineRename.Click?
     private var boundary: Int?
     private var cells: [(Int, NSRect)] = []
 
@@ -35,13 +36,30 @@ final class TabStrip: Surface, NSDraggingSource {
         let count = min(book.items.count, max(1, Int(usable / 105)))
         let width = min(166, floor(usable / CGFloat(count)))
         // 使当前标签始终可见。空间不够时可通过右侧下拉菜单选择其他标签。
-        let start = max(0, book.selected - count + 1)
+        var start = max(0, book.selected - count + 1)
+        // 右键可以编辑非当前页。缩窄窗口时保留正在输入的那一页，避免编辑框落到相邻页。
+        if case .tab(let tab) = pane?.windowHost?.inlineName.displayTarget,
+           let editing = book.items.firstIndex(where: { $0 === tab }) {
+            start = min(editing, max(start, editing - count + 1))
+        }
         cells = (start..<(start + count)).map { index in
             (index, NSRect(x: CGFloat(index - start) * width, y: 0, width: width, height: bounds.height))
         }
         plus.place(CGFloat(count) * width + 3, 5, 27, bounds.height - 10)
         menuButton.place(bounds.width - 32, 5, 26, bounds.height - 10)
+        pane?.windowHost?.inlineName.layoutDisplay(in: self)
         needsDisplay = true
+    }
+
+    private func nameSlot(_ rect: NSRect, active: Bool) -> NameSlot {
+        let text = NSRect(x: rect.minX + 37, y: 0, width: max(0, rect.width - 62), height: rect.height)
+        return NameSlot(rect: text, font: .systemFont(ofSize: 12.5, weight: active ? .semibold : .regular))
+    }
+
+    func nameSlot(for tab: BrowserTab) -> NameSlot? {
+        guard let book = pane?.book, let index = book.items.firstIndex(where: { $0 === tab }),
+              let rect = cells.first(where: { $0.0 == index })?.1 else { return nil }
+        return nameSlot(rect, active: book.selected == index)
     }
 
     override func draw(_ dirtyRect: NSRect) {
@@ -55,11 +73,15 @@ final class TabStrip: Surface, NSDraggingSource {
                 rect.paint(.controlBackgroundColor)
                 if pane.isActive { NSRect(x: rect.minX, y: 0, width: rect.width, height: 2).paint(Palette.accent) }
             }
+            if pane.windowHost?.renameTarget == .tab(tab) {
+                rect.insetBy(dx: 2, dy: 3).paint(Palette.selected, radius: 6)
+            }
             NSRect(x: rect.maxX - 1, y: 0, width: 1, height: rect.height).paint(Palette.line)
             drawIcon(NSWorkspace.shared.icon(for: .folder), in: NSRect(x: rect.minX + 11, y: rect.midY - 10, width: 20, height: 20))
-            pane.title(for: tab).paint(NSRect(x: rect.minX + 37, y: 0, width: rect.width - 62, height: rect.height),
-                                               font: .systemFont(ofSize: 12.5, weight: active ? .semibold : .regular),
-                                               color: active ? .labelColor : .secondaryLabelColor)
+            if pane.windowHost?.inlineName.paintDisplay(.tab(tab), in: self) != true {
+                let slot = nameSlot(rect, active: active)
+                pane.title(for: tab).paint(slot.rect, font: slot.font, color: active ? .labelColor : .secondaryLabelColor)
+            }
             if tab.pinned {
                 drawIcon(symbol("pin.fill", size: 11)?.withSymbolConfiguration(.init(paletteColors: [.controlAccentColor])), in: NSRect(x: rect.maxX - 21, y: rect.midY - 6, width: 12, height: 12))
             } else {
@@ -105,9 +127,11 @@ final class TabStrip: Surface, NSDraggingSource {
         }
         menu.add(L("复制路径"), icon: "doc.on.doc") { [weak pane] in pane?.windowHost?.copyPaths([tab.location]) }
         menu.divider()
-        menu.add(L("关闭标签页"), enabled: !tab.pinned) { [weak pane] in pane?.closeTab(index) }
+        let close = menu.add(L("关闭标签页"), enabled: !tab.pinned) { [weak pane] in pane?.closeTab(index) }
         let name = book.lastClosed.map { L("恢复「{0}」", pane.title(for: $0)) } ?? L("恢复关闭的标签页")
-        menu.add(name, icon: "arrow.counterclockwise", enabled: book.lastClosed != nil) { [weak pane] in pane?.reopen() }
+        let reopen = menu.add(name, icon: "arrow.counterclockwise", enabled: book.lastClosed != nil) { [weak pane] in pane?.reopen() }
+        if index == book.selected { pane.windowHost?.shortcuts.bind(.closeTab, to: close, contextual: true) }
+        pane.windowHost?.shortcuts.bind(.reopen, to: reopen, contextual: true)
         return menu
     }
 
@@ -118,8 +142,11 @@ final class TabStrip: Surface, NSDraggingSource {
 
     override func mouseDown(with event: NSEvent) {
         guard let pane else { return }
+        let previous = pane.windowHost?.renameTarget
+        pane.windowHost?.inlineName.cancelPending()
         pane.activate()
         origin = nil
+        nameClick = nil
         guard let (i, rect) = cell(event) else {
             if event.clickCount == 2 { pane.addTab(pane.tab.location) }
             return
@@ -128,8 +155,22 @@ final class TabStrip: Surface, NSDraggingSource {
         if point.x > rect.maxX - 24 && !pane.book.items[i].pinned { pane.closeTab(i); return }
         dragged = i
         origin = point
+        let tab = pane.book.items[i]
+        if previous == .tab(tab), nameSlot(rect, active: pane.tab === tab).contains(point, text: pane.title(for: tab)) {
+            nameClick = InlineRename.Click(.tab(tab), at: point, event: event)
+        }
         pane.selectTab(i)
         pane.windowHost?.renameTarget = .tab(pane.tab)
+    }
+
+    override func mouseUp(with event: NSEvent) {
+        defer { nameClick = nil; origin = nil }
+        guard let click = nameClick, let pane, let host = pane.windowHost, let (i, rect) = cell(event),
+              pane.book.items[i] === pane.tab else { return }
+        let point = convert(event.locationInWindow, from: nil)
+        if nameSlot(rect, active: true).contains(point, text: pane.title(for: pane.tab)) {
+            click.finish(at: point, event: event, view: self, host: host)
+        }
     }
 
     override func otherMouseDown(with event: NSEvent) {
@@ -138,14 +179,23 @@ final class TabStrip: Surface, NSDraggingSource {
     }
 
     override func rightMouseDown(with event: NSEvent) {
-        pane?.activate()
-        present(makeMenu(cell(event)?.0), event: event)
+        if let menu = menu(for: event) { present(menu, event: event) }
+    }
+
+    override func menu(for event: NSEvent) -> NSMenu? {
+        guard let pane else { return nil }
+        pane.windowHost?.inlineName.cancelPending()
+        pane.activate()
+        let index = cell(event)?.0
+        if let index { pane.windowHost?.renameTarget = .tab(pane.book.items[index]) }
+        return makeMenu(index)
     }
 
     override func mouseDragged(with event: NSEvent) {
         guard let origin, let index = dragged, let pane else { return }
         let point = convert(event.locationInWindow, from: nil)
         guard hypot(point.x - origin.x, point.y - origin.y) > 5 else { return }
+        nameClick = nil
         self.origin = nil
         let data = NSPasteboardItem()
         data.setString(String(index), forType: Self.kind)

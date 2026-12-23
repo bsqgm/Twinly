@@ -314,7 +314,7 @@ final class ShortcutSettingsTests: XCTestCase {
         first.saveFavorites()
         XCTAssertEqual(second.favorites.links.first?.title, "本周")
         XCTAssertNotNil(second.labelMenu([sample]).item(withTitle: "待处理"))
-        let alias = try XCTUnwrap(second.locationMenu(temp).item(withTitle: L("修改别名")))
+        let alias = try XCTUnwrap(second.locationMenu(temp, favorite: true).item(withTitle: L("修改别名")))
         XCTAssertEqual(alias.keyEquivalent, "\u{f705}")
         // 另一窗口取消收藏后，过期的 F2 目标不得回落为文件改名。
         second.renameTarget = .favorite(temp)
@@ -327,7 +327,7 @@ final class ShortcutSettingsTests: XCTestCase {
         XCTAssertNil(second.renameTarget)
         XCTAssertTrue(first.shortcuts.set(["⌘", "O"], for: .open))
         XCTAssertTrue(first.shortcuts.set(["回车"], for: .rename))
-        XCTAssertEqual(alias.keyEquivalent, "")
+        XCTAssertEqual(alias.keyEquivalent, "\r")
         let enter = try key(36, "\r", in: window)
         XCTAssertFalse(second.route(try key(120, "\u{f705}", .function, in: window)))
         XCTAssertNil(second.inlineName.board)

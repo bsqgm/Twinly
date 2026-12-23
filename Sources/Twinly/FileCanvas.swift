@@ -24,7 +24,7 @@ final class FileCanvas: Surface, NSDraggingSource {
 
     override func draw(_ dirtyRect: NSRect) {
         guard let board else { return }
-        let active = board.pane?.isActive == true
+        let active = board.pane?.windowHost?.hasFileFocus(board) == true
         if board.hasDraft { board.pane?.windowHost?.inlineName.paintDraft(in: board) }
         else if board.items.isEmpty {
             let message = board.pane?.emptyMessage(for: board) ?? L("文件夹为空")
@@ -126,7 +126,7 @@ final class FileCanvas: Surface, NSDraggingSource {
 
     override func mouseDown(with event: NSEvent) {
         guard let board, let pane = board.pane else { return }
-        let alreadyActive = pane.isActive
+        let alreadyActive = pane.windowHost?.hasFileFocus(board) == true
         pane.windowHost?.inlineName.cancelPending()
         renameCandidate = nil
         pane.activate()
@@ -136,7 +136,7 @@ final class FileCanvas: Surface, NSDraggingSource {
         delayedSelection = nil
         guard let index else {
             if event.clickCount == 2 { pane.up() }
-            else if !board.ancestor { board.select(nil) }
+            else { board.select(nil) }
             return
         }
         let entry = board.items[index]
@@ -144,12 +144,11 @@ final class FileCanvas: Surface, NSDraggingSource {
             pane.open(entry)
             return
         }
-        // 按下之前就必须是该栏唯一选中的项目。分栏的上级列会自动高亮沿途的目录，
-        // 只有当前打开的那一级才允许再次点名称改名，更高层仍可单击导航。
+        // 自动高亮的更高层目录仍可单击导航。右键或主动选过的名称允许慢点编辑。
         if alreadyActive && event.clickCount == 1 && !pane.inTrash && !pane.reading &&
             event.modifierFlags.intersection([.command, .shift, .option, .control]).isEmpty &&
             board.selected.count == 1 && board.selected.contains(index) && board.hitsName(point, at: index) &&
-            (!board.ancestor || entry.url.path == pane.tab.location.path) {
+            (!board.highlightsPath || entry.url.path == pane.tab.location.path) {
             renameCandidate = entry.url
         }
         dragOrigin = point
@@ -174,21 +173,27 @@ final class FileCanvas: Surface, NSDraggingSource {
         guard board.mode == .columns, board.selected.count == 1, let entry = board.selectedItem,
               event.modifierFlags.intersection([.shift, .command]).isEmpty else { return }
         if pane.inTrash { return }
-        if entry.folder { pane.go(entry.url) }
+        if entry.folder {
+            pane.go(entry.url)
+            // 进入目录后该项目会移到上级列。只跟随这次明确的单击，不跟随地址栏等自动导航。
+            pane.windowHost?.renameTarget = .column(board, entry.url, entered: true)
+        }
         else if board.ancestor { pane.go(board.location, selecting: entry.url) }
     }
 
     override func rightMouseDown(with event: NSEvent) {
-        guard let board, let pane = board.pane else { return }
+        if let menu = menu(for: event) { present(menu, event: event) }
+    }
+
+    override func menu(for event: NSEvent) -> NSMenu? {
+        guard let board, let pane = board.pane else { return nil }
         pane.windowHost?.inlineName.cancelPending()
         pane.activate()
         let index = board.index(convert(event.locationInWindow, from: nil))
-        if let index {
-            if !board.selected.contains(index) { board.select(index) }
-        } else { board.select(nil) }
-        if let menu = pane.windowHost?.itemMenu(board.selectedURLs, in: board.location) {
-            present(menu, event: event)
-        }
+        // 右键已有单选也要接管键盘目标。多选中右键保留整组，禁止按 F2 误改其中一项。
+        if let index, board.selected.contains(index), board.selected.count > 1 { pane.selectionChanged(board) }
+        else { board.select(index) }
+        return pane.windowHost?.itemMenu(board.selectedURLs, in: board.location)
     }
 
     override func otherMouseDown(with event: NSEvent) {

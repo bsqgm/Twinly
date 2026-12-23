@@ -58,67 +58,15 @@ extension TwinlyWindow {
         }
     }
 
-    func prompt(_ title: String, initial: String, hint: String = "", accept: @escaping (String) -> Void) {
-        guard let window, window.attachedSheet == nil else { return }
-        let alert = NSAlert()
-        alert.messageText = title
-        alert.informativeText = hint
-        let input = NSTextField(frame: NSRect(x: 0, y: 0, width: 330, height: 26))
-        input.stringValue = initial
-        input.setAccessibilityLabel(title)
-        alert.accessoryView = input
-        alert.addButton(withTitle: L("确定"))
-        alert.addButton(withTitle: L("取消")).keyEquivalent = "\u{1b}"
-        alert.window.initialFirstResponder = input
-        alert.beginSheetModal(for: window) { response in
-            if response == .alertFirstButtonReturn { accept(input.stringValue) }
-        }
-        input.selectText(nil)
-    }
-
-    enum RenameTarget {
-        case favorite(URL), label(Int), tab(BrowserTab), group(UUID)
-    }
-
-    /// F2 和菜单共用入口。目标失效时停在这里，不能把改名请求转交给文件区残留的选中项。
-    func editName(_ target: RenameTarget) {
-        let initial: String
-        switch target {
-        case .favorite(let url):
-            guard let link = favorites.links.first(where: { $0.url.path == url.path }) else { return }
-            initial = link.title
-        case .label(let number):
-            guard Labels.order.contains(number) else { return }
-            initial = favorites.labelTitle(number)
-        case .tab(let tab):
-            initial = favorites.tabTitle(tab)
-        case .group(let id):
-            editGroup(id)
-            return
-        }
-        prompt(L("修改别名"), initial: initial, hint: L("仅在 Twinly 中显示。留空恢复默认名称。")) { [weak self] input in
-            guard let self else { return }
-            // 只保存显示偏好，不进入文件操作、Finder 标签写入或撤销历史。
-            switch target {
-            case .favorite(let url):
-                guard self.favorites.nameLink(url, input) else { self.announce(L("请重新选择项目")); return }
-                self.saveFavorites()
-            case .label(let number):
-                self.favorites.nameLabel(number, input)
-                self.saveFavorites()
-            case .tab(let tab):
-                let name = tab.scope.map(self.favorites.scopeTitle) ?? tab.title
-                tab.alias = displayAlias(input, defaultName: name)
-                self.savePins()
-                self.updateChrome()
-            case .group: break
-            }
-        }
+    /// 右键菜单和主菜单共用快捷键偏好。操作对象取自打开菜单的位置。
+    func addCommand(_ command: ShortcutAction, to menu: NSMenu, _ title: String, icon: String? = nil,
+                    enabled: Bool = true, checked: Bool = false, action: @escaping () -> Void) {
+        let item = menu.add(title, icon: icon, enabled: enabled, checked: checked, action: action)
+        shortcuts.bind(command, to: item, contextual: true)
     }
 
     func addAliasItem(to menu: NSMenu, for target: RenameTarget) {
-        let item = menu.add(L("修改别名"), icon: "pencil") { [weak self] in self?.editName(target) }
-        shortcuts.bind(.rename, to: item)
+        addCommand(.rename, to: menu, L("修改别名"), icon: "pencil") { [weak self] in self?.editName(target) }
     }
 
     func renameSelection() {
@@ -130,11 +78,11 @@ extension TwinlyWindow {
     }
 
     /// F2、文件菜单和右键菜单都定位到实际展示该项目的画布，包括分栏视图的上级目录。
-    func rename(_ file: URL) {
+    func rename(_ file: URL, on column: FileBoard? = nil) {
         guard !active.inTrash else { announce(L("请先还原项目")); return }
         guard !running && !active.reading else { announce(L("请等当前操作完成")); return }
         guard let target = ([active.board] + active.parents).first(where: {
-            $0.selected.count == 1 && $0.selectedItem?.url.path == file.path && !$0.isHidden
+            (column == nil || $0 === column) && !$0.isHidden && $0.selected.count == 1 && $0.selectedItem?.url.path == file.path
         }) else { announce(L("请重新选择项目")); return }
         inlineName.begin(file, on: target)
     }
@@ -235,13 +183,7 @@ extension TwinlyWindow {
     }
 
     func editGroup(_ id: UUID?, thenPin url: URL? = nil) {
-        let name = favorites.groups.first(where: { $0.id == id })?.title ?? ""
-        prompt(id == nil ? L("新建收藏分组") : L("重命名分组"), initial: name) { [weak self] value in
-            guard let self else { return }
-            guard self.favorites.nameGroup(value, editing: id) else { self.announce(L("请输入未使用的分组名称")); return }
-            if let url { self.favorites.place(url, group: self.favorites.groups.last?.id) }
-            self.saveFavorites()
-        }
+        editName(id.map(RenameTarget.group) ?? .newGroup(url))
     }
 
     func groupMenu(_ id: UUID) -> NSMenu {
@@ -250,7 +192,7 @@ extension TwinlyWindow {
             guard let self else { return }
             self.saveFavorite(self.active.tab.location, group: id)
         }
-        menu.add(L("重命名分组"), icon: "pencil") { [weak self] in self?.editGroup(id) }
+        addCommand(.rename, to: menu, L("重命名分组"), icon: "pencil") { [weak self] in self?.editGroup(id) }
         menu.add(L("移除分组，保留收藏"), icon: "folder.badge.minus") { [weak self] in
             self?.favorites.ungroup(id)
             self?.saveFavorites()
@@ -259,14 +201,19 @@ extension TwinlyWindow {
     }
 
     private func locationActions(_ menu: NSMenu, url: URL) {
-        menu.add(L("在新标签页打开"), icon: "plus.square") { [weak self] in self?.active.addTab(url) }
+        let newTab = menu.add(L("在新标签页打开"), icon: "plus.square") { [weak self] in self?.active.addTab(url) }
         menu.add(L("在另一栏打开"), icon: "rectangle.split.2x1") { [weak self] in
             guard let self else { return }
             if !self.dual { self.toggleDual() }
             self.other.go(url)
         }
         let pinned = favorites.contains(url)
-        menu.add(pinned ? L("取消收藏") : L("加入收藏夹"), icon: pinned ? "star.fill" : "star") { [weak self] in self?.toggleFavorite(url) }
+        let favorite = menu.add(pinned ? L("取消收藏") : L("加入收藏夹"), icon: pinned ? "star.fill" : "star") { [weak self] in self?.toggleFavorite(url) }
+        // 新标签页和切换收藏的键盘操作针对当前目录，右键其他目录时不能给出误导性提示。
+        if active.tab.scope == nil && active.tab.location.path == url.path {
+            shortcuts.bind(.newTab, to: newTab, contextual: true)
+            shortcuts.bind(.favorite, to: favorite, contextual: true)
+        }
         let groups = NSMenu()
         groups.add(L("未分组")) { [weak self] in self?.saveFavorite(url, group: nil) }
         for group in favorites.groups {
@@ -277,7 +224,15 @@ extension TwinlyWindow {
         groups.divider()
         groups.add(L("新建分组…"), icon: "folder.badge.plus") { [weak self] in self?.editGroup(nil, thenPin: url) }
         menu.add(pinned ? L("移至分组") : L("收藏到分组"), icon: "folder") {}.submenu = groups
-        if pinned {
+    }
+
+    func locationMenu(_ url: URL, favorite: Bool = false) -> NSMenu {
+        let menu = NSMenu()
+        // 常用位置、路径栏和收藏可能指向同一目录，只有收藏本身提供调整顺序与别名的命令。
+        let managesFavorite = favorite && favorites.contains(url)
+        if managesFavorite { addAliasItem(to: menu, for: .favorite(url)) }
+        locationActions(menu, url: url)
+        if managesFavorite {
             for (title, icon, offset) in [(L("上移"), "arrow.up", -1), (L("下移"), "arrow.down", 1)] {
                 menu.add(title, icon: icon, enabled: favorites.neighbor(of: url, delta: offset) != nil) { [weak self] in
                     self?.favorites.shift(url, by: offset)
@@ -285,12 +240,6 @@ extension TwinlyWindow {
                 }
             }
         }
-    }
-
-    func locationMenu(_ url: URL) -> NSMenu {
-        let menu = NSMenu()
-        if favorites.contains(url) { addAliasItem(to: menu, for: .favorite(url)) }
-        locationActions(menu, url: url)
         menu.divider()
         menu.add(L("复制路径"), icon: "doc.on.doc") { [weak self] in self?.copyPaths([url]) }
         menu.add(L("复制名称")) { [weak self] in self?.copyPaths([url], namesOnly: true) }
@@ -307,39 +256,39 @@ extension TwinlyWindow {
             }
         }
         if files.count == 1, let first = files.first {
-            menu.add(L("打开"), icon: "arrow.up.right.square") { [weak self] in
+            addCommand(.open, to: menu, L("打开"), icon: "arrow.up.right.square") { [weak self] in
                 if first.hasDirectoryPath { self?.active.go(first) }
                 else if NSWorkspace.shared.open(first) { self?.recentFiles.record(first) }
             }
             if first.hasDirectoryPath { locationActions(menu, url: first) }
-            else { menu.add(L("快速查看"), icon: "eye") { [weak self] in self?.quickLook() } }
-            menu.add(L("重命名"), icon: "pencil") { [weak self] in self?.rename(first) }
+            else { addCommand(.preview, to: menu, L("快速查看"), icon: "eye") { [weak self] in self?.quickLook(first) } }
+            addCommand(.rename, to: menu, L("重命名"), icon: "pencil") { [weak self] in self?.rename(first) }
             menu.divider()
         }
         if !files.isEmpty {
             menu.add(L("设置标签"), icon: "tag") {}.submenu = labelMenu(files)
-            menu.add(L("复制完整路径"), icon: "link") { [weak self] in self?.copyPaths(files) }
+            addCommand(.copyPath, to: menu, L("复制完整路径"), icon: "link") { [weak self] in self?.copyPaths(files) }
             menu.add(L("复制名称")) { [weak self] in self?.copyPaths(files, namesOnly: true) }
-            menu.add(L("复制"), icon: "doc.on.doc") { [weak self] in self?.copySelection(files, cut: false) }
-            menu.add(L("剪切"), icon: "scissors") { [weak self] in self?.copySelection(files, cut: true) }
+            addCommand(.copy, to: menu, L("复制"), icon: "doc.on.doc") { [weak self] in self?.copySelection(files, cut: false) }
+            addCommand(.cut, to: menu, L("剪切"), icon: "scissors") { [weak self] in self?.copySelection(files, cut: true) }
         } else {
             addCreationItems(to: menu, in: parent)
-            menu.add(L("筛选与子目录搜索…"), icon: "line.3.horizontal.decrease.circle") { [weak self] in self?.showFilters() }
-            menu.add(L("复制当前目录路径"), icon: "link", enabled: active.tab.scope == nil) { [weak self] in self?.copyPaths([parent]) }
+            addCommand(.filter, to: menu, L("筛选与子目录搜索…"), icon: "line.3.horizontal.decrease.circle") { [weak self] in self?.showFilters() }
+            addCommand(.copyPath, to: menu, L("复制当前目录路径"), icon: "link", enabled: active.tab.scope == nil) { [weak self] in self?.copyPaths([parent]) }
         }
-        menu.add(L("粘贴"), icon: "doc.on.clipboard", enabled: active.canWriteHere && pasteboard.canReadObject(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true])) { [weak self] in
+        addCommand(.paste, to: menu, L("粘贴"), icon: "doc.on.clipboard", enabled: active.canWriteHere && pasteboard.canReadObject(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true])) { [weak self] in
             self?.paste(into: parent)
         }
         if dual && !files.isEmpty && other.canWriteHere {
             let target = other.tab.location
             menu.divider()
-            menu.add(L("复制到另一栏"), icon: "rectangle.on.rectangle") { [weak self] in self?.run(.transfer(files, to: target, move: false)) }
-            menu.add(L("移到另一栏"), icon: "arrow.right.arrow.left") { [weak self] in self?.run(.transfer(files, to: target, move: true)) }
+            addCommand(.copyAcross, to: menu, L("复制到另一栏"), icon: "rectangle.on.rectangle") { [weak self] in self?.run(.transfer(files, to: target, move: false)) }
+            addCommand(.moveAcross, to: menu, L("移到另一栏"), icon: "arrow.right.arrow.left") { [weak self] in self?.run(.transfer(files, to: target, move: true)) }
         }
         if !files.isEmpty {
             menu.divider()
             menu.add(L("在 Finder 中显示")) { NSWorkspace.shared.activateFileViewerSelecting(files) }
-            menu.add(L("移到废纸篓…"), icon: "trash") { [weak self] in self?.trashSelected(files) }
+            addCommand(.trash, to: menu, L("移到废纸篓…"), icon: "trash") { [weak self] in self?.trashSelected(files) }
         }
         menu.divider()
         addHistoryItems(to: menu)
@@ -361,10 +310,10 @@ extension TwinlyWindow {
     func optionsMenu() -> NSMenu {
         let menu = NSMenu()
         menu.add(L("交换左右窗格"), icon: "arrow.left.arrow.right", enabled: dual) { [weak self] in self?.swapSides() }
-        menu.add(L("恢复关闭的标签页"), enabled: active.book.lastClosed != nil) { [weak self] in self?.active.reopen() }
+        addCommand(.reopen, to: menu, L("恢复关闭的标签页"), enabled: active.book.lastClosed != nil) { [weak self] in self?.active.reopen() }
         addHistoryItems(to: menu)
         menu.divider()
-        menu.add(L("筛选与子目录搜索…"), icon: "line.3.horizontal.decrease.circle") { [weak self] in self?.showFilters() }
+        addCommand(.filter, to: menu, L("筛选与子目录搜索…"), icon: "line.3.horizontal.decrease.circle") { [weak self] in self?.showFilters() }
         if active.tab.filter.enabled { menu.add(L("清除筛选")) { [weak self] in self?.active.applyFilter(SearchFilter()) } }
         menu.add(L("统计此目录下的文件夹大小"), enabled: active.tab.scope == nil, checked: active.tab.measureSizes) { [weak self] in self?.active.toggleMeasurement() }
         menu.add(L("最近使用的文件"), icon: "clock") { [weak self] in self?.active.showCollection(.recent) }
@@ -375,7 +324,7 @@ extension TwinlyWindow {
             menu.add(L("在 Finder 打开废纸篓")) { [weak self] in self?.openTrashInFinder() }
         }
         menu.divider()
-        menu.add(L("刷新"), icon: "arrow.clockwise") { [weak self] in self?.active.reload() }
+        addCommand(.reload, to: menu, L("刷新"), icon: "arrow.clockwise") { [weak self] in self?.active.reload() }
         menu.add(L("显示与设置"), icon: "gearshape") {}.submenu = preferencesMenu()
         menu.add(L("快捷键"), icon: "keyboard") { [weak self] in self?.help() }
         return menu
@@ -384,9 +333,9 @@ extension TwinlyWindow {
     /// 顶部“更多”中的显示偏好保持固定顺序，不随选中项、文件操作记录或废纸篓状态变化。
     func preferencesMenu() -> NSMenu {
         let menu = NSMenu()
-        menu.add(L("Twinly 设置…"), icon: "gearshape") { (NSApp.delegate as? TwinlyApp)?.showSettings() }
+        addCommand(.settings, to: menu, L("Twinly 设置…"), icon: "gearshape") { (NSApp.delegate as? TwinlyApp)?.showSettings() }
         menu.divider()
-        menu.add(L("显示隐藏文件"), checked: hiddenFiles) { [weak self] in self?.toggleHidden() }
+        addCommand(.hidden, to: menu, L("显示隐藏文件"), checked: hiddenFiles) { [weak self] in self?.toggleHidden() }
         menu.add(L("按修改时间着色"), checked: ageColors) { [weak self] in
             guard let self else { return }
             self.ageColors.toggle()

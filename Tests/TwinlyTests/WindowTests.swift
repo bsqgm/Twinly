@@ -261,8 +261,14 @@ final class WindowTests: XCTestCase {
         }
         try draw(host.root, name: "Twinly-Rename")
         host.inlineName.cancel()
+        host.editName(.favorite(left))
+        XCTAssertTrue(host.inlineName.field.superview === host.root.sidebar.content)
+        try draw(host.root, name: "Twinly-FavoriteName")
+        host.inlineName.cancel()
+        host.activate(host.left)
         XCTAssertNotNil(host.left.availableBytes)
-        XCTAssertNotNil(host.locationMenu(left).item(withTitle: L("上移")))
+        XCTAssertNotNil(host.locationMenu(left, favorite: true).item(withTitle: L("上移")))
+        XCTAssertNil(host.locationMenu(left).item(withTitle: L("上移")))
         XCTAssertNotNil(host.itemMenu(host.left.board.selectedURLs, in: left).item(withTitle: L("设置标签"))?.submenu)
         let preview = FilterSheet(pane: host.left)
         preview.panel.appearance = NSAppearance(named: .aqua)
@@ -628,7 +634,41 @@ final class WindowTests: XCTestCase {
         guard let name, let path = ProcessInfo.processInfo.environment["TWINLY_PREVIEWS"] else { return }
         let dir = URL(fileURLWithPath: path, isDirectory: true)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        let data = try XCTUnwrap(bitmap.representation(using: .png, properties: [:]))
+        // 隔离窗口没有桌面衬底。在原生窗口的逻辑尺寸上绘制不透明底色，
+        // 避免透明侧栏放到深色文档中看不清，也让截图不随测试机的缩放比例变化。
+        let output = try XCTUnwrap(NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(view.bounds.width),
+            pixelsHigh: Int(view.bounds.height), bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true,
+            isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0))
+        let context = try XCTUnwrap(NSGraphicsContext(bitmapImageRep: output))
+        let sidebar = (view as? WindowContent)?.sidebar
+        // 离屏缓存可能跳过半透明材质内的滚动层，单独取同一个原生列表的可见部分。
+        let list = sidebar?.isHidden == false ? sidebar?.content : nil
+        let rows = list.flatMap { $0.bitmapImageRepForCachingDisplay(in: $0.visibleRect) }
+        if let list, let rows { list.cacheDisplay(in: list.visibleRect, to: rows) }
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = context
+        view.effectiveAppearance.performAsCurrentDrawingAppearance {
+            NSColor.textBackgroundColor.setFill()
+            NSRect(origin: .zero, size: view.bounds.size).fill()
+            if let sidebar, !sidebar.isHidden {
+                NSColor.controlAccentColor.withAlphaComponent(0.055).setFill()
+                sidebar.frame.fill()
+            }
+            context.imageInterpolation = .high
+            bitmap.draw(in: NSRect(origin: .zero, size: view.bounds.size), from: .zero,
+                        operation: .sourceOver, fraction: 1, respectFlipped: false, hints: nil)
+            if let list, let rows {
+                var area = list.convert(list.visibleRect, to: view)
+                area.origin.y = view.bounds.maxY - area.maxY
+                NSColor.textBackgroundColor.setFill()
+                area.fill()
+                NSColor.controlAccentColor.withAlphaComponent(0.055).setFill()
+                area.fill()
+                rows.draw(in: area, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: false, hints: nil)
+            }
+        }
+        NSGraphicsContext.restoreGraphicsState()
+        let data = try XCTUnwrap(output.representation(using: .png, properties: [:]))
         try data.write(to: dir.appendingPathComponent(name + ".png"))
     }
 }

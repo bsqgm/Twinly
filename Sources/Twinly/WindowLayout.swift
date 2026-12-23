@@ -97,7 +97,7 @@ final class TopBar: Surface, NSSearchFieldDelegate {
     func updateSelection() {
         guard let host else { return }
         let pane = host.active
-        let selected = !pane.board.selected.isEmpty
+        let selected = host.renameTarget == nil && !pane.board.selected.isEmpty
         copy.isEnabled = selected
         trash.isEnabled = selected && !host.running
         trash.image = symbol(pane.inTrash ? "arrow.uturn.backward" : "trash")

@@ -242,9 +242,9 @@ private final class ShortcutMenu: NSMenu {
 
 extension FileCanvas {
     /// 允许菜单中的系统编辑命令沿响应链到达当前栏。
-    @objc func copy(_ sender: Any?) { board?.pane?.windowHost?.copySelection(cut: false) }
-    @objc func cut(_ sender: Any?) { board?.pane?.windowHost?.copySelection(cut: true) }
-    @objc func paste(_ sender: Any?) { board?.pane?.windowHost?.paste() }
+    @objc func copy(_ sender: Any?) { board?.pane?.windowHost?.performShortcut(.copy) }
+    @objc func cut(_ sender: Any?) { board?.pane?.windowHost?.performShortcut(.cut) }
+    @objc func paste(_ sender: Any?) { board?.pane?.windowHost?.performShortcut(.paste) }
     @objc func undo(_ sender: Any?) { board?.pane?.windowHost?.undoMove() }
 
 }
@@ -269,13 +269,21 @@ extension TwinlyWindow {
         if e.type == .scrollWheel { return navigationGestures.handle(e, in: self) }
         navigationGestures.cancel()
         if e.type == .leftMouseDown || e.type == .rightMouseDown || e.type == .otherMouseDown {
-            // 新的点击先交还文件区，命中收藏、标签或标签页时由对应控件重新指定。
-            renameTarget = nil
-            if let target = inlineName.board {
+            let hit = root.superview.flatMap { $0.hitTest($0.convert(e.locationInWindow, from: nil)) }
+            let disabled = renameTarget != nil && (hit as? ToolButton)?.isEnabled == false
+            if inlineName.isEditing {
                 let input = inlineName.field
-                if !input.bounds.contains(input.convert(e.locationInWindow, from: nil)) {
-                    window.makeFirstResponder(target.canvas)
+                if input.bounds.contains(input.convert(e.locationInWindow, from: nil)) { return false }
+                if case .newGroup = inlineName.displayTarget, let list = hit as? FavoriteList {
+                    list.rememberRow(beforeCommit: e)
                 }
+                window.makeFirstResponder(active.board.canvas)
+            }
+            // 按下时已禁用的工具栏按钮不能因这次点击清除焦点而突然可用。
+            if disabled { return true }
+            // 自绘视图在 mouseDown 中比较前一次选择，判定是否再次单击了同一个名称。
+            if e.type != .leftMouseDown || !(hit is FavoriteList || hit is TabStrip || hit is FileCanvas) {
+                renameTarget = nil
             }
         }
         if e.type == .otherMouseDown || e.type == .otherMouseUp {
@@ -292,16 +300,15 @@ extension TwinlyWindow {
         }
         guard e.type == .keyDown, !(window.firstResponder is NSTextView) else { return false }
         let shortcut = shortcuts.action(for: e)
-        // 命令在 performShortcut 中统一处理；普通按键（方向键、键入筛选等）直接回到文件区。
-        if shortcut == nil { renameTarget = nil }
+        // 只有实际执行导航或筛选才回到文件区。改绑前的旧键或未绑定的组合键不改变选择。
         let key = Int(e.keyCode)
         let flags = e.modifierFlags.intersection([.command, .option, .shift, .control])
         // 从另一栏切回或点击文件后焦点在画布。此时退格继续逐字缩短关键词，
         // 上下键与筛选输入框一致，逐项移动，不会在图标视图一次跳过一行。
         if flags.isEmpty, let quick = active.tab.quickFilter {
             switch key {
-            case 51: active.updateQuickFilter(String(quick.text.dropLast())); return true
-            case 125, 126: active.board.moveSelection(key == 125 ? 1 : -1, extend: false); return true
+            case 51: renameTarget = nil; active.updateQuickFilter(String(quick.text.dropLast())); return true
+            case 125, 126: renameTarget = nil; active.board.moveSelection(key == 125 ? 1 : -1, extend: false); return true
             default: break
             }
         }
@@ -313,6 +320,7 @@ extension TwinlyWindow {
         let board = active.board
         switch key {
         case 123, 124, 125, 126:
+            renameTarget = nil
             if active.columns && key == 123 { active.up() }
             else if active.columns && key == 124 { active.openSelected() }
             else {
@@ -322,39 +330,82 @@ extension TwinlyWindow {
         default:
             guard let text = e.characters, !text.isEmpty,
                   text.unicodeScalars.allSatisfy({ !CharacterSet.controlCharacters.contains($0) && $0.value < 0xF700 }) else { return false }
+            renameTarget = nil
             active.findByTyping(e)
         }
         return true
     }
 
+    /// 右键选中的上级列和菜单使用同一份选择。粘贴、新建则需要明确的目标目录。
+    /// 刚进入目录时允许在其内创建项目，不能把沿途高亮的父目录当作待移动的文件。
+    private func commandBoard(destination: Bool) -> FileBoard? {
+        guard let renameTarget else { return active.board }
+        switch renameTarget {
+        case .column(let board, let path, let entered):
+            guard !active.reading, active.spring == nil else { return nil }
+            if entered {
+                return destination && path?.path == active.tab.location.path ? active.board : nil
+            }
+            guard active.parents.contains(where: { $0 === board }), !board.isHidden, !board.highlightsPath,
+                  (board.selected.count == 1 ? board.selectedItem?.url.path : nil) == path?.path else { return nil }
+            return board
+        case .favorite(let url):
+            return destination && active.tab.scope == nil && active.tab.location.path == url.path ? active.board : nil
+        case .tab(let tab):
+            return destination && active.tab === tab ? active.board : nil
+        case .label, .group, .newGroup: return nil
+        }
+    }
+
     /// 菜单和文件区共用命令，保留文件操作原有的确认、权限及目标检查。
     func performShortcut(_ action: ShortcutAction) {
-        if action != .rename { renameTarget = nil }
+        var board = active.board
+        switch action {
+        case .open, .enter, .trash, .copyPath, .copy, .cut, .copyAcross, .moveAcross, .preview:
+            guard let source = commandBoard(destination: false) else {
+                announce(L("请选择文件或文件夹。"))
+                return
+            }
+            board = source
+        case .paste, .moveHere, .newFile, .newFolder:
+            guard let target = commandBoard(destination: true) else {
+                announce(L("请先打开一个可写入的目录"))
+                return
+            }
+            board = target
+            if board === active.board { renameTarget = nil }
+        case .rename, .undo: break
+        default: renameTarget = nil
+        }
         switch action {
         case .up: active.up()
-        case .enter: active.enterSelectedFolder()
+        case .enter:
+            if board === active.board { active.enterSelectedFolder() }
+            else if board.selected.count == 1, let item = board.selectedItem, item.folder, !item.isPackage { active.go(item.url) }
         case .back: active.back()
         case .forward: active.forward()
-        case .open: active.openSelected()
+        case .open: if let file = board.selectedItem { active.open(file) }
         case .path: active.address.edit()
         case .reload: active.reload()
-        case .newFolder: newFolder()
-        case .newFile: newFile()
+        case .newFolder: newFolder(in: board.location)
+        case .newFile: newFile(in: board.location)
         case .rename:
             if let renameTarget { editName(renameTarget) }
             else { renameSelection() }
-        case .selectAll: active.board.selectAll()
-        case .trash: trashSelected()
         case .undo: undoMove()
-        case .copyPath: copyPaths()
-        case .copy, .cut: copySelection(cut: action == .cut)
-        case .paste, .moveHere: paste(move: action == .moveHere)
+        case .selectAll: active.board.selectAll()
+        case .trash: trashSelected(board.selectedURLs)
+        case .copyPath:
+            let urls = board.selectedURLs
+            copyPaths(urls.isEmpty && board.ancestor ? [board.location] : urls)
+        case .copy, .cut: copySelection(board.selectedURLs, cut: action == .cut)
+        case .paste, .moveHere: paste(into: board.location, move: action == .moveHere)
         case .copyAcross, .moveAcross:
-            let urls = active.board.selectedURLs
+            let urls = board.selectedURLs
             if dual && !active.inTrash && other.canWriteHere && !urls.isEmpty {
                 run(.transfer(urls, to: other.tab.location, move: action == .moveAcross))
             }
-        case .preview: quickLook()
+        case .preview: quickLook(board.selectedItem?.url)
         case .dual: toggleDual()
         case .sidebar: toggleSidebar()
         case .list: active.changeMode(.list)

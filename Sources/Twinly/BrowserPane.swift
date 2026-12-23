@@ -459,7 +459,23 @@ final class BrowserPane: Surface {
     }
 
     func selectionChanged(_ source: FileBoard) {
-        guard source === board, spring == nil else { return }
+        guard spring == nil, source === board || (isActive && parents.contains(where: { $0 === source })) else { return }
+        if !source.selected.isEmpty {
+            for (index, column) in parents.enumerated() where column !== source {
+                let next = index + 1 < parents.count ? parents[index + 1].location : tab.location
+                column.highlightPath(next)
+            }
+        }
+        if source !== board {
+            // 上级列取得焦点时撤下末列选择，空白和多选都不能把 F2、复制或移动交回旧项目。
+            if !board.selected.isEmpty { board.select(nil) }
+            let single = source.selected.count == 1 ? source.selectedItem?.url : nil
+            windowHost?.renameTarget = .column(source, single)
+            return
+        }
+        if case .column(let target, _, _) = windowHost?.renameTarget, target.pane === self {
+            windowHost?.renameTarget = nil
+        }
         tab.selection = Set(board.selectedURLs)
         needsDisplay = true
         if isActive { windowHost?.selectionChanged() }
@@ -571,12 +587,20 @@ final class BrowserPane: Surface {
 
     /// 只取与当前目录最接近的两级，避免打开深层路径时扫描整个祖先链。
     private func clearParents() {
+        if case .column(let target, _, _) = windowHost?.renameTarget, target.pane === self {
+            windowHost?.renameTarget = nil
+        }
         parents.forEach { $0.removeFromSuperview() }
         parents = []
         needsLayout = true
     }
 
     private func loadParents() {
+        // 鼠标进入目录或刷新清单后，原列会被替换。只迁移仍在本栏的显式选择，绝不按行号恢复。
+        var requested: (file: URL, entered: Bool)?
+        if isActive, case .column(let target, let file?, let entered) = windowHost?.renameTarget, target.pane === self {
+            requested = (file, entered)
+        }
         clearParents()
         guard columns && !combinedResults else { return }
         let chain = Array(Directory.ancestors(tab.location).suffix(3))
@@ -589,12 +613,22 @@ final class BrowserPane: Surface {
             fileArea.rows.addSubview(column, positioned: .below, relativeTo: board)
             parents.append(column)
             let selected = chain[i + 1]
+            if let requested, requested.file.deletingLastPathComponent().standardizedFileURL.path == url.path {
+                if !board.selected.isEmpty { board.select(nil) }
+                windowHost?.renameTarget = .column(column, requested.file, entered: requested.entered)
+            }
             worker.addOperation { [weak column] in
                 let rows = (try? Directory.read(url, hidden: hidden)) ?? []
                 let sorted = Directory.sorted(rows, order: .name, ascending: true)
                 DispatchQueue.main.async {
                     guard let column else { return }
-                    column.display(sorted, at: url, mode: .columns, selection: [selected], offset: 0)
+                    // 等待磁盘时用户可能切换了栏、侧栏或标签页。这里只读目标，不重新夺回焦点。
+                    if case .column(let target, let file?, _) = column.pane?.windowHost?.renameTarget, target === column {
+                        column.display(sorted, at: url, mode: .columns, selection: [file], offset: 0)
+                    } else {
+                        column.display(sorted, at: url, mode: .columns, selection: [], offset: 0)
+                        column.highlightPath(selected)
+                    }
                     if let i = column.selected.first { column.reveal(i) }
                 }
             }

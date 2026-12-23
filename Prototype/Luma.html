@@ -345,6 +345,11 @@ nav .pinsHeader .addpin{margin:0}
 .collection .groupLine{display:flex;gap:3px;align-items:center;margin:2px 0;padding:0 5px;height:27px;color:var(--muted)}
 .groupLine button{height:25px;gap:5px;font-weight:550;font-size:12px;justify-content:flex-start}
 .groupLine>.tool{width:22px;justify-content:center}
+.groupLine .foldGroup{width:18px;justify-content:center}
+.groupLine.sel,.side-item.renameFocus{background:var(--focus);color:var(--accent);border-radius:6px}
+.tab.renameFocus:not(.chosen){box-shadow:inset 0 -2px var(--accent);color:var(--accent)}
+#app.secondaryFocus .current .picked{background:var(--hover)!important}
+#app.secondaryFocus .current .tile.picked{box-shadow:0 0 0 5px var(--hover)}
 .collection.sub .side-item{padding-left:20px}
 .collection .pinEmpty{margin:2px 7px 4px;font-size:11px;padding:6px 2px}
 .collection.drop{background:var(--selected);outline-offset:-1px}
@@ -456,8 +461,11 @@ header .createMenu{gap:2px;width:40px}
 #popup .templateSubmenu{max-width:min(340px,96vw)}
 #popup .templateItem{min-width:min(236px,80vw)}
 #popup .templateItem kbd{margin-left:4px;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.nameEditor{width:100%;max-width:370px;min-width:0;user-select:text;padding:2px 4px;background:var(--paper);border-radius:4px;outline:2px solid var(--accent)}
+.nameEditor{width:100%;max-width:370px;min-width:0;user-select:text;padding:2px 4px;color:var(--ink);font-weight:400;background:var(--paper);border-radius:4px;outline:2px solid var(--accent)}
 .nameEditor[aria-invalid=true]{outline-color:#e45349}
+.tab.nameEditing{display:flex;align-items:center}
+.groupLine .nameEditor{font-size:12px}
+.side-item.nameEditing,.tab.nameEditing{cursor:text}
 .tile .nameEditor{margin:7px auto 0;text-align:center}
 .preview .fileText{max-width:100%;height:100%;width:100%;overflow:auto;margin:0;padding:12px;white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.6 ui-monospace,monospace;text-align:left;color:var(--ink)}
 .settingTabs{display:flex;gap:2px;padding:3px;margin:8px auto 14px;width:fit-content;background:var(--hover);border-radius:8px}
@@ -1346,7 +1354,7 @@ const translationRows=[
  ["点按地址栏的当前目录名","Click the current folder in the address bar","Clic en la carpeta de la barra de direcciones","انقر على المجلد في شريط العنوان","पता बार में मौजूदा फ़ोल्डर पर क्लिक करें","Щёлкните папку в адресной строке","Cliquez sur le dossier dans la barre d’adresse","Clique na pasta na barra de endereço"],
  ["刷新目录","Refresh Folder","Actualizar carpeta","تحديث المجلد","फ़ोल्डर रीफ़्रेश करें","Обновить папку","Actualiser le dossier","Atualizar pasta"],
  ["回车创建，Esc 取消。可在设置中更改默认模板","Return creates, Esc cancels. Change the default template in Settings.","Intro crea y Esc cancela. Cambia la plantilla en Ajustes.","اضغط رجوع للإنشاء وEsc للإلغاء. غيّر القالب الافتراضي في الإعدادات.","Return से बनाएँ, Esc से रद्द करें। डिफ़ॉल्ट टेम्पलेट सेटिंग्ज़ में बदलें।","Return создаёт, Esc отменяет. Шаблон меняется в настройках.","Entrée crée, Esc annule. Modèle modifiable dans Réglages.","Return cria, Esc cancela. Altere o modelo nos Ajustes."],
- ["点收藏项、颜色标签或标签页可改别名","Click a favorite, tag or tab to edit its alias","Haz clic en un favorito, etiqueta o pestaña para editar su alias","انقر على مفضلة أو وسم أو تبويب لتعديل الاسم المستعار","पसंदीदा, टैग या टैब पर क्लिक करके उपनाम बदलें","Нажмите на избранное, метку или вкладку, чтобы задать псевдоним","Cliquez sur un favori, une étiquette ou un onglet pour modifier son alias","Clique em um favorito, etiqueta ou aba para editar o apelido"],
+ ["原地改分组名或收藏项、颜色标签和标签页的别名","Edit group names and aliases for favorites, color tags and tabs in place","Edita nombres de grupos y alias de favoritos, etiquetas de color y pestañas","عدّل اسم المجموعة أو الاسم المستعار للمفضلة ووسوم الألوان والتبويبات في مكانه","समूह का नाम या पसंदीदा आइटम, रंगीन टैग और टैब के उपनाम वहीं बदलें","Имена групп и псевдонимы избранного, цветных меток и вкладок","Noms des groupes et alias des favoris, étiquettes de couleur et onglets","Edite nomes de grupos e apelidos de favoritos, etiquetas coloridas e abas"],
  ["修改别名","Edit Alias","Editar alias","تعديل الاسم المستعار","उपनाम बदलें","Изменить псевдоним","Modifier l’alias","Editar apelido"],
  ["仅在 Twinly 中显示。留空恢复默认名称。","Only shown in Twinly. Leave blank to restore the default name.","Solo se muestra en Twinly. Deja el campo vacío para restaurar el nombre predeterminado.","يظهر في Twinly فقط. اترك الحقل فارغًا لاستعادة الاسم الافتراضي.","सिर्फ़ Twinly में दिखता है। डिफ़ॉल्ट नाम वापस लाने के लिए खाली छोड़ें।","Виден только в Twinly. Очистите поле, чтобы вернуть исходное имя.","Visible uniquement dans Twinly. Laissez le champ vide pour rétablir le nom par défaut.","Visível apenas no Twinly. Deixe em branco para restaurar o nome padrão."],
  ["选择多个不连续的项目","Select Nonadjacent Items","Seleccionar elementos separados","تحديد عناصر غير متجاورة","अलग-अलग आइटम चुनें","Выбрать отдельные объекты","Sélection discontinue","Selecionar itens separados"],
@@ -1441,7 +1449,7 @@ const translationRows=[
  ["收藏夹","Favorites","Favoritos","المفضلة","पसंदीदा","Избранное","Favoris","Favoritos"],
  ["位置","Locations","Ubicaciones","المواقع","लोकेशन","Расположения","Emplacements","Localizações"],
  ["左侧按钮新建分组，右侧加号收藏当前目录","Left button creates a group. Plus adds this folder.","El botón izquierdo crea un grupo. + añade esta carpeta.","الزر الأيسر ينشئ مجموعة والزر + يضيف المجلد الحالي.","बायाँ बटन समूह बनाता है। + यह फ़ोल्डर जोड़ता है।","Кнопка слева создаёт группу, плюс добавляет эту папку.","Le bouton de gauche crée un groupe. Le + ajoute ce dossier.","O botão esquerdo cria um grupo. O + adiciona esta pasta."],
- ["点击折叠或展开，点右侧菜单管理分组","Click to expand or collapse. Manage groups in the right menu.","Clic para expandir o contraer. Gestiona los grupos en el menú derecho.","انقر للطي أو التوسيع. أدِر المجموعات من القائمة اليمنى.","फैलाने या समेटने के लिए क्लिक करें। दाएँ मेनू से समूह प्रबंधित करें।","Щёлкните, чтобы свернуть или развернуть. Меню групп справа.","Cliquez pour déplier ou replier. Gérez les groupes avec le menu de droite.","Clique para expandir ou recolher. Gerencie grupos no menu à direita."],
+ ["点箭头折叠或展开，点名称选中分组","Click the arrow to collapse or expand the group, or its name to select it","Haz clic en la flecha para contraer o expandir el grupo, o en el nombre para seleccionarlo","انقر على السهم لطي المجموعة أو توسيعها، أو على اسمها لتحديدها","समूह समेटने या फैलाने के लिए तीर पर और चुनने के लिए नाम पर क्लिक करें","Нажмите стрелку, чтобы свернуть или развернуть группу, или её имя, чтобы выбрать её","Cliquez sur la flèche pour réduire ou développer le groupe, sur son nom pour le sélectionner","Clique na seta para recolher ou expandir o grupo ou no nome para selecioná-lo"],
  ["请先打开要收藏的文件夹","Open the folder you want to add first","Abre antes la carpeta que quieres añadir","افتح أولًا المجلد الذي تريد إضافته","पहले वह फ़ोल्डर खोलें जिसे जोड़ना है","Сначала откройте нужную папку","Ouvrez d’abord le dossier à ajouter","Abra primeiro a pasta a adicionar"],
  ["请拖入文件夹","Drag a folder here","Arrastra una carpeta aquí","اسحب مجلدًا إلى هنا","यहाँ फ़ोल्डर खींचें","Перетащите сюда папку","Glissez un dossier ici","Arraste uma pasta aqui"],
  ["重新打开已在运行的应用后，文件定位设置才可能生效。","You may need to reopen running apps for the file viewer change to take effect.","Puede que tengas que volver a abrir las apps para aplicar el cambio de visor.","قد تحتاج إلى إعادة فتح التطبيقات الجاري تشغيلها لتفعيل تغيير العارض.","बदलाव लागू करने के लिए खुले ऐप फिर से खोलने पड़ सकते हैं।","Возможно, для смены просмотрщика нужно перезапустить открытые программы.","Il peut être nécessaire de rouvrir les apps pour appliquer le changement.","Talvez seja preciso reabrir os apps em uso para aplicar a alteração."],
@@ -1961,8 +1969,13 @@ function initial(){
 let panes=initial(), active=0, dual=!mobile(), side=!mobile(), inspector=false, tint=true, split=51
 let folded=new Set(), clipboard=null, past=[], drag=null, lastWidth=innerWidth
 const tab=(i=active)=>panes[i].tabs[panes[i].index]
-const selected=()=>tab().sel.map(file).filter(Boolean)
-const last=()=>file(tab().sel.at(-1))
+// 上级列的明确选择只属于该列。末列不能残留不可见的选中项，目标失效时也不回退。
+function commandSelection(){
+ if(!renameTarget?.context)return tab().sel
+ return renameTarget.ancestor&&renameRow(renameTarget)?[renameTarget.ancestor]:[]
+}
+const selected=()=>commandSelection().map(file).filter(Boolean)
+const last=()=>file(commandSelection().at(-1))
 // 用同一个字面量表达式筛选和高亮，扩展名中的点号等字符不会被当成正则语法。
 function quickPattern(text,flags='iu'){
  return new RegExp(text.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),flags)
@@ -1995,9 +2008,56 @@ function upTarget(t){
 }
 // 侧栏与标签栏重绘后 DOM 元素会被替换，保存本次点击的对象而非元素或标签下标。
 let renameTarget=null
+function renameRow(target){
+ if(!target)return null
+ if(target.group)return $(`[data-collection="${target.group}"] .groupLine`)
+ if(target.pin)return $(`[data-pin="${target.pin}"]`)
+ if(target.label!=null)return $(`aside [data-place="tag${target.label}"]`)
+ if(target.ancestor||target.context){
+  if(tab()!==target.page||tab().view!==2||target.location!==tab().id)return null
+  const column=$(`section.current .column[data-place="${target.parent}"]`)
+  if(!target.ancestor)return column
+  if(file(target.ancestor)?.parent!==target.parent||!live(target.ancestor))return null
+  return column?.querySelector(`[data-file="${target.ancestor}"]`)
+ }
+ if(target.page){
+  const i=panes.findIndex(p=>p.tabs.includes(target.page))
+  if(i>=0)return $(`section[data-pane="${i}"] .tab[data-idx="${panes[i].tabs.indexOf(target.page)}"]`)
+ }
+ return null
+}
+// 当前路径可以同时出现在常用位置和收藏夹。只标记实际选中的入口，分组单独选中。
+function highlightNames(){
+ const row=renameRow(renameTarget)
+ const sideRow=row?.closest('aside')?row:$(`aside [data-place="${tab().id}"]`)
+ for(const item of $$('aside .side-item,aside .groupLine'))item.classList.toggle('sel',item===sideRow)
+ for(const item of $$('.renameFocus'))item.classList.remove('renameFocus')
+ row?.classList.add('renameFocus')
+ if(row&&(renameTarget.ancestor||renameTarget.context)){
+  for(const item of row.closest('.column').children)item.classList.toggle('picked',item===row)
+ }
+ app.classList.toggle('secondaryFocus',!!renameTarget&&!renameTarget.ancestor)
+ for(const action of ['copy','delete','tag','preview']){
+  const button=$(`header [data-act="${action}"]`)
+  if(button)button.disabled=!!renameTarget||!tab().sel.length
+ }
+}
+function selectName(target){
+ if(target===renameTarget)return
+ if(renameTarget?.ancestor||renameTarget?.context){
+  const t=renameTarget.page
+  const parent=renameRow(renameTarget)?.closest('.column')
+  if(parent){
+   const chain=ancestors(t.id),current=chain[chain.indexOf(parent.dataset.place)+1]
+   for(const row of parent.children)row.classList.toggle('picked',row.dataset.file===current)
+  }
+ }
+ renameTarget=target
+ highlightNames()
+}
 const tabTitle=t=>t.alias||title(t.id)
 function go(id,t=tab(),record=true,selecting=null){
- renameTarget=null
+ selectName(null)
  if(!folder(file(id)))return
  if(record&&id!==t.id){t.back.push(t.id);t.forward=[]}
  Object.assign(t,{id,query:'',quickText:'',sel:[],top:0,filter:null})
@@ -2023,7 +2083,7 @@ function sidebar(){
  <div class="sidebottom line">${tool('settings',tr('Twinly 设置'),'systemSettings')}${tool('keyboard',tr('快捷键与操作'),'help')}${tool(document.documentElement.classList.contains('dark')?'sun':'moon',tr('切换浅色和深色'),'theme')}</div>`
 }
 function toolbar(){
- const t=tab(), blocked=!t.sel.length
+ const t=tab(), blocked=!t.sel.length||!!renameTarget
  return (!side&&!mobile()?windowLights():'')+tool('panel-left',tr('切换侧边栏'),'side','',19)+separator+
  tool('chevron-left',navigationHint('back'),'back','',20,!t.back.length)+tool('chevron-right',navigationHint('forward'),'forward','',20,!t.forward.length)+tool('arrow-up',navigationHint('up'),'up','wide',19,!upTarget(t))+tool('history',tr('最近访问的文件夹'),'history','history',18)+separator+
  `<button type="button" class="tool createMenu" title="${tr('新建文件夹、文件或从模板新建')}" aria-label="${tr('新建')}" aria-haspopup="menu" data-act="createMenu" ${canCreate(t.id)?'':'disabled'}>${icon('plus',19)}${icon('chevron-down',11)}</button>`+tool('copy',tr('复制'),'copy','optional',18,blocked)+tool('trash-2',tr('移到废纸篓'),'delete','wide',18,blocked)+separator+
@@ -2087,8 +2147,9 @@ function preview(f){
 }
 function infoHTML(){
  const f=last()||file(tab().id)
+ const collection=f.id.startsWith('tag')?tr('标签 · ')+title(f.id):''
  return `<div id="info"><h2 class="line">${tr('简介')}${stretch}${tool('x',tr('关闭简介'),'info','',15)}</h2>${preview(f)}
- <div class="caption">${esc(f.name)}</div><div class="details">${[[tr('种类'),folder(f)?tr('文件夹'):fileKind(f)],[folder(f)?tr('内容'):tr('大小'),folder(f)?tr('{0} 个项目',visible(f.id).length):sizeText(f.size)],[tr('修改'),ageText(f.age)],[tr('位置'),ancestors(f.parent).map(title).join(' / ')||tr('本机')],[tr('标签'),labels[f.tag]||tr('无')]].map(([k,v])=>`<div><span>${k}</span><span>${esc(v)}</span></div>`).join('')}</div></div>`
+ <div class="caption">${esc(collection||f.name)}</div><div class="details">${[[tr('种类'),folder(f)?tr('文件夹'):fileKind(f)],[folder(f)?tr('内容'):tr('大小'),folder(f)?tr('{0} 个项目',visible(f.id).length):sizeText(f.size)],[tr('修改'),ageText(f.age)],[tr('位置'),collection||ancestors(f.parent).map(title).join(' / ')||tr('本机')],[tr('标签'),labels[f.tag]||tr('无')]].map(([k,v])=>`<div><span>${k}</span><span>${esc(v)}</span></div>`).join('')}</div></div>`
 }
 function restoreScroll(){
  $$('section').forEach(el=>{
@@ -2104,6 +2165,7 @@ function chromeUI(){
  $('aside').innerHTML=sidebar()
  $('nav').scrollTop=y
  $('header').innerHTML=toolbar()
+ highlightNames()
 }
 function render(){
  rememberVisit(tab().id)
@@ -2113,6 +2175,7 @@ function render(){
  chromeUI()
  main.innerHTML=(dual?paneHTML(0)+`<div class="grip" title="${tr('拖动调整宽度，双击复位')}"></div>`+paneHTML(1):paneHTML(active))+(inspector?infoHTML():'')
  restoreScroll()
+ highlightNames()
 }
 // 选中时只更新状态和工具栏，保留文件元素本身，确保双击和原生拖放可以连续触发。
 function refreshSelection(){
@@ -2127,6 +2190,7 @@ function refreshSelection(){
  el.querySelector('footer').innerHTML=footer(t)
  })
  if(inspector)$('#info').outerHTML=infoHTML()
+ highlightNames()
 }
 
 
@@ -2242,9 +2306,94 @@ function availableName(base,suffix,names){
 function sourceOf(template){
  return template.source&&Object.values(files).find(f=>!folder(f)&&live(f.id)&&absolute(f.id)===template.source)
 }
+// 文件、分组和别名共用一套按键与失焦处理。按回车提交失败时保留输入，失焦时不抢回焦点。
+function inlineName(row,label,name,save,{selection=name.length,hint='',finish}={}){
+ const input=document.createElement('input')
+ input.className='nameEditor'
+ input.setAttribute('aria-label',label)
+ input.autocomplete='off'
+ input.spellcheck=false
+ input.dir='auto'
+ input.title=[hint,tr('回车确认，Esc 取消')].filter(Boolean).join(' ')
+ input.value=name
+ // 侧栏和标签用按钮显示，编辑期间临时替换按钮，避免把输入框嵌入另一个交互控件。
+ const button=row.matches('button'),slot=button?row:row.querySelector('button.fill,.cut')
+ const holder=button?document.createElement('div'):input
+ const draggable=row.draggable
+ if(button){
+  holder.className=row.className+' nameEditing'
+  holder.append(row.firstElementChild.cloneNode(true),input)
+ }else row.draggable=false
+ slot.replaceWith(holder)
+ holder.scrollIntoView({block:'nearest',inline:'nearest'})
+ input.focus({preventScroll:true})
+ input.setSelectionRange(0,selection)
+ function close(cancel,blur=false){
+  const error=!cancel&&save(input.value)
+  if(error){
+   notify(error)
+   if(!blur){input.setAttribute('aria-invalid','true');return}
+   cancel=true
+  }
+  input.onblur=null
+  holder.replaceWith(slot)
+  row.draggable=draggable
+  if(blur){
+   // 失焦时先让本次点击落到原控件上，再重绘，避免丢失切换窗格、搜索或选中其他项目的动作。
+   afterNameBlur()
+  }else{
+   render()
+   focusFiles()
+  }
+  finish?.(cancel,blur)
+ }
+ input.oninput=()=>input.removeAttribute('aria-invalid')
+ input.onkeydown=e=>{
+  e.stopPropagation()
+  if(e.isComposing||e.keyCode===229||!['Enter','Tab','Escape'].includes(e.key))return
+  e.preventDefault();close(e.key==='Escape')
+ }
+ input.onblur=()=>close(false,true)
+ input.onclick=input.ondblclick=input.oncontextmenu=input.onauxclick=e=>e.stopPropagation()
+}
+let pressingOutsideName=false
+function afterNameBlur(){
+ const owner=$('section.current'),events=new AbortController()
+ function refresh(e){
+  if(events.signal.aborted)return
+  events.abort()
+  if(!owner.isConnected||$('.nameEditor'))return
+  // 不替换用户刚点入的输入框，也要保留等待第二次点击的路径按钮。
+  const trail=e?.target.closest('.trail')
+  if(trail||document.activeElement.matches('#search,.pathEntry,input[type=range]')){
+   const y=$('nav').scrollTop
+   $('aside').innerHTML=sidebar()
+   $('nav').scrollTop=y
+   for(const pane of $$('section')){
+    const i=+pane.dataset.pane,view=tab(i)
+    pane.querySelector('.tabs').outerHTML=tabbar(i)
+    if(!pane.querySelector('.location.editing')&&!pane.contains(trail))pane.querySelector('.location').outerHTML=addressBar(view)
+    pane.querySelector('.scroller').innerHTML=renderView(view)
+    if(!pane.querySelector('footer :focus'))pane.querySelector('footer').innerHTML=footer(view)
+   }
+   if(inspector)$('#info').outerHTML=infoHTML()
+   restoreScroll()
+   highlightNames()
+  }else render()
+ }
+ if(!pressingOutsideName){queueMicrotask(refresh);return}
+ // 鼠标仍按着时不重排侧栏。新增分组会撑高列表，提前重绘可能让松开时命中另一种颜色。
+ const once={once:true,signal:events.signal}
+ document.addEventListener('click',refresh,once)
+ const released=()=>setTimeout(()=>{if(!drag&&!draggingTab&&!movingPin)refresh()},0)
+ for(const phase of ['pointerup','pointercancel','dragend'])document.addEventListener(phase,released,once)
+ window.addEventListener('blur',released,once)
+}
 // 先展示临时编辑行，只有成功提交才生成示例项目和撤销记录。分栏右键始终绑定所点目录。
 function editName(action,parent=tab().id,template=createPrefs.type){
- const t=tab(),rename=action==='rename',isFile=action==='newFile',original=rename?last():null
+ const t=tab(),rename=action==='rename',isFile=action==='newFile'
+ const ancestor=rename&&renameTarget?.ancestor
+ const original=rename?(ancestor?file(ancestor):last()):null
  if(rename){
   if(!original||locked(original.id)||!live(original.id))return notify(tr('该位置不可重命名'))
   parent=original.parent
@@ -2253,9 +2402,7 @@ function editName(action,parent=tab().id,template=createPrefs.type){
  const base=isFile?tr('未命名文件'):tr('未命名文件夹'),suffix=isFile&&template.ext?'.'+template.ext:''
  const name=rename?original.name:availableName(base,suffix,children(parent).map(f=>f.name))
  const draft=original||{id:'draft',name,size:isFile?0:null,age:0}
- let input
- function finish(cancel=false,blur=false){
-  const value=input?.value??name
+ function save(value){
   const type=ext({name:value,size:0}),source=isFile&&sourceOf(template)
   const office=templates.find(x=>x.builtin&&x.size&&x.ext===type)
   let error=''
@@ -2264,13 +2411,9 @@ function editName(action,parent=tab().id,template=createPrefs.type){
   else if(isFile&&template.source&&!source)error=tr('找不到模板源文件，请重新导入')
   else if(isFile&&(template.source||template.size)&&type!==template.ext.toLowerCase())error=tr('请保留模板原有的扩展名。')
   else if(isFile&&!source&&officeFormats.has(type)&&(!office||template.text))error=tr('请使用对应的 Office 模板或空白文件。')
-  if(!cancel&&error){
-   notify(error)
-   if(input&&!blur){input.setAttribute('aria-invalid','true');return}
-   cancel=true
-  }
-  if(input)input.onblur=null
-  if(!cancel&&(!rename||name!==value)){
+  if(error)return error
+  if(rename&&(file(original.id)!==original||original.parent!==parent||!live(original.id)))return tr('请重新选择项目')
+  if(!rename||name!==value){
    snapshot()
    let id
    if(rename){original.name=value;original.age=0;id=original.id}
@@ -2284,36 +2427,20 @@ function editName(action,parent=tab().id,template=createPrefs.type){
      if(value.startsWith('.'))showHidden=true
     }
    }
-   if(parent===t.id||rename){t.query='';t.quickText=''}
-   t.sel=parent===t.id||rename?[id]:[]
+   if(!ancestor&&(parent===t.id||rename)){t.query='';t.quickText=''}
+   t.sel=!ancestor&&(parent===t.id||rename)?[id]:[]
    if(isFile&&createPrefs.open)notify(openable.has(type)?tr('已创建并模拟打开「{0}」',value):tr('已创建，当前类型需手动打开'),true)
    else notify(rename?tr('已重命名'):isFile?tr('已创建文件'):tr('已创建文件夹'),true)
   }
-  // 失焦时先让本次点击落到原控件上，再重绘，避免切换窗格或选中其他项目的动作丢失。
-  if(blur){
-   function refresh(){
-    document.removeEventListener('click',refresh)
-    if(!input.isConnected)return
-    for(const pane of $$('section')){
-     const view=tab(+pane.dataset.pane)
-     pane.querySelector('.scroller').innerHTML=renderView(view)
-     pane.querySelector('footer').innerHTML=footer(view)
-    }
-    if(inspector)$('#info').outerHTML=infoHTML()
-    if(document.activeElement.id!=='search')chromeUI()
-    restoreScroll()
-   }
-   document.addEventListener('click',refresh,{once:true})
-   setTimeout(refresh,150)
-   return
-  }
-  render()
-  if(!cancel)reveal()
-  focusFiles()
  }
- if(isFile&&!createPrefs.edit)return finish()
+ if(isFile&&!createPrefs.edit){
+  const error=save(name)
+  if(error)notify(error)
+  render();reveal();focusFiles()
+  return
+ }
  const box=$('section.current .scroller')
- let row=box.querySelector('[data-file="'+draft.id+'"]')
+ let row=ancestor?renameRow(renameTarget):box.querySelector('[data-file="'+draft.id+'"]')
  if(!rename){
   const kind=['row','tile','entry'][t.view]
   let group=t.view===2?box.querySelector('.column[data-place="'+parent+'"]'):box.querySelector('.list,.gallery')
@@ -2327,32 +2454,23 @@ function editName(action,parent=tab().id,template=createPrefs.type){
   row=group.lastElementChild
   row.removeAttribute('data-file')
  }
- if(!row)return
- row.draggable=false
- input=document.createElement('input')
- input.className='nameEditor'
- input.setAttribute('aria-label',rename?tr('重命名'):isFile?tr('新建文件'):tr('新建文件夹'))
- input.title=tr('回车确认，Esc 取消')
- input.value=name
- row.querySelector('.cut').replaceWith(input)
- row.scrollIntoView({block:'nearest',inline:'nearest'})
- input.focus({preventScroll:true})
- input.setSelectionRange(0,parts(draft)[0].length)
- input.oninput=()=>input.removeAttribute('aria-invalid')
- input.onkeydown=e=>{
-  e.stopPropagation()
-  if(e.isComposing||!['Enter','Tab','Escape'].includes(e.key))return
-  e.preventDefault();finish(e.key==='Escape')
- }
- input.onblur=()=>finish(false,true)
- input.onclick=input.ondblclick=input.oncontextmenu=e=>e.stopPropagation()
+ if(!row)return notify(tr('请重新选择项目'))
+ const label=rename?tr('重命名'):isFile?tr('新建文件'):tr('新建文件夹')
+ inlineName(row,label,name,save,{
+  selection:parts(draft)[0].length,
+  finish(cancel,blur){
+   if(blur)return
+   if(ancestor)revealName(cancel,blur)
+   else if(!cancel)reveal()
+  }
+ })
 }
 // 显示偏好从顶部更多菜单进入，齿轮直接打开设置。
 function preferences(){
- const option=(action,label,on)=>`<button data-act="${action}" role="menuitemcheckbox" aria-checked="${on}"><span style="width:16px">${on?icon('check',15):''}</span>${label}</button>`
- const content=menuAction('systemSettings','settings',tr('Twinly 设置…'))+
+ const option=(action,label,on,key)=>`<button data-act="${action}" role="menuitemcheckbox" aria-checked="${on}"><span style="width:16px">${on?icon('check',15):''}</span><span class="fill">${esc(label)}</span>${menuKey(key)}</button>`
+ const content=menuAction('systemSettings','settings',tr('Twinly 设置…'),false,'⌘ ,')+
  menuAction('checkUpdate','arrow-down-circle',tr('检查更新…'))+'<hr>'+
- option('hiddenFiles',tr('显示隐藏文件'),showHidden)+option('tint',tr('按修改时间着色'),tint)+option('dense',tr('紧凑列表'),dense)+'<hr>'+
+ option('hiddenFiles',tr('显示隐藏文件'),showHidden,'⇧ ⌘ .')+option('tint',tr('按修改时间着色'),tint)+option('dense',tr('紧凑列表'),dense)+'<hr>'+
  option('followSystem',tr('跟随系统外观'),followSystem)
  showList(content,$('header [data-act="more"]'))
 }
@@ -2378,7 +2496,7 @@ const guideRows=[
  ["目录导航", "刷新目录", "⌘ R", "", "", false],
  ["文件管理", "新建文件夹", "⇧ ⌘ N", "", "", true],
  ["文件管理", "新建文件", "⌥ ⌘ N", "回车创建，Esc 取消。可在设置中更改默认模板", "", true],
- ["文件管理", "重命名", "F2", "点收藏项、颜色标签或标签页可改别名", "", true],
+ ["文件管理", "重命名", "F2", "原地改分组名或收藏项、颜色标签和标签页的别名", "", true],
  ["文件管理", "全选", "⌘ A", "", "", false],
  ["文件管理", "选择多个不连续的项目", "", "", "按住 ⌘ 逐个点按", false],
  ["文件管理", "选择一段连续的项目", "", "", "按住 Shift 点按末项", false],
@@ -2832,16 +2950,12 @@ function eventChord(e){
  return key?[e.ctrlKey&&'⌃',e.altKey&&'⌥',e.shiftKey&&'⇧',e.metaKey&&'⌘',key].filter(Boolean).join(' '):''
 }
 const guideActions={'⌘ ↑':'up','⌘ [':'back','⌘ ]':'forward','回车':'open','⌘ L':'address','⇧ ⌘ N':'new','⌥ ⌘ N':'newFile','F2':'rename',
- '⌘ ⌫':'delete','⌘ Z':'undo','⇧ ⌘ C':'itempaths','⌘ C':'copy','⌘ X':'cut','⌘ V':'paste','F5':'across','F6':'move',
+ '⌘ ⌫':'delete','⌘ Z':'undo','⇧ ⌘ C':'itempaths','⌘ C':'copy','⌘ X':'cut','⌘ V':'paste','⌥ ⌘ V':'moveHere','F5':'across','F6':'move',
  '空格':'preview','⇧ ⌘ D':'dual','⌥ ⌘ S':'side','⌘ 1':'view:0','⌘ 2':'view:1','⌘ 3':'view:2','⌘ I':'info',
  '⇧ ⌘ F':'filter','⌘ T':'addtab','⇧ ⌘ T':'reopen','⌘ D':'favorite','⌘ ,':'systemSettings'}
-function guideCommand(e,t){
- const chord=eventChord(e)
- if(!chord)return false
- const row=bindable.find(r=>bindings(r).includes(chord))
- if(!row)return [...customKeys.keys()].some(r=>bindings(r,r[2]).includes(chord))
+function guideCommand(e,t,row,action){
+ if(!row)return false
  const key=row[2]
- const action=row[6]||guideActions[key]
  if(e.repeat&&(key==='⌘ W'||['preview','new','newFile'].includes(action)))return true
  if(action)execute(action)
  else if(key==='⌘ F')$('#search').select()
@@ -2849,7 +2963,6 @@ function guideCommand(e,t){
  else if(key==='⌘ W')closeTab(panes[active].index)
  else if(key==='⌘ R')render()
  else if(key==='Tab'&&dual){active=1-active;refreshSelection()}
- else if(key==='⌥ ⌘ V'){if(clipboard&&transfer(clipboard.ids,t.id,true))clipboard=null}
  else if(key==='Esc'){
   if(!popup.hidden)popup.hidden=true
   else if(t.query||t.filter){t.query='';t.filter=null;render()}
@@ -2889,13 +3002,13 @@ popup.addEventListener('pointerover',e=>{
  else popup.querySelector('.templateSubmenu')?.remove()
 })
 function menu(mode,el,ev){
- const t=tab(), chosen=!!last(), fixed=selected().some(f=>locked(f.id))
+ const t=tab(),ids=commandSelection(),chosen=!!last(),fixed=selected().some(f=>locked(f.id))
  const point=el?.getBoundingClientRect()
  // 菜单项同时用于工具栏和右键操作，禁用条件与键盘操作保持一致。
  function item(action,label,id,keys='',disabled=false){
  const binding=bindable.find(r=>guideActions[r[2]]===action.split(':')[0])
  if(binding)keys=binding[2]==='回车'&&!customKeys.has(binding)?'⌘O':keyHint(binding[2])
- return `<button data-act="${action}" ${disabled?'disabled':''}>${typeof id==='number'?dot(id):icon(id,16)}<span class="fill">${esc(label)}</span><kbd>${esc(keys)}</kbd></button>`
+ return `<button data-act="${action}" ${disabled?'disabled':''}>${typeof id==='number'?dot(id):icon(id,16)}<span class="fill">${esc(label)}</span>${keys?'<kbd>'+esc(keys)+'</kbd>':''}</button>`
  }
  const parent=ev?.target.closest('.column')?.dataset.place||t.id,blocked=!canCreate(parent)
  const creation=item('new:'+parent,tr('新建文件夹'),'folder-plus','',blocked)+item('newFile:'+parent,tr('新建文件'),'file-text','',blocked)
@@ -2915,22 +3028,23 @@ function menu(mode,el,ev){
  html=item('filter',tr('筛选与子目录搜索…'),'list-filter')+item('foldersFirst',tr('文件夹置顶'),t.foldersFirst?'check':'folder-open')+'<hr>'+[['',tr('原始顺序')],['name',tr('名称')],['age',tr('修改时间')],['size',tr('大小')]].map(([k,v])=>item('order:'+k,v,t.sort===k?'check':'arrow-up-down',t.sort===k&&k?t.asc?'↑':'↓':'')).join('')
  }else{
  if(!chosen)html+=creation+item('templateMenu:'+parent,tr('从模板新建'),'files','›',blocked)+'<hr>'
- if(chosen&&t.sel.length===1&&folder(last())){
+ if(chosen&&ids.length===1&&folder(last())){
  const key=last().id
  html+=item('newat:'+key,tr('在新标签页打开'),'plus')+item('otherat:'+key,tr('在另一栏打开'),'columns-2')
- if(canPin(key))html+=item('pinat:'+key,favorites.includes(key)?tr('取消收藏'):tr('加入收藏夹'),'star')
+ if(canPin(key))html+=item('pinat:'+key,favorites.includes(key)?tr('取消收藏'):tr('加入收藏夹'),'star')+
+  item('pickgroup:'+key,favorites.includes(key)?tr('移至分组'):tr('收藏到分组'),'folders')
  html+='<hr>'
  }
  if(chosen)html+=item('itempaths',tr('复制完整路径'),'link-2','⇧⌘C')+item('itemnames',tr('复制名称'),'file-text')
- else if(absolute(t.id))html+=item('dircopy',tr('复制当前目录路径'),'link-2')
- if(chosen)html+=item('open',tr('打开'),'folder-open','↵')+item('preview',tr('快速查看'),'eye','空格')+item('rename',tr('重命名'),'pencil-line','F2',fixed||t.sel.length!==1)+item('tag',tr('设置标签'),'tag','›')+'<hr>'
+ else if(absolute(parent))html+=item('dircopy:'+parent,tr('复制当前目录路径'),'link-2',keyHint('⇧ ⌘ C'))
+ if(chosen)html+=item('open',tr('打开'),'folder-open','↵')+item('preview',tr('快速查看'),'eye','空格')+item('rename',tr('重命名'),'pencil-line','',fixed||ids.length!==1||!live(t.id))+item('tag',tr('设置标签'),'tag','›')+'<hr>'
  if(t.id==='trash'&&chosen)html+=item('restoreTrash',tr('还原到原位置'),'archive-restore')+'<hr>'
  if(chosen&&!fixed&&live(t.id))html+=item('batchSelected',tr('批量处理选中项'),'wand-sparkles')+item('collect',tr('加入暂存区'),'layers-3')
  
  if(!chosen)html+=item('address',tr('编辑路径'),'folder-open')+item('filter',tr('筛选与子目录搜索'),'list-filter')
  if(dual)html+=item('swap',tr('交换左右窗格'),'arrow-left-right')
  if(chosen)html+=item('copy',tr('复制'),'copy','⌘C',fixed)+item('cut',tr('剪切'),'scissors','⌘X',fixed)
- html+=item('paste',tr('粘贴'),'clipboard','⌘V',!clipboard||isFilter(t.id))
+ html+=item('paste:'+parent,tr('粘贴'),'clipboard','⌘V',!clipboard||isFilter(parent))
  if(dual&&chosen)html+='<hr>'+item('across',tr('复制到另一栏'),'folder-output','F5',fixed)+item('move',tr('移到另一栏'),'folder-input','F6',fixed)
  if(chosen)html+='<hr>'+item('delete',tr('移到废纸篓'),'trash-2','Del',fixed)
  html+='<hr>'+item('undo',tr('撤销'),'undo-2','⌘Z',!past.length)+item('go:trash',tr('查看废纸篓'),'trash-2')+item('help',tr('快捷键'),'keyboard')
@@ -2941,7 +3055,12 @@ function menu(mode,el,ev){
  popup.style.top=Math.max(6,Math.min(y,innerHeight-popup.offsetHeight-7))+'px'
 }
 function execute(action,el,ev){
- const [a,arg]=action.split(':'),i=Number(arg),p=panes[active],t=tab(),f=last()
+ const [a,arg]=action.split(':'),i=Number(arg),p=panes[active],t=tab(),ids=commandSelection(),f=last()
+ const context=renameTarget?.context?renameTarget:null
+ if(context&&columnCommands.has(a)){
+  if(!renameRow(context))return notify(tr('请重新选择项目'))
+  if(!ids.length&&!destinationCommands.has(a)&&a!=='itempaths')return notify(tr('请选择文件或文件夹。'))
+ }
  switch(a){
  case 'closeWindow':closedWindow=saveWindow();app.classList.add('hidden');break
  case 'hide':app.classList.add('hidden');break
@@ -2980,20 +3099,20 @@ function execute(action,el,ev){
  if(ev?.ctrlKey||ev?.metaKey)openLocation(arg,'new')
  else{
   go(arg)
-  if(el?.dataset.pin)renameTarget={pin:arg}
-  else if(arg.startsWith('tag'))renameTarget={label:+arg.slice(3)}
+  if(el?.dataset.pin)selectName({pin:arg})
+  else if(arg.startsWith('tag'))selectName({label:+arg.slice(3)})
  }
  break
  case 'editcopy':editPath(true);break
  case 'address':editPath();break
  case 'resolve':resolveLocation(el.closest('.location').querySelector('input'));break
  case 'branch':navMenu(arg,el,ev,true);break
- case 'dircopy':copyItems([t.id]);break
+ case 'dircopy':copyItems([arg||t.id]);break
  case 'copyat':copyItems([arg]);break
  case 'nameat':copyItems([arg],true);break
- case 'itempaths':copyItems(t.sel.length?t.sel:[t.id]);break
- case 'itemnames':copyItems(t.sel,true);break
- case 'pinmenu':navMenu(arg,el,ev);break
+ case 'itempaths':copyItems(ids.length?ids:[context?.parent||t.id]);break
+ case 'itemnames':copyItems(ids,true);break
+ case 'pinmenu':selectName({pin:arg});navMenu(arg,el,ev);break
  case 'pinat':togglePin(arg);break
  case 'favorite':togglePin(t.id);break
  case 'addPin':addPins([t.id]);break
@@ -3003,12 +3122,13 @@ function execute(action,el,ev){
  }
  case 'newgroup':editGroup(null,arg);break
  case 'editgroup':editGroup(arg);break
- case 'groupmenu':groupMenu(arg,el);break
+ case 'groupmenu':selectName({group:arg});groupMenu(arg,el);break
  case 'deletegroup':removeGroup(arg);break
  case 'pickgroup':groupPicker(arg,ev);break
  case 'usegroup':placePins([t.id],arg);break
  case 'placepin':{const [id,g]=arg.split(',');placePins([id],g);break}
- case 'foldpins':collapsedGroups.has(arg)?collapsedGroups.delete(arg):collapsedGroups.add(arg);chromeUI();renameTarget={group:arg};break
+ case 'foldpins':collapsedGroups.has(arg)?collapsedGroups.delete(arg):collapsedGroups.add(arg);chromeUI();break
+ case 'selectgroup':selectName({group:arg});break
  case 'history':showHistory(el);break
  case 'clearHistory':visited=[];lastVisited=tab().id;break
  case 'seekclose':setQuickText('');break
@@ -3023,7 +3143,7 @@ function execute(action,el,ev){
   break
  }
  case 'enter':{
-  const target=enterTarget(t)
+  const target=context?(folder(f)?f.id:null):enterTarget(t)
   if(target)go(target,t)
   break
  }
@@ -3031,10 +3151,10 @@ function execute(action,el,ev){
  if(t[a].length){t[a==='back'?'forward':'back'].push(t.id);go(t[a].pop(),t,false)}
  break
  case 'view':t.view=i;t.top=0;render();reveal();break
- case 'tab':p.index=i;render();renameTarget={page:tab()};break
+ case 'tab':p.index=i;render();selectName({page:tab()});break
  case 'addtab':openLocation(t.id,'new');break
  case 'close':closeTab(i);break
- case 'tabmenu':tabMenu(el,ev);break
+ case 'tabmenu':selectName({page:t});tabMenu(el,ev);break
  case 'fix':fixTab(i);break
  case 'sendtab':moveTab(active,i,1-active,panes[1-active].tabs.length);break
  case 'duplicate':{
@@ -3048,7 +3168,7 @@ function execute(action,el,ev){
  t.sort=arg;t.top=0;render();break
  case 'createMenu':case 'sort':case 'more':case 'tag':menu(a,el,ev);break
  case 'mark':tagFiles(i);break
- case 'new':case 'newFile':editName(a,arg);break
+ case 'new':case 'newFile':editName(a,arg||context?.parent);break
  case 'template':{
   const [index,parent]=arg.split(',')
   editName('newFile',parent,templates[index]);break
@@ -3059,18 +3179,24 @@ function execute(action,el,ev){
  case 'aliastab':editAlias({page:p.tabs[i]});break
  case 'rename':
  if(renameTarget?.group)editGroup(renameTarget.group)
+ else if(renameTarget?.ancestor)editName('rename')
  else if(renameTarget)editAlias(renameTarget)
  else if(t.sel.length===1)editName('rename')
+ else notify(tr('请只选择一个要重命名的项目'))
  break
  case 'open':if(f)folder(f)?go(f.id):quick();break
  case 'preview':quick();break
  case 'prev':case 'next':step(a==='next'?1:-1);if(dialog.open)quick();break
  case 'copy':case 'cut':
- if(!f||t.sel.some(locked))return
- clipboard={ids:[...t.sel],move:a==='cut'};notify((a==='cut'?tr('已剪切 {0} 项',t.sel.length):tr('已复制 {0} 项',t.sel.length))+' · '+tr('可在目标目录粘贴'));break
- case 'paste':if(clipboard&&transfer(clipboard.ids,t.id,clipboard.move)&&clipboard.move)clipboard=null;break
- case 'across':case 'move':if(f&&dual)transfer(t.sel,tab(1-active).id,a==='move');break
- case 'delete':if(f)transfer(t.sel,'trash',true);break
+ if(!f||ids.some(locked))return
+ clipboard={ids:[...ids],move:a==='cut'};notify((a==='cut'?tr('已剪切 {0} 项',ids.length):tr('已复制 {0} 项',ids.length))+' · '+tr('可在目标目录粘贴'));break
+ case 'paste':case 'moveHere':{
+  const moving=a==='moveHere'||clipboard?.move
+  if(clipboard&&transfer(clipboard.ids,arg||context?.parent||t.id,moving)&&moving)clipboard=null
+  break
+ }
+ case 'across':case 'move':if(f&&dual)transfer(ids,tab(1-active).id,a==='move');break
+ case 'delete':if(f)transfer(ids,'trash',true);break
  case 'undo':undo();break
  default:featureAction(a,arg)
  }
@@ -3357,14 +3483,55 @@ function choose(id,ev){
  else t.sel=[id]
  refreshSelection()
 }
+// 只在本来已选中、再次慢点名称且未拖动时准备改名。双击、滚动或其他输入都会取消等待。
+let namePress,renameTimer,lastNameDown=-Infinity
+function cancelNameClick(){
+ clearTimeout(renameTimer)
+ namePress=null
+}
+function prepareNameClick(e){
+ cancelNameClick()
+ if(dialog.open||e.target.closest('#popup,.nameEditor'))return
+ const disabled=e.target.closest('button:disabled')
+ pressingOutsideName=true
+ $('.nameEditor:focus')?.blur()
+ pressingOutsideName=false
+ // 按下时不可用的工具栏命令不能因为焦点切换，在松开时又对旧文件生效。
+ if(disabled||!e.target.isConnected)return
+ const row=e.target.closest('[data-file],.side-item,.tab,.groupLine')
+ const repeated=e.timeStamp-lastNameDown<500
+ lastNameDown=e.timeStamp
+ if(row&&e.button===0&&e.target.closest('.cut')&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey){
+  const id=row.dataset.file
+  const chosen=renameTarget?row===renameRow(renameTarget):id&&row.closest('section.current')&&tab().sel.length===1&&tab().sel[0]===id
+  // 右键过的非当前收藏、颜色或标签页，第一次左击仍然要进入它。
+  const inactive=row.matches('.tab:not(.chosen)')||row.matches('.side-item')&&row.dataset.place!==tab().id
+  if(chosen&&!inactive&&(!id||!locked(id)&&live(id))){
+   if(!repeated)namePress={row,page:tab(),target:renameTarget,x:e.clientX,y:e.clientY}
+   return
+  }
+ }
+ selectName(null)
+}
+function scheduleNameClick(e){
+ const press=namePress
+ namePress=null
+ if(!press||e.detail>1||!press.row.contains(e.target)||Math.hypot(e.clientX-press.x,e.clientY-press.y)>4)return false
+ const {page,target,row}=press
+ renameTimer=setTimeout(()=>{
+  if(page!==tab()||target!==renameTarget||!row.isConnected||!popup.hidden||dialog.open)return
+  if(target?row===renameRow(target):page.sel.length===1&&page.sel[0]===row.dataset.file)execute('rename')
+ },500)
+ return true
+}
+for(const type of ['keydown','dragstart','wheel','scroll','pointercancel','dblclick'])document.addEventListener(type,cancelNameClick,true)
+window.addEventListener('blur',cancelNameClick)
+document.addEventListener('pointerdown',prepareNameClick,true)
 // 等待第二次点击，避免单击先跳到上级目录或改写剪贴板。
 let pathClick
 function cancelPathClick(){clearTimeout(pathClick)}
 document.addEventListener('keydown',cancelPathClick,true)
-document.addEventListener('pointerdown',e=>{
- cancelPathClick()
- if(!dialog.open)renameTarget=null
-},true)
+document.addEventListener('pointerdown',cancelPathClick,true)
 main.addEventListener('dblclick',e=>{
  const trail=e.target.closest('.trail')
  if(!trail||e.target.closest('.fork'))return
@@ -3375,7 +3542,9 @@ main.addEventListener('dblclick',e=>{
  editPath()
 })
 document.addEventListener('click',e=>{
+ if(scheduleNameClick(e))return
  const el=e.target.closest('[data-act]'),section=e.target.closest('section')
+ if(el?.matches(':disabled'))return
  const row=e.target.closest('[data-file]')
  const old=active
  if(section)active=+section.dataset.pane
@@ -3383,7 +3552,7 @@ document.addEventListener('click',e=>{
  const r=dialog.getBoundingClientRect()
  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close()
  }
- if(mobile()&&side&&!e.target.closest('aside')&&!dialog.open&&el?.dataset.act!=='side'){
+ if(mobile()&&side&&!e.target.closest('aside,#popup')&&!dialog.open&&el?.dataset.act!=='side'){
  side=false;app.classList.add('nonav')
  }
  if(el){
@@ -3408,7 +3577,11 @@ document.addEventListener('click',e=>{
  popup.hidden=true
  if(row){
  const id=row.dataset.file
- if(tab().view===2&&folder(file(id)))go(id)
+ if(tab().view===2&&folder(file(id))){
+  go(id)
+  const target={ancestor:id,page:tab(),location:tab().id,parent:file(id).parent}
+  if(renameRow(target))selectName(target)
+ }
  else if(tab().view===2&&file(id).parent!==tab().id&&!isFilter(tab().id)&&!tab().filter?.deep){
  go(file(id).parent);choose(id,e)
  }else choose(id,e)
@@ -3449,6 +3622,7 @@ main.addEventListener('contextmenu',e=>{
  if(e.target.closest('.tabs')){
  refreshSelection()
  const b=e.target.closest('.tab')
+ selectName({page:b?panes[active].tabs[+b.dataset.idx]:tab()})
  tabMenu(null,e,b?+b.dataset.idx:undefined);return
  }
  if(e.target.closest('.location')){
@@ -3457,9 +3631,12 @@ main.addEventListener('contextmenu',e=>{
  if(absolute(id))navMenu(id,null,e)
  return
  }
- const row=e.target.closest('[data-file]')
- if(!row)tab().sel=[]
+ const row=e.target.closest('[data-file]'),parent=e.target.closest('.column')?.dataset.place
+ const upper=parent&&parent!==tab().id
+ if(!row||upper)tab().sel=[]
  else if(!tab().sel.includes(row.dataset.file))tab().sel=[row.dataset.file]
+ // 右击上级列使其接管文件命令。单击进入目录时只让 F2 跟随，粘贴和新建仍在打开的目录中。
+ if(upper)selectName({ancestor:row?.dataset.file,page:tab(),location:tab().id,parent,context:true})
  refreshSelection();menu('selection',null,e)
 })
 // 搜索时只替换列表而保留输入框及中文输入法的组合状态。
@@ -3480,6 +3657,8 @@ app.addEventListener('input',e=>{
  }
 })
 app.addEventListener('dragstart',e=>{
+ if(e.target.closest('.nameEditor'))return
+ selectName(null)
  const b=e.target.closest('.tab')
  if(b){
  draggingTab={from:+b.closest('section').dataset.pane,i:+b.dataset.idx}
@@ -3543,6 +3722,9 @@ document.addEventListener('drop',e=>{
  }finally{cleanupDrag()}
 })
 document.addEventListener('dragend',cleanupDrag)
+const selectionCommands=new Set(['copy','cut','across','move','delete','open','enter','preview','itempaths'])
+const destinationCommands=new Set(['paste','moveHere','new','newFile'])
+const columnCommands=new Set([...selectionCommands,...destinationCommands,'rename'])
 document.addEventListener('keydown',e=>{
  if(e.isComposing||e.keyCode===229||composing||app.classList.contains('hidden'))return
  const k=e.key.toLowerCase(),mod=e.metaKey||e.ctrlKey,t=tab()
@@ -3572,10 +3754,43 @@ document.addEventListener('keydown',e=>{
  if(e.target.id==='search'&&mod&&k!=='f')return
  if(e.target.type==='range'&&k.startsWith('arrow'))return
  if(k==='escape'&&(drag||draggingTab||movingPin)){cleanupDrag();return}
- // 尊重用户改绑的重命名键。方向键、快速筛选和其他命令都将目标交还给文件区。
- if(renameTarget&&!['shift','control','alt','meta'].includes(k)&&eventChord(e)!==keysFor(bindable.find(r=>r[2]==='F2')))renameTarget=null
+ if(k==='escape'&&!popup.hidden){e.preventDefault();popup.hidden=true;return}
+ const chord=eventChord(e),binding=bindable.find(r=>bindings(r).includes(chord))
+ const actionKey=binding?.[6]||guideActions[binding?.[2]]
+ // 清空或改绑过的默认键不能触发后面的浏览器兼容按键，也不能清空改名焦点。
+ if(!binding&&chord&&[...customKeys.keys()].some(r=>bindings(r,r[2]).includes(chord))){
+  e.preventDefault();return
+ }
+ // 快捷键必须完整匹配，兼容用户把重命名改到回车。焦点回到文件区前不得操作原来的文件。
+ if(actionKey==='rename'){
+  e.preventDefault();popup.hidden=true
+  if(!e.repeat)execute('rename')
+  return
+ }
+ if(renameTarget){
+  const fallback=!binding&&mod?({c:'copy',x:'cut',v:'paste',backspace:'delete'})[k]:null
+  const command=actionKey||fallback
+  if(renameTarget.context&&columnCommands.has(command)){
+   e.preventDefault();popup.hidden=true
+   if(!e.repeat)execute(command)
+   return
+  }
+  if(selectionCommands.has(command)||!binding&&mod&&e.shiftKey&&['r','s'].includes(k)){
+   e.preventDefault();notify(tr('请选择文件或文件夹。'));return
+  }
+  // 新建与粘贴只允许写入刚打开的目录、当前收藏或当前标签页，不能落到其他入口背后的文件区。
+  if(destinationCommands.has(command)){
+   const current=renameTarget.ancestor?renameTarget.ancestor===t.id&&renameTarget.page===t:
+    renameTarget.page===t||renameTarget.pin===t.id
+   if(!current){e.preventDefault();notify(tr('请先打开一个可写入的目录'));return}
+  }
+  // 未绑定的组合键保持现有目标。方向键、键入筛选或已识别的命令才回到文件区。
+  const navigation=!mod&&!e.altKey&&(k.startsWith('arrow')||Array.from(e.key).length===1)
+  if(!binding&&!navigation)return
+  if(!((renameTarget.ancestor||renameTarget.context)&&actionKey==='undo'))selectName(null)
+ }
  if(t.quickText&&seekKey(e,k,mod)){e.preventDefault();return}
- if(guideCommand(e,t)){e.preventDefault();popup.hidden=true;return}
+ if(guideCommand(e,t,binding,actionKey)){e.preventDefault();popup.hidden=true;return}
  if(!t.quickText&&seekKey(e,k,mod)){e.preventDefault();return}
  if(k==='escape'){
  if(!popup.hidden)popup.hidden=true
@@ -3599,7 +3814,7 @@ document.addEventListener('keydown',e=>{
  return
  }
  const action=mod?({'1':'view:0','2':'view:1','3':'view:2',c:'copy',x:'cut',v:'paste',z:'undo',n:e.shiftKey?'new':null,backspace:'delete',arrowup:'up','[':'back',']':'forward'})[k]:
- ({enter:'open',' ':'preview',backspace:'up',delete:'delete',f2:'rename',f5:'across',f6:'move',f7:'new',f8:'delete','?':'help'})[k]
+ ({enter:'open',' ':'preview',backspace:'up',delete:'delete','?':'help'})[k]
  if(action){e.preventDefault();popup.hidden=true;execute(action)}
 })
 window.addEventListener('resize',()=>{
@@ -3998,7 +4213,7 @@ function featureAction(a,arg){
  case 'batch':batch();break
  case 'batchSelected':batch('names','selected');break
  case 'shelf':showShelf();break
- case 'collect':collect(t.sel);if(dialog.open)showShelf();break
+ case 'collect':collect(commandSelection());if(dialog.open)showShelf();break
  case 'unstage':shelf=shelf.filter(id=>id!==arg);showShelf();chromeUI();break
  case 'clearShelf':shelf=[];showShelf();chromeUI();break
  case 'sendCopy':case 'sendMove':
@@ -4047,9 +4262,12 @@ function readPins(){
  return ['design','land']
 }
 favorites=readPins()
-function changePins(next,text){
+function persistPins(next){
  favorites=[...new Set(next)];saveGroups()
  try{localStorage.setItem(pinStorage,JSON.stringify(favorites.filter(id=>initialFolders.has(id))))}catch{}
+}
+function changePins(next,text){
+ persistPins(next)
  if(text)notify(text)
  folded.delete(1)
  chromeUI()
@@ -4198,18 +4416,19 @@ function openLocation(id,mode){
 }
 function navMenu(id,el,ev,branches=false){
  const rect=el?.getBoundingClientRect()
- const row=(action,s,g)=>`<button data-act="${action}">${icon(g,16)}<span class="cut">${esc(s)}</span></button>`
+ const row=(action,s,g,key)=>menuAction(action,g,s,false,id===tab().id?key:'')
  const siblings=favorites.filter(x=>collectionOf(x)===collectionOf(id)),idx=siblings.indexOf(id)
+ const pin=idx>=0&&ev?.target.closest('[data-pin]')?.dataset.pin===id
  if(branches){
  const chain=ancestors(tab().id)
  popup.innerHTML=children(id).filter(folder).map(f=>`<button data-act="go:${f.id}" data-place="${f.id}">${art(f,18)}<span class="cut fill" style="text-align:left">${esc(f.name)}</span>${chain.includes(f.id)?icon('check',14):''}</button>`).join('')||`<button disabled>${tr('无子文件夹')}</button>`
  }else{
- popup.innerHTML=(idx>=0?aliasMenuItem('aliaspin:'+id):'')+row('newat:'+id,tr('在新标签页打开'),'plus')+row('otherat:'+id,tr('在另一栏打开'),'columns-2')+'<hr>'+
+ popup.innerHTML=(pin?renameMenuItem('aliaspin:'+id):'')+row('newat:'+id,tr('在新标签页打开'),'plus','⌘ T')+row('otherat:'+id,tr('在另一栏打开'),'columns-2')+'<hr>'+
  row('copyat:'+id,tr('复制路径'),'copy')+row('nameat:'+id,tr('复制名称'),'file-text')+
- (canPin(id)?'<hr>'+row('pinat:'+id,idx<0?tr('加入收藏夹'):tr('取消收藏'),'star'):'')+
- (idx>=0?row('pickgroup:'+id,tr('移至分组'),'folders'):'')+
- (idx>0?row('raise:'+id,tr('上移'),'arrow-up'):'')+
- (idx>=0&&idx<siblings.length-1?row('lower:'+id,tr('下移'),'arrow-down'):'')
+ (canPin(id)?'<hr>'+row('pinat:'+id,idx<0?tr('加入收藏夹'):tr('取消收藏'),'star','⌘ D'):'')+
+ (canPin(id)?row('pickgroup:'+id,idx>=0?tr('移至分组'):tr('收藏到分组'),'folders'):'')+
+ (pin&&idx>0?row('raise:'+id,tr('上移'),'arrow-up'):'')+
+ (pin&&idx<siblings.length-1?row('lower:'+id,tr('下移'),'arrow-down'):'')
  }
  popup.hidden=false
  popup.style.left=Math.max(6,Math.min(innerWidth-popup.offsetWidth-8,rect?rect.left:ev.clientX))+'px'
@@ -4240,13 +4459,17 @@ app.addEventListener('auxclick',e=>{
  openLocation(id,'new')
 })
 $('aside').addEventListener('contextmenu',e=>{
+ const group=e.target.closest('.groupLine')?.closest('[data-collection]')?.dataset.collection
+ if(group){e.preventDefault();selectName({group});groupMenu(group,null,e);return}
  const id=e.target.closest('[data-place]')?.dataset.place
  if(id?.startsWith('tag')){
+  selectName({label:+id.slice(3)})
   e.preventDefault()
-  showList(aliasMenuItem('aliaslabel:'+id.slice(3)),null,e)
+  showList(renameMenuItem('aliaslabel:'+id.slice(3)),null,e)
   return
  }
  if(!id||isFilter(id))return
+ if(e.target.closest('[data-pin]'))selectName({pin:id})
  e.preventDefault();navMenu(id,null,e)
 })
 // 侧栏内部拖动只移动快捷方式，拖入收藏夹分组也绝不移动文件夹本身。
@@ -4258,7 +4481,13 @@ function rememberVisit(id){
  lastVisited=id
  if(canPin(id))visited=[id,...visited.filter(x=>x!==id)].slice(0,25)
 }
-const menuAction=(act,g,text,disabled=false)=>`<button data-act="${act}" ${disabled?'disabled':''}>${icon(g,16)}<span class="cut">${esc(text)}</span></button>`
+function menuKey(key){
+ const keys=key&&keyHint(key)
+ return keys?'<kbd>'+esc(keys)+'</kbd>':''
+}
+function menuAction(act,g,text,disabled=false,key=''){
+ return `<button data-act="${act}" ${disabled?'disabled':''}>${icon(g,16)}<span class="fill cut">${esc(text)}</span>${menuKey(key)}</button>`
+}
 function showList(content,el,event){
  popup.innerHTML=content
  popup.hidden=false;popup.scrollTop=0
@@ -4282,11 +4511,11 @@ function tabMenu(el,ev,index){
  const overview=!t
  let html=overview?`<div class="menuTitle">${tr('打开的标签页')}</div>`+p.tabs.map((x,j)=>`<button data-act="tab:${j}" class="${p.index===j?'active':''}">${art(file(x.id),18)}<span class="fill cut">${esc(tabTitle(x))}</span>${x.fixed?icon('pin',14):''}</button>`).join('')+'<hr>':''
  const k=overview?p.index:index,current=p.tabs[k]
- html+=aliasMenuItem('aliastab:'+k)+menuAction('fix:'+k,current.fixed?'pin-off':'pin',current.fixed?tr('取消固定'):tr('固定标签页'))+
+ html+=renameMenuItem('aliastab:'+k)+menuAction('fix:'+k,current.fixed?'pin-off':'pin',current.fixed?tr('取消固定'):tr('固定标签页'))+
  menuAction('duplicate:'+k,'copy',tr('复制标签页'))+
  (dual?menuAction('sendtab:'+k,'columns-2',tr('移动到另一栏')):'')+
- menuAction('close:'+k,'x',tr('关闭标签页'),current.fixed)+'<hr>'+
- menuAction('reopen','rotate-ccw',closed?tr('恢复「{0}」',tabTitle(closed.t)):tr('恢复关闭的标签页'),!closed)
+ menuAction('close:'+k,'x',tr('关闭标签页'),current.fixed,k===p.index?'⌘ W':'')+'<hr>'+
+ menuAction('reopen','rotate-ccw',closed?tr('恢复「{0}」',tabTitle(closed.t)):tr('恢复关闭的标签页'),!closed,'⇧ ⌘ T')
  showList(html,el,ev)
 }
 function fixTab(i){
@@ -4399,66 +4628,91 @@ function saveGroups(){
  try{localStorage.setItem(groupStorage,JSON.stringify({groups:collections,links,aliases}))}
  catch{notify(tr('浏览器无法保存设置，本次打开期间仍可使用。'))}
 }
-// 菜单和键盘使用同一个对话框。原始名称只用作初始值，清空后恢复自动显示。
-function aliasMenuItem(action){
- return `<button data-act="${action}">${icon('pencil-line',16)}<span class="fill cut">${tr('修改别名')}</span><kbd>${esc(keyHint('F2'))}</kbd></button>`
+// 菜单和键盘始终解析为具体的收藏、颜色或标签页，别名不会写入文件名。
+function renameMenuItem(action,label=tr('修改别名')){
+ return menuAction(action,'pencil-line',label,false,'F2')
 }
-function editAlias({pin,label,page}){
+function revealSidebar(){
+ side=true;app.classList.remove('nonav')
+}
+function editAlias(target){
+ const {pin,label,page}=target
  let base,current
- if(pin&&favorites.includes(pin)){
+ if(pin&&favorites.includes(pin)&&canPin(pin)){
   base=title(pin);current=pinAliases.get(pin)
  }else if(originalLabels[label]){
   base=originalLabels[label];current=labels[label]
  }else if(page&&panes.some(p=>p.tabs.includes(page))){
   base=title(page.id);current=page.alias
- }else return
- modal(tr('修改别名'),`<form><p>${tr('仅在 Twinly 中显示。留空恢复默认名称。')}</p>
- <input class="field" autocomplete="off" aria-label="${tr('修改别名')}" value="${esc(current||base)}">
- <div class="actions line">${btn('dismiss',tr('取消'))}${formBtn(tr('确定'))}</div></form>`)
- const input=$('dialog input')
- input.focus();input.select()
- $('dialog form').onsubmit=e=>{
-  e.preventDefault()
-  const name=input.value.trim(),alias=name===base?'':name
-  if(pin)alias?pinAliases.set(pin,alias):pinAliases.delete(pin)
-  else if(page)page.alias=alias
-  else labels[label]=alias||base
+ }else return notify(tr('请重新选择项目'))
+ if(!page)revealSidebar()
+ const row=renameRow(target)
+ if(!row)return notify(tr('请重新选择项目'))
+ selectName(target)
+ inlineName(row,tr('修改别名'),current||base,value=>{
+  const name=value.trim(),alias=name===base?'':name
+  if(pin){
+   if(!favorites.includes(pin)||!canPin(pin))return tr('请重新选择项目')
+   alias?pinAliases.set(pin,alias):pinAliases.delete(pin)
+  }else if(page){
+   if(!panes.some(p=>p.tabs.includes(page)))return tr('请重新选择项目')
+   page.alias=alias
+  }else labels[label]=alias||base
   if(page)saveWindow()
   else saveGroups()
-  dialog.close();render()
- }
+ },{hint:tr('仅在 Twinly 中显示。留空恢复默认名称。'),finish:revealName})
+}
+function revealName(cancel,blur){
+ if(!blur)renameRow(renameTarget)?.scrollIntoView({block:'nearest',inline:'nearest'})
+}
+function groupHeading(key,caption,closed=false){
+ return `<div class="groupLine"><button class="foldGroup" data-act="foldpins:${key}" aria-expanded="${!closed}" aria-label="${esc(caption)}">${icon(closed?'chevron-right':'chevron-down',13)}</button><button data-act="selectgroup:${key}" class="fill"><span class="cut">${esc(caption)}</span></button>${tool('ellipsis',tr('管理分组'),'groupmenu:'+key,'',15)}</div>`
 }
 function makeGroupRow(key,caption){
  const members=favorites.filter(id=>canPin(id)&&collectionOf(id)===key)
  const closed=collapsedGroups.has(key)
- const heading=key?`<div class="groupLine"><button data-act="foldpins:${key}" class="fill">${icon(closed?'chevron-right':'chevron-down',13)}<span class="cut">${esc(caption)}</span></button>${tool('ellipsis',tr('管理分组'),'groupmenu:'+key,'',15)}</div>`:''
+ const heading=key?groupHeading(key,caption,closed):''
  const rows=members.map(id=>`<button class="side-item ${tab().id===id?'sel':''}" data-act="go:${id}" data-place="${id}" draggable="true" data-pin="${id}" title="${esc(absolute(id))}">${art(file(id),19)}<span class="cut">${esc(pinAliases.get(id)||title(id))}</span><span class="pinmenu" data-act="pinmenu:${id}" title="${tr('收藏选项')}">${icon('ellipsis',16)}</span></button>`).join('')
  return `<div class="collection ${key?'sub':''}" data-collection="${key}">${heading}${closed?'':rows||'<div class="pinEmpty">'+(key?tr('拖入文件夹'):collections.length?tr('拖到这里取消分组'):tr('拖入文件夹即可收藏'))+'</div>'}</div>`
 }
 function pinsSection(name,collapsed){
  return `<div class="bookmarks"><h2 data-act="group:1"><span class="line">${name}${icon(collapsed?'chevron-right':'chevron-down',13)}</span><span class="pinsHeader">${tool('folder-plus',tr('新建收藏分组'),'newgroup','addpin',15)}${tool('plus',tr('收藏当前文件夹'),'addPin','addpin',16,!canPin(tab().id))}</span></h2>${collapsed?'':makeGroupRow('','')+collections.map(g=>makeGroupRow(g.id,g.name)).join('')}</div>`
 }
-function groupMenu(id,el){
+function groupMenu(id,el,ev){
  showList(menuAction('usegroup:'+id,'plus',tr('把当前文件夹放入此组'),!canPin(tab().id))+
- menuAction('editgroup:'+id,'pencil-line',tr('重命名分组'))+menuAction('deletegroup:'+id,'trash-2',tr('移除分组，保留收藏')),el)
+ renameMenuItem('editgroup:'+id,tr('重命名分组'))+menuAction('deletegroup:'+id,'trash-2',tr('移除分组，保留收藏')),el,ev)
 }
 function editGroup(id,pin){
  const group=collections.find(x=>x.id===id)
- modal(group?tr('重命名分组'):tr('新建收藏分组'),`<form><input class="field" placeholder="${tr('分组名称')}" aria-label="${tr('分组名称')}" maxlength="30" required value="${esc(group?.name||'')}"><p id="error"></p><div class="actions line">${btn('dismiss',tr('取消'))}${formBtn(group?tr('保存'):tr('创建'))}</div></form>`)
- const field=$('dialog input')
- field.focus();field.select()
- $('dialog form').onsubmit=e=>{
- e.preventDefault()
- const name=field.value.trim()
- if(!name||collections.some(x=>x!==group&&x.name.toLowerCase()===name.toLowerCase()))return $('#error').textContent=tr('请填写未使用的分组名称')
+ if(id&&!group||pin&&!canPin(pin))return notify(tr('请重新选择项目'))
+ const name=group?.name||availableName(tr('新建收藏分组'),'',collections.map(g=>g.name))
  const key=id||'g'+Date.now()
- if(group)group.name=name
- else collections.push({id:key,name})
- dialog.close()
- if(pin)placePins([pin],key)
- else{folded.delete(1);saveGroups();chromeUI()}
- $(`[data-collection="${key}"]`)?.scrollIntoView({block:'nearest'})
+ revealSidebar()
+ if(folded.delete(1))chromeUI()
+ if(!group){
+  // 新建只插入临时行。取消或校验失败都不改变已有分组和「收藏到分组」的目标。
+  $('nav .bookmarks').insertAdjacentHTML('beforeend',`<div class="collection sub" data-collection="${key}">${groupHeading(key,name)}</div>`)
  }
+ const target={group:key},row=renameRow(target)
+ if(!row)return notify(tr('请重新选择项目'))
+ if(!group)for(const button of row.querySelectorAll('button:not(.fill)'))button.disabled=true
+ selectName(target)
+ inlineName(row,group?tr('重命名分组'):tr('新建收藏分组'),name,value=>{
+  const proposed=value.trim()
+  if(group&&(!collections.includes(group)||group.name!==name)||pin&&!canPin(pin))return tr('请重新选择项目')
+  if(!proposed||collections.some(x=>x!==group&&lowerName(x.name)===lowerName(proposed)))return tr('请输入未使用的分组名称')
+  if(group)group.name=proposed
+  else collections.push({id:key,name:proposed})
+  if(pin){
+   belongs.set(pin,key)
+   persistPins([...favorites.filter(x=>x!==pin),pin])
+  }else saveGroups()
+ },{
+  finish(cancel,blur){
+   if(cancel&&!group&&renameTarget===target)selectName(null)
+   revealName(cancel,blur)
+  }
+ })
 }
 function removeGroup(key){
  collections=collections.filter(g=>g.id!==key)
@@ -4467,7 +4721,7 @@ function removeGroup(key){
 }
 function groupPicker(id,ev){
  const options=[{id:'',name:tr('未分组')},...collections]
- showList(`<div class="menuTitle">${tr('移至分组')}</div>`+options.map(g=>menuAction('placepin:'+id+','+g.id,collectionOf(id)===g.id?'check':'folder',g.name)).join('')+'<hr>'+menuAction('newgroup:'+id,'folder-plus',tr('新建分组')),null,ev)
+ showList(`<div class="menuTitle">${favorites.includes(id)?tr('移至分组'):tr('收藏到分组')}</div>`+options.map(g=>menuAction('placepin:'+id+','+g.id,collectionOf(id)===g.id?'check':'folder',g.name)).join('')+'<hr>'+menuAction('newgroup:'+id,'folder-plus',tr('新建分组')),null,ev)
 }
 function placePins(ids,key,at,after=false){
  const valid=ids.filter(canPin)
@@ -4513,6 +4767,7 @@ capture.setAttribute('aria-label',tr('键入名称快速筛选'))
 document.body.append(capture)
 let composing=false
 function setQuickText(text){
+ selectName(null)
  const t=tab()
  // 临时记下原来的滚动位置与选择，退出后回到原处，跳过已经移走的项目。
  if(!t.quickText&&text)t.beforeQuick={top:t.top,sel:[...t.sel]}

@@ -48,7 +48,7 @@ final class TwinlyWindow: NSWindowController, NSWindowDelegate {
     var hiddenFiles = false
     weak var browsers: BrowserWindows?
     private let files: WindowFiles
-    var canReceiveLocations: Bool { window?.attachedSheet == nil && inlineName.board == nil }
+    var canReceiveLocations: Bool { window?.attachedSheet == nil && !inlineName.isEditing }
     var peers: [TwinlyWindow] { browsers?.all ?? [self] }
     var running: Bool {
         get { files.running }
@@ -88,8 +88,18 @@ final class TwinlyWindow: NSWindowController, NSWindowDelegate {
     var filterSheet: FilterSheet?
     let navigationGestures = NavigationGestures()
     let inlineName = InlineRename()
-    // 自绘侧栏和标签栏点击后，文件画布仍是第一响应者。单独记录这次点击的改名对象。
-    var renameTarget: RenameTarget?
+    // 自绘区域保留文件画布的键盘响应链。另记最近明确选择的对象，防止文件命令误用旧选择。
+    var renameTarget: RenameTarget? {
+        didSet {
+            guard renameTarget != oldValue else { return }
+            root.sidebar.content.needsDisplay = true
+            left.tabs.needsDisplay = true
+            right.tabs.needsDisplay = true
+            active.board.canvas.needsDisplay = true
+            active.parents.forEach { $0.canvas.needsDisplay = true }
+            root.bar.updateSelection()
+        }
+    }
     let finderQueue = DispatchQueue(label: "io.github.bsqgm.Twinly.finder", qos: .userInitiated)
 
     init(leftURL: URL = Directory.home, rightURL: URL = Directory.documents,
@@ -220,6 +230,13 @@ final class TwinlyWindow: NSWindowController, NSWindowDelegate {
         look = nil
     }
 
+    /// 切换到侧栏或标签页后原选择仍保留，使用非活动颜色，并让第一次点击先切回文件区。
+    func hasFileFocus(_ board: FileBoard) -> Bool {
+        guard board.pane === active else { return false }
+        if case .column(let column, _, _) = renameTarget { return column === board }
+        return renameTarget == nil
+    }
+
     func activate(_ pane: BrowserPane) {
         renameTarget = nil
         setActivePane(pane)
@@ -320,9 +337,9 @@ final class TwinlyWindow: NSWindowController, NSWindowDelegate {
         alert.beginSheetModal(for: window)
     }
 
-    func quickLook() {
+    func quickLook(_ item: URL? = nil) {
         if let look, look.isVisible { look.close(); return }
-        guard let url = active.board.selectedItem?.url else { return }
+        guard let url = item ?? active.board.selectedItem?.url else { return }
         let panel = look ?? LookPanel()
         look = panel
         panel.display(url)

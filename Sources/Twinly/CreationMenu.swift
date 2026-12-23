@@ -37,8 +37,8 @@ extension TwinlyWindow {
         let file = menu.add(L("新建文件"), icon: "doc.badge.plus", enabled: allowed) { [weak self] in
             self?.newFile(in: parent)
         }
-        shortcuts.bind(.newFolder, to: folder)
-        shortcuts.bind(.newFile, to: file)
+        shortcuts.bind(.newFolder, to: folder, contextual: true)
+        shortcuts.bind(.newFile, to: file, contextual: true)
         if expanded {
             menu.divider()
             addTemplates(to: menu, in: parent)
@@ -72,7 +72,7 @@ extension TwinlyWindow {
     }
 
     private func prepareCreation(in parent: URL, template: FileTemplate?, edit: Bool) {
-        guard !running, inlineName.board == nil, window?.attachedSheet == nil else {
+        guard !running, !inlineName.isEditing, window?.attachedSheet == nil else {
             announce(L("请先完成当前操作"))
             return
         }

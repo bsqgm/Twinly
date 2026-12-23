@@ -413,9 +413,10 @@ final class PathBar: Surface, NSTextFieldDelegate, NSDraggingSource {
         let menu = NSMenu()
         guard let pane else { return menu }
         pane.activate()
-        menu.add(L("筛选与子目录搜索…"), icon: "line.3.horizontal.decrease.circle", checked: pane.tab.filter.enabled) { [weak pane] in
+        let filter = menu.add(L("筛选与子目录搜索…"), icon: "line.3.horizontal.decrease.circle", checked: pane.tab.filter.enabled) { [weak pane] in
             pane?.windowHost?.showFilters()
         }
+        pane.windowHost?.shortcuts.bind(.filter, to: filter, contextual: true)
         if pane.tab.filter.enabled {
             menu.add(L("清除筛选")) { [weak pane] in pane?.applyFilter(SearchFilter()) }
         }
@@ -429,7 +430,8 @@ final class PathBar: Surface, NSTextFieldDelegate, NSDraggingSource {
         menu.add(L("升序"), checked: pane.tab.ascending) { [weak pane] in pane?.setAscending(true) }
         menu.add(L("降序"), checked: !pane.tab.ascending) { [weak pane] in pane?.setAscending(false) }
         menu.divider()
-        menu.add(L("显示隐藏文件"), checked: pane.windowHost?.hiddenFiles == true) { [weak pane] in pane?.windowHost?.toggleHidden() }
+        let hidden = menu.add(L("显示隐藏文件"), checked: pane.windowHost?.hiddenFiles == true) { [weak pane] in pane?.windowHost?.toggleHidden() }
+        pane.windowHost?.shortcuts.bind(.hidden, to: hidden, contextual: true)
         return menu
     }
 }

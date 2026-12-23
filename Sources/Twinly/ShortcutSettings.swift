@@ -133,7 +133,15 @@ final class ShortcutSettings: NSObject {
     private(set) var overrides: [ShortcutAction: [String]] = [:]
     private(set) var gestures = TrackpadGesture.defaults
     private var actions: [KeyChord: ShortcutAction] = [:]
-    private let items = NSMapTable<NSMenuItem, NSString>.weakToStrongObjects()
+    private final class Binding {
+        let action: ShortcutAction
+        let contextual: Bool
+        init(_ action: ShortcutAction, contextual: Bool) {
+            self.action = action
+            self.contextual = contextual
+        }
+    }
+    private let items = NSMapTable<NSMenuItem, Binding>.weakToStrongObjects()
 
     init(_ defaults: UserDefaults) {
         self.defaults = defaults
@@ -251,24 +259,24 @@ final class ShortcutSettings: NSObject {
             for keys in action.bindings(overrides) { actions[KeyChord(keys)] = action }
         }
         for case let item as NSMenuItem in items.keyEnumerator() {
-            if let raw = items.object(forKey: item), let action = ShortcutAction(rawValue: raw as String) {
-                apply(action, to: item)
-            }
+            if let binding = items.object(forKey: item) { apply(binding, to: item) }
         }
     }
 
-    func bind(_ action: ShortcutAction, to item: NSMenuItem) {
-        items.setObject(action.rawValue as NSString, forKey: item)
-        apply(action, to: item)
+    func bind(_ action: ShortcutAction, to item: NSMenuItem, contextual: Bool = false) {
+        let binding = Binding(action, contextual: contextual)
+        items.setObject(binding, forKey: item)
+        apply(binding, to: item)
     }
 
-    private func apply(_ action: ShortcutAction, to item: NSMenuItem) {
+    private func apply(_ binding: Binding, to item: NSMenuItem) {
+        let action = binding.action
         let keys = action == .open && overrides[action] == nil ? action.alternates[0] : keys(for: action)
         let chord = KeyChord(keys)
-        // Tab、空格、回车和 Esc 只在文件区响应，避免截走输入框或工作表的按键。
+        // 右键菜单仅在展开时接收按键，可显示回车等改绑。常驻主菜单不能截走文本输入。
         let local = chord.flags.intersection([.command, .option, .control]).isEmpty
             && ["Tab", "空格", "回车", "Esc"].contains(keys.last ?? "")
-        item.keyEquivalent = local ? "" : chord.equivalent
+        item.keyEquivalent = local && !binding.contextual ? "" : chord.equivalent
         item.keyEquivalentModifierMask = chord.flags
     }
 }

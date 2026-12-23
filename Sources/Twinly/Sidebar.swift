@@ -88,14 +88,21 @@ final class FavoriteList: Surface, NSDraggingSource, NSViewToolTipOwner {
         var group: UUID?
         var rect: NSRect
         var scope: CollectionScope?
+        var target: TwinlyWindow.RenameTarget?
         var acceptsPin: Bool {
-            switch kind { case .pins, .group, .favorite, .empty: return true; default: return false }
+            switch kind {
+            case .pins, .favorite, .empty: return true
+            case .group: return group != nil
+            default: return false
+            }
         }
     }
     private var rows: [Row] = []
     private(set) var hints: [NSView.ToolTipTag: String] = [:]
     private var folded = Set<String>()
-    private var dragStart: (URL, NSPoint)?
+    private var dragStart: (URL, NSPoint, Kind)?
+    private var nameClick: InlineRename.Click?
+    private var rowBeforeCommit: (event: NSEvent, row: Row?)?
     private var highlighted: Int?
     private(set) var neededHeight: CGFloat = 0
 
@@ -113,8 +120,17 @@ final class FavoriteList: Surface, NSDraggingSource, NSViewToolTipOwner {
         func append(_ kind: Kind, _ text: String, _ glyph: String? = nil, _ url: URL? = nil, _ group: UUID? = nil, scope: CollectionScope? = nil) {
             if kind == .heading || kind == .pins { y += 5 }
             let height: CGFloat = kind == .heading || kind == .pins || kind == .group ? 25 : 29
+            let target: TwinlyWindow.RenameTarget?
+            switch kind {
+            case .favorite: target = url.map(TwinlyWindow.RenameTarget.favorite)
+            case .group: target = group.map(TwinlyWindow.RenameTarget.group) ?? host.inlineName.displayTarget
+            case .location:
+                if case .color(let number) = scope { target = .label(number) }
+                else { target = nil }
+            default: target = nil
+            }
             rows.append(Row(kind: kind, text: text, glyph: glyph, url: url, group: group,
-                            rect: NSRect(x: 0, y: y, width: 1, height: height), scope: scope))
+                            rect: NSRect(x: 0, y: y, width: 1, height: height), scope: scope, target: target))
             y += height + 1
         }
         func links(_ group: UUID?) {
@@ -136,6 +152,7 @@ final class FavoriteList: Surface, NSDraggingSource, NSViewToolTipOwner {
                 append(.group, group.title, group.collapsed ? "chevron.right" : "chevron.down", nil, group.id)
                 if !group.collapsed { links(group.id) }
             }
+            if case .newGroup = host.inlineName.displayTarget { append(.group, "") }
         }
         append(.heading, L("位置"))
         if !folded.contains(L("位置")) {
@@ -154,13 +171,17 @@ final class FavoriteList: Surface, NSDraggingSource, NSViewToolTipOwner {
             place(0, 0, clip.width, max(neededHeight, clip.height))
         }
         rebuildToolTips()
+        host.inlineName.layoutDisplay(in: self)
         needsDisplay = true
     }
 
     override func setFrameSize(_ newSize: NSSize) {
         let previousWidth = bounds.width
         super.setFrameSize(newSize)
-        if previousWidth != bounds.width { rebuildToolTips() }
+        if previousWidth != bounds.width {
+            rebuildToolTips()
+            host?.inlineName.layoutDisplay(in: self)
+        }
     }
 
     private func rebuildToolTips() {
@@ -171,7 +192,7 @@ final class FavoriteList: Surface, NSDraggingSource, NSViewToolTipOwner {
             let hint: String
             switch row.kind {
             case .pins: hint = L("左侧按钮新建分组，右侧加号收藏当前目录")
-            case .group: hint = L("点击折叠或展开，点右侧菜单管理分组")
+            case .group: hint = L("点箭头折叠或展开，点名称选中分组")
             default: hint = row.url?.path ?? row.text
             }
             // AppKit 延迟向所有者请求提示，因此由视图自己接收回调，不能传临时字符串。
@@ -189,27 +210,64 @@ final class FavoriteList: Surface, NSDraggingSource, NSViewToolTipOwner {
         NSRect(x: 10, y: row.rect.minY, width: bounds.width - 20, height: row.rect.height)
     }
 
+    func revealNewGroup() {
+        folded.remove(L("收藏夹"))
+        refresh()
+    }
+
+    private func textOrigin(_ row: Row) -> CGFloat {
+        rect(row).minX + (row.kind == .favorite && row.group != nil ? 20 : 9)
+    }
+
+    private func nameSlot(_ row: Row, chosen: Bool) -> NameSlot {
+        let box = rect(row), x = textOrigin(row)
+        let group = row.kind == .group
+        let start = x + (group ? 13 : 28)
+        let end = box.maxX - (group || row.kind == .favorite ? 28 : 5)
+        let font = NSFont.systemFont(ofSize: group ? 11.5 : 13.5, weight: group || chosen ? .semibold : .regular)
+        return NameSlot(rect: NSRect(x: start, y: box.minY, width: max(0, end - start), height: box.height), font: font)
+    }
+
+    func nameSlot(for target: TwinlyWindow.RenameTarget) -> NameSlot? {
+        rows.first { $0.target == target }.map { nameSlot($0, chosen: true) }
+    }
+
+    /// 常用位置与收藏有时指向同一路径。先找明确点选的行，否则只标出首个对应位置。
+    private var selectedRow: Int? {
+        guard let host else { return nil }
+        if let focus = host.renameTarget, let index = rows.firstIndex(where: { $0.target == focus }) { return index }
+        if let scope = host.active.tab.scope { return rows.firstIndex { $0.scope == scope } }
+        return rows.firstIndex { $0.url?.path == host.active.tab.location.path }
+    }
+
     override func draw(_ dirtyRect: NSRect) {
+        let selected = selectedRow
         for (index, row) in rows.enumerated() where rect(row).intersects(dirtyRect) {
             let box = rect(row)
-            let scope = host?.active.tab.scope
-            let chosen = scope != nil ? row.scope == scope : row.url != nil && row.url?.path == host?.active.tab.location.path
+            let chosen = index == selected
             if chosen { box.paint(Palette.selected, radius: 7) }
             if highlighted == index { box.paint(Palette.accent.withAlphaComponent(0.21), radius: 6) }
-            let x = box.minX + (row.kind == .favorite && row.group != nil ? 20 : 9)
+            let x = textOrigin(row)
             switch row.kind {
             case .heading, .pins, .group:
                 let grouped = row.kind == .group
                 let collapsed = grouped ? row.glyph == "chevron.right" : folded.contains(row.text)
                 let glyph = symbol(collapsed ? "chevron.right" : "chevron.down", size: 10)?.withSymbolConfiguration(.init(paletteColors: [.secondaryLabelColor]))
                 drawIcon(glyph, in: NSRect(x: x - 2, y: box.midY - 5, width: 10, height: 10))
-                row.text.paint(NSRect(x: x + 13, y: box.minY, width: box.width - 74, height: box.height),
-                               font: .systemFont(ofSize: 11.5, weight: .semibold), color: .secondaryLabelColor)
+                if grouped {
+                    if host?.inlineName.paintDisplay(row.target, in: self) != true {
+                        let slot = nameSlot(row, chosen: chosen)
+                        row.text.paint(slot.rect, font: slot.font, color: chosen ? Palette.accent : .secondaryLabelColor)
+                    }
+                } else {
+                    row.text.paint(NSRect(x: x + 13, y: box.minY, width: box.width - 74, height: box.height),
+                                   font: .systemFont(ofSize: 11.5, weight: .semibold), color: .secondaryLabelColor)
+                }
                 if row.kind == .pins {
                     drawIcon(symbol("folder.badge.plus", size: 14)?.withSymbolConfiguration(.init(paletteColors: [.secondaryLabelColor])), in: NSRect(x: box.maxX - 49, y: box.midY - 8, width: 18, height: 16))
                     "＋".paint(NSRect(x: box.maxX - 23, y: box.minY, width: 20, height: box.height),
                                font: .systemFont(ofSize: 16), color: .secondaryLabelColor, align: .center)
-                } else if grouped {
+                } else if grouped && row.group != nil {
                     "•••".paint(NSRect(x: box.maxX - 25, y: box.minY, width: 23, height: box.height),
                                 font: .systemFont(ofSize: 10), color: .secondaryLabelColor)
                 }
@@ -224,9 +282,10 @@ final class FavoriteList: Surface, NSDraggingSource, NSViewToolTipOwner {
                     let glyphImage = symbol(glyph, size: 16)?.withSymbolConfiguration(config)
                     drawIcon(glyphImage, in: slot.insetBy(dx: 1, dy: 1))
                 } else { drawIcon(NSWorkspace.shared.icon(for: .folder), in: slot) }
-                row.text.paint(NSRect(x: x + 28, y: box.minY, width: box.maxX - x - (row.kind == .favorite ? 53 : 33), height: box.height),
-                               font: .systemFont(ofSize: 13.5, weight: chosen ? .semibold : .regular),
-                               color: chosen ? Palette.accent : .labelColor)
+                if host?.inlineName.paintDisplay(row.target, in: self) != true {
+                    let name = nameSlot(row, chosen: chosen)
+                    row.text.paint(name.rect, font: name.font, color: chosen ? Palette.accent : .labelColor)
+                }
                 if row.kind == .favorite {
                     "•••".paint(NSRect(x: box.maxX - 25, y: box.minY, width: 23, height: box.height), font: .systemFont(ofSize: 10), color: .secondaryLabelColor)
                 }
@@ -235,13 +294,41 @@ final class FavoriteList: Surface, NSDraggingSource, NSViewToolTipOwner {
     }
 
     private func hit(_ point: NSPoint) -> Int? { rows.indices.first { rect(rows[$0]).contains(point) } }
-    private func row(_ event: NSEvent) -> Row? { hit(convert(event.locationInWindow, from: nil)).map { rows[$0] } }
+    /// 新分组确认会插入空行，取消会撤掉草稿。失焦提交前保留本次鼠标按下时命中的行。
+    func rememberRow(beforeCommit event: NSEvent) {
+        rowBeforeCommit = (event, row(event))
+    }
+
+    private func row(_ event: NSEvent) -> Row? {
+        defer { rowBeforeCommit = nil }
+        if let previous = rowBeforeCommit, previous.event === event { return previous.row }
+        return hit(convert(event.locationInWindow, from: nil)).map { rows[$0] }
+    }
+
+    private func canRepeatClick(_ row: Row, in pane: BrowserPane) -> Bool {
+        // 右键菜单也可以选中尚未打开的收藏和颜色。第一次单击仍需正常导航。
+        switch row.target {
+        case .favorite(let url): return pane.tab.scope == nil && pane.tab.location.path == url.path
+        case .label: return pane.tab.scope == row.scope
+        case .group: return true
+        default: return false
+        }
+    }
 
     override func mouseDown(with event: NSEvent) {
         dragStart = nil
-        guard let row = row(event), let host else { return }
+        nameClick = nil
+        guard let host else { return }
+        let previous = host.renameTarget
+        host.renameTarget = nil
+        host.inlineName.cancelPending()
+        guard let row = row(event) else { return }
         let point = convert(event.locationInWindow, from: nil)
         let distance = rect(row).maxX - point.x
+        if let target = row.target, target == previous, canRepeatClick(row, in: host.active),
+           nameSlot(row, chosen: true).contains(point, text: row.text) {
+            nameClick = InlineRename.Click(target, at: point, event: event)
+        }
         switch row.kind {
         case .heading, .pins:
             if row.kind == .pins && distance < 28 {
@@ -257,33 +344,45 @@ final class FavoriteList: Surface, NSDraggingSource, NSViewToolTipOwner {
             }
         case .group:
             guard let id = row.group else { return }
-            if distance < 29 { present(host.groupMenu(id), event: event) }
-            else {
-                host.activate(host.active)
+            host.activate(host.active)
+            if point.x < nameSlot(row, chosen: true).rect.minX {
                 host.favorites.toggleGroup(id)
                 host.saveFavorites()
-                host.renameTarget = .group(id)
+            } else {
+                host.renameTarget = row.target
+                if distance < 28 { present(host.groupMenu(id), event: event) }
             }
         case .location, .favorite:
             if let scope = row.scope {
-                host.active.showCollection(scope)
-                if case .color(let number) = scope { host.renameTarget = .label(number) }
+                // 第二次点名称不能重载集合或清掉搜索条件。
+                if nameClick == nil { host.active.showCollection(scope) }
+                host.renameTarget = row.target
             } else if let url = row.url {
-                if row.kind == .favorite && distance < 29 { present(host.locationMenu(url), event: event) }
-                else { dragStart = (url, point) }
+                if row.kind == .favorite && distance < 28 {
+                    host.renameTarget = row.target
+                    present(host.locationMenu(url, favorite: true), event: event)
+                } else { dragStart = (url, point, row.kind) }
             }
         default: break
         }
     }
 
     override func mouseUp(with event: NSEvent) {
-        defer { dragStart = nil }
-        guard let (url, _) = dragStart, let host, let row = row(event), row.url == url else { return }
+        defer { dragStart = nil; nameClick = nil }
+        guard let host, let row = row(event) else { return }
+        if let click = nameClick, row.target == click.target {
+            let point = convert(event.locationInWindow, from: nil)
+            host.renameTarget = click.target
+            if nameSlot(row, chosen: true).contains(point, text: row.text) {
+                click.finish(at: point, event: event, view: self, host: host)
+            }
+            return
+        }
+        guard let (url, _, kind) = dragStart, row.url == url, row.kind == kind else { return }
         if event.modifierFlags.contains(.command) { host.active.addTab(url) }
         else {
             host.active.go(url)
-            // 常用位置即使与某项收藏指向同一路径，也不应接管文件改名。
-            if row.kind == .favorite { host.renameTarget = .favorite(url) }
+            host.renameTarget = row.target
         }
     }
 
@@ -293,20 +392,33 @@ final class FavoriteList: Surface, NSDraggingSource, NSViewToolTipOwner {
     }
 
     override func rightMouseDown(with event: NSEvent) {
-        guard let host, let row = row(event) else { return }
+        if let menu = menu(for: event) { present(menu, event: event) }
+    }
+
+    override func menu(for event: NSEvent) -> NSMenu? {
+        guard let host, let row = row(event) else { return nil }
+        host.inlineName.cancelPending()
+        host.renameTarget = row.target
         if case .color(let number) = row.scope {
             let menu = NSMenu()
             host.addAliasItem(to: menu, for: .label(number))
-            present(menu, event: event)
-        } else if row.scope == .trash { present(host.trashMenu([]), event: event) }
-        else if let url = row.url { present(host.locationMenu(url), event: event) }
-        else if let group = row.group { present(host.groupMenu(group), event: event) }
-        else if row.kind == .pins || row.kind == .empty { host.editGroup(nil) }
+            return menu
+        }
+        if row.scope == .trash { return host.trashMenu([]) }
+        if let url = row.url { return host.locationMenu(url, favorite: row.kind == .favorite) }
+        if let group = row.group { return host.groupMenu(group) }
+        if row.kind == .pins || row.kind == .empty {
+            let menu = NSMenu()
+            menu.add(L("新建收藏分组"), icon: "folder.badge.plus") { [weak host] in host?.editGroup(nil) }
+            return menu
+        }
+        return nil
     }
 
     override func mouseDragged(with event: NSEvent) {
-        guard let (url, start) = dragStart else { return }
         let p = convert(event.locationInWindow, from: nil)
+        if let click = nameClick, hypot(p.x - click.origin.x, p.y - click.origin.y) > 4 { nameClick = nil }
+        guard let (url, start, _) = dragStart else { return }
         guard hypot(p.x - start.x, p.y - start.y) > 4 else { return }
         dragStart = nil
         let data = NSPasteboardItem()

@@ -129,7 +129,7 @@ final class ItemInfo: Surface {
         style.lineBreakMode = .byCharWrapping
         let text: String
         if multiple { text = board.selected.prefix(8).map { board.items[$0].url.path }.joined(separator: "\n") }
-        else if entry == nil, let scope = pane.tab.scope { text = scope.title }
+        else if entry == nil, pane.tab.scope != nil { text = location }
         else { text = (original ?? url).path }
         (text as NSString).draw(in: NSRect(x: 14, y: pathY + 27, width: width, height: max(15, bounds.height - pathY - 38)),
                                 withAttributes: [.paragraphStyle: style, .foregroundColor: NSColor.labelColor,

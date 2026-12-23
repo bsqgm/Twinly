@@ -78,6 +78,8 @@ final class FileBoard: Surface {
     private(set) var items: [Entry] = []
     var mode: ViewMode = .list
     var ancestor = false
+    // 分栏沿途的高亮只用于展示路径。单独记录，避免把自动高亮当作一次主动选择。
+    private(set) var highlightsPath = false
     private(set) var selectedSize = ""
     var selected = IndexSet() {
         didSet {
@@ -210,7 +212,19 @@ final class FileBoard: Surface {
         if items.indices.contains(index) { canvas.scrollToVisible(cell(index)) }
     }
 
+    /// 切到其他列后移除上一次右键或多选的高亮，不触发键盘焦点切换。
+    func highlightPath(_ child: URL) {
+        guard ancestor, !items.isEmpty, !highlightsPath else { return }
+        highlightsPath = true
+        // 上级列只包含该目录的直接子项，使用实际名称也能兼容 /var 与 /private/var 等路径别名。
+        let name = child.lastPathComponent
+        anchor = items.firstIndex { $0.name == name }
+        lead = anchor
+        selected = anchor.map { IndexSet(integer: $0) } ?? []
+    }
+
     func select(_ index: Int?, modifiers: NSEvent.ModifierFlags = [], reveal: Bool = false) {
+        highlightsPath = false
         guard let index, items.indices.contains(index) else {
             selected.removeAll()
             anchor = nil
@@ -239,6 +253,7 @@ final class FileBoard: Surface {
     }
 
     func selectAll() {
+        highlightsPath = false
         selected = IndexSet(integersIn: items.indices)
         anchor = selected.first
         lead = selected.last

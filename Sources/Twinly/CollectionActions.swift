@@ -22,6 +22,11 @@ extension TwinlyWindow {
                 for host in peers {
                     host.left.book.relocate(from: source, to: move.new)
                     host.right.book.relocate(from: source, to: move.new)
+                    // 上级列的显式选择独立于标签页。改名成功和撤销后都要跟随同一项目。
+                    if case .column(let board, let file?, let entered) = host.renameTarget {
+                        let next = file.relocated(from: source, to: move.new)
+                        if next.path != file.path { host.renameTarget = .column(board, next, entered: entered) }
+                    }
                 }
             }
             if source.hasDirectoryPath && source.path != move.new.path {
@@ -39,7 +44,7 @@ extension TwinlyWindow {
 
     func addHistoryItems(to menu: NSMenu) {
         let title = undoSteps.latest.map { L("撤销{0}", $0.title) } ?? L("撤销")
-        menu.add(title, icon: "arrow.uturn.backward", enabled: undoSteps.latest != nil && !running) { [weak self] in self?.undoMove() }
+        addCommand(.undo, to: menu, title, icon: "arrow.uturn.backward", enabled: undoSteps.latest != nil && !running) { [weak self] in self?.undoMove() }
         guard let latest = undoSteps.latest else { return }
         let history = NSMenu()
         history.heading(L("从最近一步开始撤销"))
@@ -91,7 +96,7 @@ extension TwinlyWindow {
             menu.divider()
         }
         menu.add(L("在 Finder 中打开废纸篓"), icon: "trash") { [weak self] in self?.openTrashInFinder() }
-        menu.add(L("刷新"), icon: "arrow.clockwise") { [weak self] in self?.active.reload() }
+        addCommand(.reload, to: menu, L("刷新"), icon: "arrow.clockwise") { [weak self] in self?.active.reload() }
         addHistoryItems(to: menu)
         return menu
     }
