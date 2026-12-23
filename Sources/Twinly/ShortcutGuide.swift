@@ -56,7 +56,7 @@ struct Shortcut {
 
         .init(.files, "新建文件夹", "⇧ ⌘ N", action: .newFolder, common: true),
         .init(.files, "新建文件", "⌥ ⌘ N", action: .newFile, note: "回车创建，Esc 取消。可在设置中更改默认模板", common: true),
-        .init(.files, "重命名", "F2", action: .rename, note: "选中后稍等再点名称。回车确认，Esc 取消", common: true),
+        .init(.files, "重命名", "F2", action: .rename, note: "点收藏项、颜色标签或标签页可改别名", common: true),
         .init(.files, "全选", "⌘ A", action: .selectAll),
         .init(.files, "选择多个不连续的项目", gesture: "按住 ⌘ 逐个点按"),
         .init(.files, "选择一段连续的项目", gesture: "按住 Shift 点按末项"),

@@ -572,14 +572,14 @@
       "Abrir o arquivo selecionado"
     ],
     "keyRename": [
-      "改名时保留扩展名",
-      "Rename and keep the extension",
-      "Renombrar sin cambiar la extensión",
-      "تغيير الاسم مع إبقاء الامتداد",
-      "एक्सटेंशन रखकर नाम बदलें",
-      "Переименовать, сохранив расширение",
-      "Renommer en gardant l’extension",
-      "Renomear mantendo a extensão"
+      "文件改名或修改别名",
+      "Rename a file or edit an alias",
+      "Renombrar un archivo o editar un alias",
+      "تغيير اسم ملف أو تعديل اسم مستعار",
+      "फ़ाइल का नाम या उपनाम बदलें",
+      "Изменить имя файла или псевдоним",
+      "Renommer un fichier ou modifier un alias",
+      "Renomear um arquivo ou editar um apelido"
     ],
     "keyPath": [
       "编辑地址栏路径",
@@ -922,14 +922,14 @@
       "A demonstração acessa meus arquivos ou a área de transferência?"
     ],
     "demoA": [
-      "在线原型只操作示例文件，不读取本机文件或剪贴板。主动复制示例路径时会尝试写入剪贴板。语言和部分布局偏好保留在浏览器里。批量改名、图片转换等只在原型里演示。",
-      "The prototype uses sample files. It never reads your disk or clipboard. If you copy a sample path, it tries to write it to the clipboard. Your browser remembers language and layout preferences. Batch rename and image conversion are demo-only.",
-      "El prototipo usa archivos de ejemplo. No lee el disco ni el portapapeles. Si copias una ruta de ejemplo, intenta escribirla en el portapapeles. El navegador recuerda el idioma y la disposición. El cambio de nombre en lote y la conversión de imágenes solo están en la demo.",
-      "يستخدم النموذج ملفات تجريبية ولا يقرأ القرص أو الحافظة. عند نسخ مسار تجريبي يحاول كتابته في الحافظة. يتذكر المتصفح اللغة وبعض إعدادات العرض. إعادة التسمية الجماعية وتحويل الصور متاحان في التجربة فقط.",
-      "प्रोटोटाइप सिर्फ़ नमूना फ़ाइलें इस्तेमाल करता है। यह डिस्क या क्लिपबोर्ड नहीं पढ़ता। नमूना पथ कॉपी करने पर उसे क्लिपबोर्ड में लिखने की कोशिश करता है। ब्राउज़र भाषा और लेआउट याद रखता है। एक साथ कई नाम बदलना और तस्वीरें बदलना सिर्फ़ डेमो में हैं।",
-      "Прототип работает с примерами и не читает диск или буфер обмена. При копировании пути из примера он пытается записать его в буфер. Браузер запоминает язык и часть настроек окна. Массовое переименование и конвертация изображений доступны только в демо.",
-      "Le prototype utilise des exemples et ne lit ni le disque ni le presse-papiers. Si vous copiez un chemin fictif, il essaie de l’écrire dans le presse-papiers. Le navigateur mémorise la langue et la disposition. Le renommage par lot et la conversion d’images sont limités à la démo.",
-      "O protótipo usa arquivos de exemplo e não lê seu disco nem a área de transferência. Ao copiar um caminho de exemplo, ele tenta gravá-lo na área de transferência. O navegador lembra o idioma e o layout. Renomear em lote e converter imagens são recursos só da demonstração."
+      "在线原型只操作示例文件，不读取本机文件或剪贴板。主动复制示例路径时会尝试写入剪贴板。语言、别名和部分布局偏好保留在浏览器里。批量改名、图片转换等只在原型里演示。",
+      "The prototype uses sample files. It never reads your disk or clipboard. If you copy a sample path, it tries to write it to the clipboard. Your browser remembers language, aliases and layout preferences. Batch rename and image conversion are demo-only.",
+      "El prototipo usa archivos de ejemplo. No lee el disco ni el portapapeles. Si copias una ruta de ejemplo, intenta escribirla en el portapapeles. El navegador recuerda el idioma, los alias y la disposición. El cambio de nombre en lote y la conversión de imágenes solo están en la demo.",
+      "يستخدم النموذج ملفات تجريبية ولا يقرأ القرص أو الحافظة. عند نسخ مسار تجريبي يحاول كتابته في الحافظة. يتذكر المتصفح اللغة والأسماء المستعارة وبعض إعدادات العرض. إعادة التسمية الجماعية وتحويل الصور متاحان في التجربة فقط.",
+      "प्रोटोटाइप सिर्फ़ नमूना फ़ाइलें इस्तेमाल करता है। यह डिस्क या क्लिपबोर्ड नहीं पढ़ता। नमूना पथ कॉपी करने पर उसे क्लिपबोर्ड में लिखने की कोशिश करता है। ब्राउज़र भाषा, उपनाम और लेआउट याद रखता है। एक साथ कई नाम बदलना और तस्वीरें बदलना सिर्फ़ डेमो में हैं।",
+      "Прототип работает с примерами и не читает диск или буфер обмена. При копировании пути из примера он пытается записать его в буфер. Браузер запоминает язык, псевдонимы и часть настроек окна. Массовое переименование и конвертация изображений доступны только в демо.",
+      "Le prototype utilise des exemples et ne lit ni le disque ni le presse-papiers. Si vous copiez un chemin fictif, il essaie de l’écrire dans le presse-papiers. Le navigateur mémorise la langue, les alias et la disposition. Le renommage par lot et la conversion d’images sont limités à la démo.",
+      "O protótipo usa arquivos de exemplo e não lê seu disco nem a área de transferência. Ao copiar um caminho de exemplo, ele tenta gravá-lo na área de transferência. O navegador lembra o idioma, os apelidos e o layout. Renomear em lote e converter imagens são recursos só da demonstração."
     ],
     "conflictQ": [
       "复制或移动遇到同名文件怎么办？",
@@ -1052,14 +1052,14 @@
       "Só com sua permissão o site usa Google Analytics 4 e PVUV para medir visualizações, visitantes, origem, dispositivos, tempo, rolagem e cliques. O Google pode usar cookies. O PVUV funciona sem cookies. O navegador salva sua escolha. Mude a qualquer momento no rodapé. O app e a demonstração completa não carregam esses serviços."
     ],
     "candidateStatsA": [
-      "这个预览站和完整演示都不加载 Google Analytics 4 或 PVUV。演示会在浏览器中保存语言和部分布局偏好，刷新后会恢复默认手势。",
-      "This preview site and the full demo do not load Google Analytics 4 or PVUV. The demo saves your language and some layout preferences in your browser. Reloading restores the default gestures.",
-      "Este sitio de prueba y la demo completa no cargan Google Analytics 4 ni PVUV. La demo guarda el idioma y algunas preferencias de diseño en el navegador. Al recargar se restablecen los gestos predeterminados.",
-      "لا يحمّل موقع المعاينة ولا العرض التجريبي الكامل Google Analytics 4 أو PVUV. يحفظ العرض اللغة وبعض تفضيلات التخطيط في المتصفح. تعود الإيماءات الافتراضية عند إعادة تحميل الصفحة.",
-      "यह पूर्वावलोकन साइट और पूरा डेमो Google Analytics 4 या PVUV लोड नहीं करते। डेमो आपकी भाषा और लेआउट की कुछ प्राथमिकताएँ ब्राउज़र में सहेजता है। पेज फिर से लोड करने पर डिफ़ॉल्ट जेस्चर बहाल हो जाते हैं।",
-      "На этом тестовом сайте и в полной демоверсии Google Analytics 4 и PVUV не загружаются. Демоверсия сохраняет язык и часть настроек интерфейса в браузере. При перезагрузке страницы восстанавливаются стандартные жесты.",
-      "Ni ce site de prévisualisation ni la démo complète ne chargent Google Analytics 4 ou PVUV. La démo conserve la langue et certaines préférences d’affichage dans le navigateur. Recharger la page rétablit les gestes par défaut.",
-      "Este site de prévia e a demonstração completa não carregam o Google Analytics 4 nem o PVUV. A demonstração salva o idioma e algumas preferências de layout no navegador. Recarregar a página restaura os gestos padrão."
+      "这个预览站和完整演示都不加载 Google Analytics 4 或 PVUV。演示会在浏览器中保存语言、别名和部分布局偏好，刷新后会恢复默认手势。",
+      "This preview site and the full demo do not load Google Analytics 4 or PVUV. The demo saves your language, aliases and some layout preferences in your browser. Reloading restores the default gestures.",
+      "Este sitio de prueba y la demo completa no cargan Google Analytics 4 ni PVUV. La demo guarda el idioma, los alias y algunas preferencias de diseño en el navegador. Al recargar se restablecen los gestos predeterminados.",
+      "لا يحمّل موقع المعاينة ولا العرض التجريبي الكامل Google Analytics 4 أو PVUV. يحفظ العرض اللغة والأسماء المستعارة وبعض تفضيلات التخطيط في المتصفح. تعود الإيماءات الافتراضية عند إعادة تحميل الصفحة.",
+      "यह पूर्वावलोकन साइट और पूरा डेमो Google Analytics 4 या PVUV लोड नहीं करते। डेमो आपकी भाषा, उपनाम और लेआउट की कुछ प्राथमिकताएँ ब्राउज़र में सहेजता है। पेज फिर से लोड करने पर डिफ़ॉल्ट जेस्चर बहाल हो जाते हैं।",
+      "На этом тестовом сайте и в полной демоверсии Google Analytics 4 и PVUV не загружаются. Демоверсия сохраняет язык, псевдонимы и часть настроек интерфейса в браузере. При перезагрузке страницы восстанавливаются стандартные жесты.",
+      "Ni ce site de prévisualisation ni la démo complète ne chargent Google Analytics 4 ou PVUV. La démo conserve la langue, les alias et certaines préférences d’affichage dans le navigateur. Recharger la page rétablit les gestes par défaut.",
+      "Este site de prévia e a demonstração completa não carregam o Google Analytics 4 nem o PVUV. A demonstração salva o idioma, os apelidos e algumas preferências de layout no navegador. Recarregar a página restaura os gestos padrão."
     ],
     "installTitle": [
       "在 Mac 上使用 Twinly",
@@ -1202,14 +1202,14 @@
       "Do Windows para o Mac – Atalhos de arquivos no Finder e no Twinly"
     ],
     "switchDescription": [
-      "在 Mac 上，Finder 用 ⌘O 打开文件、回车改名，Twinly 用回车打开、F2 改名。对照两款应用的快捷键，看看改名时怎样保留扩展名，以及怎样把文件从下载目录移到项目文件夹。",
-      "Finder opens files with ⌘O and renames them with Return. Twinly uses Enter and F2. Compare Mac shortcuts for renaming files and moving them between folders.",
-      "En Mac, Finder abre archivos con ⌘O y los renombra con Intro. Twinly usa Intro y F2. Compara los atajos de ambas apps para renombrar y mover archivos.",
-      "في Finder، اضغط على Command-O لفتح الملف أو Return لتغيير اسمه. يستخدم Twinly مفتاحي Enter وF2. قارن اختصارات التطبيقين لنقل الملفات وتغيير أسمائها.",
-      "Mac पर Finder में ⌘O से फ़ाइल खोलें और Return से नाम बदलें। Twinly में यही काम Enter और F2 से होते हैं। जानें कि एक्सटेंशन कैसे बचाएँ और फ़ाइल दूसरे फ़ोल्डर में कैसे ले जाएँ।",
-      "В Finder нажмите ⌘O, чтобы открыть файл, и Return, чтобы переименовать. В Twinly для этого служат Enter и F2. Узнайте, как сохранить расширение и переместить файл.",
-      "Sur Mac, le Finder utilise ⌘O pour ouvrir un fichier et Retour pour le renommer. Twinly utilise Entrée et F2. Comparez les raccourcis pour gérer vos fichiers.",
-      "No Mac, o Finder abre arquivos com ⌘O e renomeia com Return. O Twinly usa Enter e F2. Compare os atalhos para renomear e mover arquivos entre pastas."
+      "对照 Finder 和 Twinly 的 Mac 快捷键。用回车打开文件、F2 改名并保留扩展名，给收藏项、颜色标签和标签页取别名，或用 ⌘X 和 ⌘V 移动文件。",
+      "Compare Finder and Twinly shortcuts on Mac. Open files with Enter, rename with F2, set aliases for favorites, color tags and tabs, and move files with ⌘X and ⌘V.",
+      "Compara los atajos de Finder y Twinly en Mac. Usa Intro para abrir, F2 para renombrar o dar alias a favoritos, etiquetas y pestañas, y ⌘X y ⌘V para mover archivos.",
+      "قارن اختصارات Finder وTwinly على Mac. افتح الملفات بمفتاح Enter وغيّر أسماءها بمفتاح F2، أو اختر أسماء مستعارة للمفضلة والوسوم والتبويبات. انقل الملفات باستخدام ⌘X و⌘V.",
+      "Mac पर Finder और Twinly के शॉर्टकट की तुलना करें। Enter से फ़ाइल खोलें, F2 से नाम बदलें या पसंदीदा, रंगीन टैग और टैब के उपनाम रखें। ⌘X और ⌘V से फ़ाइलें ले जाएँ।",
+      "Сравните сочетания клавиш Finder и Twinly на Mac. Enter открывает файлы, F2 меняет имя файла или псевдоним папки в избранном, метки и вкладки. ⌘X и ⌘V перемещают файлы.",
+      "Comparez les raccourcis de Finder et Twinly sur Mac. Entrée ouvre un fichier, F2 le renomme ou attribue un alias à un favori, une étiquette ou un onglet. ⌘X et ⌘V déplacent les fichiers.",
+      "Compare os atalhos do Finder e do Twinly no Mac. Use Enter para abrir, F2 para renomear ou dar apelidos a favoritos, etiquetas e abas, e ⌘X e ⌘V para mover arquivos."
     ],
     "switchHeading": [
       "Mac 上能用回车打开文件、F2 改名吗？",
@@ -1232,14 +1232,14 @@
       "Do Windows para o Mac"
     ],
     "switchIntro": [
-      "可以。在 Twinly 中选中一个文件，默认按回车打开，按 F2 改名。这组快捷键只在 Twinly 内生效，Finder 的操作保持原样。",
-      "Yes. Select a file in Twinly and press Enter to open it or F2 to rename it. These defaults apply only in Twinly. Your Finder shortcuts stay the same.",
-      "Sí. En Twinly, selecciona un archivo y pulsa Intro para abrirlo o F2 para cambiarle el nombre. Estos atajos predeterminados solo se aplican en Twinly. Los de Finder siguen igual.",
-      "نعم. حدّد ملفًا في Twinly واضغط على Enter لفتحه أو F2 لتغيير اسمه. تسري هذه الاختصارات الافتراضية داخل Twinly فقط، وتبقى اختصارات Finder كما هي.",
-      "हाँ। Twinly में फ़ाइल चुनें और खोलने के लिए Enter दबाएँ या नाम बदलने के लिए F2 दबाएँ। ये डिफ़ॉल्ट शॉर्टकट सिर्फ़ Twinly में काम करते हैं। Finder के शॉर्टकट वही रहते हैं।",
-      "В Twinly выберите файл и нажмите Enter, чтобы открыть его, или F2, чтобы переименовать. Эти настройки по умолчанию действуют только в Twinly. Клавиши в Finder работают как прежде.",
-      "Oui. Dans Twinly, sélectionnez un fichier et appuyez sur Entrée pour l’ouvrir ou sur F2 pour le renommer. Ces raccourcis par défaut sont propres à Twinly. Ceux du Finder restent inchangés.",
-      "Sim. No Twinly, selecione um arquivo e pressione Enter para abrir ou F2 para renomear. Esses atalhos padrão valem apenas no Twinly. Os atalhos do Finder continuam iguais."
+      "可以。在 Twinly 中选中一个文件，默认按回车打开，按 F2 改名。这组快捷键只在 Twinly 内生效，Finder 的操作保持原样。点击收藏项、颜色标签或标签页后按 F2，只会修改在 Twinly 中显示的别名。",
+      "Yes. Select a file in Twinly and press Enter to open it or F2 to rename it. These defaults apply only in Twinly. Your Finder shortcuts stay the same. Click a favorite, color tag or tab and press F2 to change only its display name in Twinly.",
+      "Sí. En Twinly, selecciona un archivo y pulsa Intro para abrirlo o F2 para cambiarle el nombre. Estos atajos predeterminados solo se aplican en Twinly. Los de Finder siguen igual. Si haces clic en un favorito, una etiqueta de color o una pestaña y pulsas F2, solo cambias su alias en Twinly.",
+      "نعم. حدّد ملفًا في Twinly واضغط على Enter لفتحه أو F2 لتغيير اسمه. تسري هذه الاختصارات الافتراضية داخل Twinly فقط، وتبقى اختصارات Finder كما هي. انقر على عنصر في المفضلة أو وسم ملوّن أو تبويب ثم اضغط على F2 لتغيير اسمه المعروض في Twinly فقط.",
+      "हाँ। Twinly में फ़ाइल चुनें और खोलने के लिए Enter दबाएँ या नाम बदलने के लिए F2 दबाएँ। ये डिफ़ॉल्ट शॉर्टकट सिर्फ़ Twinly में काम करते हैं। Finder के शॉर्टकट वही रहते हैं। पसंदीदा आइटम, रंगीन टैग या टैब पर क्लिक करके F2 दबाने से सिर्फ़ Twinly में दिखने वाला नाम बदलता है।",
+      "В Twinly выберите файл и нажмите Enter, чтобы открыть его, или F2, чтобы переименовать. Эти настройки по умолчанию действуют только в Twinly. Клавиши в Finder работают как прежде. Если нажать на папку в избранном, цветную метку или вкладку и нажать F2, изменится только имя в Twinly.",
+      "Oui. Dans Twinly, sélectionnez un fichier et appuyez sur Entrée pour l’ouvrir ou sur F2 pour le renommer. Ces raccourcis par défaut sont propres à Twinly. Ceux du Finder restent inchangés. Cliquez sur un favori, une étiquette de couleur ou un onglet et appuyez sur F2 pour changer uniquement son nom dans Twinly.",
+      "Sim. No Twinly, selecione um arquivo e pressione Enter para abrir ou F2 para renomear. Esses atalhos padrão valem apenas no Twinly. Os atalhos do Finder continuam iguais. Clique em um favorito, uma etiqueta colorida ou uma aba e pressione F2 para mudar apenas o nome exibido no Twinly."
     ],
     "switchCompare": [
       "Finder 和 Twinly 的默认快捷键",
@@ -1270,6 +1270,26 @@
       "Выберите в Twinly файл «План.черновик.pdf» и нажмите F2. Выделится только «План.черновик». Введите «План.итог», и расширение .pdf сохранится. Нажмите Enter для подтверждения или Esc для отмены.",
       "Dans Twinly, sélectionnez Plan.brouillon.pdf et appuyez sur F2. Seule la partie Plan.brouillon est sélectionnée. Saisissez Plan.final pour conserver l’extension .pdf. Validez avec Entrée ou annulez avec Échap.",
       "Selecione Plano.rascunho.pdf no Twinly e pressione F2. Só a parte Plano.rascunho fica selecionada. Digite Plano.final para manter a extensão .pdf. Pressione Enter para confirmar ou Esc para cancelar."
+    ],
+    "aliasTitle": [
+      "怎样只改显示名称？",
+      "How do I change just the display name?",
+      "¿Cómo cambio solo el nombre visible?",
+      "كيف أغيّر الاسم المعروض فقط؟",
+      "सिर्फ़ दिखने वाला नाम कैसे बदलें?",
+      "Как изменить только отображаемое имя?",
+      "Comment changer uniquement le nom affiché ?",
+      "Como alterar apenas o nome exibido?"
+    ],
+    "aliasBody": [
+      "例如，要把收藏夹里的「客户项目」显示为「本周」，点击这条收藏，按 F2，输入「本周」并按回车。也可以右键选「修改别名」。磁盘上的目录名和 Finder 标签保持原样。清空后确认可恢复默认名称，按 Esc 可取消。",
+      "To show a favorite called “Client projects” as “This week”, click it, press F2, type “This week” and press Return. You can also right-click and choose Edit Alias. Folder names on disk and Finder tags stay the same. Clear the field and confirm to restore the default, or press Esc to cancel.",
+      "Para mostrar el favorito «Proyectos» como «Esta semana», haz clic en él, pulsa F2, escribe «Esta semana» y pulsa Intro. También puedes hacer clic derecho y elegir Editar alias. La carpeta en disco y las etiquetas de Finder no cambian. Borra el texto y confirma para restaurar el nombre o pulsa Esc para cancelar.",
+      "لعرض «مشاريع العملاء» في المفضلة باسم «هذا الأسبوع»، انقر على العنصر واضغط على F2 واكتب «هذا الأسبوع» ثم اضغط على Enter. يمكنك أيضًا النقر بزر الفأرة الأيمن واختيار «تعديل الاسم المستعار». يبقى اسم المجلد على القرص ووسوم Finder كما هي. أفرغ الحقل وأكّد لاستعادة الاسم أو اضغط على Esc للإلغاء.",
+      "पसंदीदा में «प्रोजेक्ट» को «इस हफ़्ते» के नाम से दिखाने के लिए उस पर क्लिक करें, F2 दबाएँ, «इस हफ़्ते» लिखें और Enter दबाएँ। आप राइट-क्लिक करके «उपनाम बदलें» भी चुन सकते हैं। डिस्क पर फ़ोल्डर का नाम और Finder के टैग वही रहेंगे। मूल नाम के लिए फ़ील्ड खाली करके पुष्टि करें या रद्द करने के लिए Esc दबाएँ।",
+      "Чтобы в избранном папка «Проекты» отображалась как «На этой неделе», нажмите на неё, нажмите F2, введите «На этой неделе» и нажмите Enter. Можно также выбрать «Изменить псевдоним» в контекстном меню. Имя папки на диске и метки Finder не изменятся. Очистите поле и подтвердите, чтобы вернуть исходное имя. Esc отменяет ввод.",
+      "Pour afficher le favori « Projets clients » sous le nom « Cette semaine », cliquez dessus, appuyez sur F2, saisissez « Cette semaine » et validez avec Entrée. Un clic droit permet aussi de choisir « Modifier l’alias ». Le nom du dossier sur le disque et les étiquettes du Finder restent inchangés. Videz le champ et validez pour rétablir le nom ou appuyez sur Échap pour annuler.",
+      "Para exibir o favorito “Projetos” como “Esta semana”, clique nele, pressione F2, digite “Esta semana” e pressione Enter. Você também pode clicar com o botão direito e escolher Editar apelido. O nome da pasta no disco e as etiquetas do Finder permanecem iguais. Limpe o campo e confirme para restaurar o nome ou pressione Esc para cancelar."
     ],
     "switchMoveTitle": [
       "剪切后，文件去哪了？",

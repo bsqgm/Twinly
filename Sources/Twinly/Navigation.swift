@@ -23,9 +23,18 @@ enum Order: Int, CaseIterable, Codable {
     var title: String { [L("名称"), L("修改时间"), L("大小"), L("原始顺序")][rawValue] }
 }
 
+/// 别名只用于单行显示，不做文件名校验。清空或填回默认名称后继续跟随目录和界面语言变化。
+func displayAlias(_ input: String, defaultName: String) -> String? {
+    let value = input.components(separatedBy: .newlines).joined(separator: " ")
+        .trimmingCharacters(in: .whitespacesAndNewlines)
+    return value.isEmpty || value == defaultName ? nil : value
+}
+
 /// 每个标签有自己的导航栈。选中项按路径记录，避免排序或刷新后错误地选中同一行号的其他文件。
 final class BrowserTab {
     var location: URL
+    // 绑定到标签页本身。切换目录、跨栏拖动时保留，另开同一路径的标签页不会共用。
+    var alias: String?
     var back: [URL] = []
     var forward: [URL] = []
     /// 从最近项目、标签或废纸篓后退时，先回到打开集合前的目录。
@@ -106,10 +115,12 @@ final class BrowserTab {
         var scope: CollectionScope?
         // 旧窗口和固定页没有该字段，按历史默认行为开启置顶。
         var foldersFirst: Bool? = nil
+        var alias: String? = nil
     }
 
     var savedPage: SavedPage {
-        SavedPage(location: location, view: view, order: order, ascending: ascending, iconSize: iconSize, scope: scope, foldersFirst: foldersFirst)
+        SavedPage(location: location, view: view, order: order, ascending: ascending, iconSize: iconSize,
+                  scope: scope, foldersFirst: foldersFirst, alias: alias)
     }
 
     var pin: SavedPage? { pinned ? savedPage : nil }
@@ -121,6 +132,7 @@ final class BrowserTab {
         if case .color(let value) = saved.scope, !Labels.order.contains(value) { return nil }
         self.init(url, view: saved.view)
         self.pinned = pinned
+        alias = saved.alias
         scope = saved.scope
         order = saved.order
         ascending = saved.ascending
@@ -141,6 +153,7 @@ final class BrowserTab {
 
     func copyTab() -> BrowserTab {
         let clone = BrowserTab(location, view: view)
+        clone.alias = alias
         clone.back = back
         clone.forward = forward
         clone.order = order
@@ -164,7 +177,7 @@ final class TabBook {
     private(set) var selected = 0
     private var closed: [(Int, BrowserTab)] = []
     var current: BrowserTab { items[selected] }
-    var lastClosed: URL? { closed.last?.1.location }
+    var lastClosed: BrowserTab? { closed.last?.1 }
     var pinCount: Int { items.prefix { $0.pinned }.count }
 
     init(_ tab: BrowserTab) { items = [tab] }
@@ -269,9 +282,40 @@ struct Favorites: Codable, Equatable {
     struct Link: Codable, Equatable {
         var url: URL
         var group: UUID?
+        var alias: String?
+        var title: String { alias ?? Directory.title(url) }
     }
     private(set) var groups: [Group] = []
     private(set) var links: [Link] = []
+    // 随收藏一起跨窗口保存。旧数据不含此字段，颜色编号仍与 Finder 一一对应。
+    private var labelAliases: [Int: String]?
+
+    func labelTitle(_ number: Int) -> String { labelAliases?[number] ?? Labels.title(number) }
+
+    func scopeTitle(_ scope: CollectionScope) -> String {
+        if case .color(let color) = scope { return L("标签 · ") + labelTitle(color) }
+        return scope.title
+    }
+
+    /// 标题栏优先使用本页别名，地址栏始终展示真实路径或集合名称。
+    func tabTitle(_ tab: BrowserTab) -> String {
+        tab.alias ?? tab.scope.map(scopeTitle) ?? tab.title
+    }
+
+    mutating func nameLabel(_ number: Int, _ input: String) {
+        guard Labels.order.contains(number) else { return }
+        var names = labelAliases ?? [:]
+        names[number] = displayAlias(input, defaultName: Labels.title(number))
+        labelAliases = names.isEmpty ? nil : names
+    }
+
+    /// 编辑期间其他窗口可能已移除或移动了收藏，不重新添加过期路径。
+    @discardableResult
+    mutating func nameLink(_ url: URL, _ input: String) -> Bool {
+        guard let index = links.firstIndex(where: { $0.url.path == url.path }) else { return false }
+        links[index].alias = displayAlias(input, defaultName: Directory.title(url))
+        return true
+    }
 
     func contains(_ url: URL) -> Bool { links.contains { $0.url.path == url.path } }
 
@@ -308,9 +352,12 @@ struct Favorites: Codable, Equatable {
             guard let i = groups.firstIndex(where: { $0.id == group }) else { return }
             groups[i].collapsed = false
         }
+        // 拖放排序与重新分组都经过这里，复用原记录以免丢失别名。
+        var link = links.first { $0.url.path == url.path } ?? Link(url: url, group: group)
+        link.group = group
         remove(url)
         let i = links.firstIndex { $0.url.path == before?.path && $0.group == group } ?? links.count
-        links.insert(Link(url: url, group: group), at: i)
+        links.insert(link, at: i)
     }
 
     /// 只在当前分组内寻找相邻收藏。其他组在底层数组中的插入顺序不影响挪动结果。

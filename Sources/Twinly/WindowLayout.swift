@@ -84,7 +84,8 @@ final class TopBar: Surface, NSSearchFieldDelegate {
         guard let host else { return }
         let pane = host.active
         back.isEnabled = pane.tab.backTarget != nil
-        search.placeholderString = pane.tab.scope != nil ? L("搜索{0}", pane.tab.title) : (pane.tab.filter.deep ? L("搜索此目录和子目录") : L("搜索当前目录"))
+        search.placeholderString = pane.tab.scope.map { L("搜索{0}", host.favorites.scopeTitle($0)) }
+            ?? (pane.tab.filter.deep ? L("搜索此目录和子目录") : L("搜索当前目录"))
         forward.isEnabled = !pane.tab.forward.isEmpty
         up.isEnabled = pane.tab.parentTarget != nil
         dual.selected = host.dual

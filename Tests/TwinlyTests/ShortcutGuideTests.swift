@@ -13,6 +13,7 @@ final class ShortcutGuideTests: XCTestCase {
         XCTAssertEqual(titles("⌘C"), ["复制文件"])
         XCTAssertEqual(titles("复制路径"), ["复制完整路径"])
         XCTAssertEqual(titles("改名"), titles("F2"))
+        XCTAssertEqual(titles("别名"), titles("F2"))
         XCTAssertEqual(titles("删除"), titles("cmd+delete"))
         XCTAssertEqual(titles("访达"), titles("Finder"))
         XCTAssertEqual(titles("双指"), ["返回上级目录", "进入文件夹", "后退", "前进"])

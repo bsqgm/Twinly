@@ -100,9 +100,10 @@ final class IntegrationSettings: NSWindowController {
 
         label(L("窗口"), 24, 344, size: 14, bold: true)
         toggle(restoreWindows, L("重新打开时恢复上次的窗口和标签页"), 390)
-        let restoreNote = L("仅在本机保存目录和布局，关闭后清除记录，固定标签页保留。")
+        let restoreNote = L("目录、标签页别名和布局保存在本机。关闭后仅保留固定标签页。")
         restoreWindows.setAccessibilityHelp(restoreNote)
-        note(NSTextField(wrappingLabelWithString: restoreNote), inset, 415, textWidth, 21)
+        // 长译文允许折成两行，说明位于开关下方，可使用整行宽度。
+        note(NSTextField(wrappingLabelWithString: restoreNote), inset, 411, right - inset, 31)
 
         label(L("从其他应用打开"), 24, 464, size: 14, bold: true)
         label(L("外部文件夹的打开位置"), inset, 514, width: 290)

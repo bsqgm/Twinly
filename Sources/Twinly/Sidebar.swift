@@ -119,7 +119,7 @@ final class FavoriteList: Surface, NSDraggingSource, NSViewToolTipOwner {
         }
         func links(_ group: UUID?) {
             let matches = host.favorites.links.filter { $0.group == group }
-            for link in matches { append(.favorite, Directory.title(link.url), nil, link.url, group) }
+            for link in matches { append(.favorite, link.title, nil, link.url, group) }
             if matches.isEmpty {
                 append(.empty, group == nil && !host.favorites.groups.isEmpty ? L("拖到这里取消分组") : L("拖入文件夹即可收藏"), nil, nil, group)
             }
@@ -147,7 +147,7 @@ final class FavoriteList: Surface, NSDraggingSource, NSViewToolTipOwner {
         }
         append(.heading, L("标签"))
         if !folded.contains(L("标签")) {
-            for color in Labels.order { append(.location, Labels.title(color), "circle.fill", scope: .color(color)) }
+            for color in Labels.order { append(.location, host.favorites.labelTitle(color), "circle.fill", scope: .color(color)) }
         }
         neededHeight = y + 10
         if let clip = enclosingScrollView?.contentSize {
@@ -258,10 +258,17 @@ final class FavoriteList: Surface, NSDraggingSource, NSViewToolTipOwner {
         case .group:
             guard let id = row.group else { return }
             if distance < 29 { present(host.groupMenu(id), event: event) }
-            else { host.favorites.toggleGroup(id); host.saveFavorites() }
+            else {
+                host.activate(host.active)
+                host.favorites.toggleGroup(id)
+                host.saveFavorites()
+                host.renameTarget = .group(id)
+            }
         case .location, .favorite:
-            if let scope = row.scope { host.active.showCollection(scope) }
-            else if let url = row.url {
+            if let scope = row.scope {
+                host.active.showCollection(scope)
+                if case .color(let number) = scope { host.renameTarget = .label(number) }
+            } else if let url = row.url {
                 if row.kind == .favorite && distance < 29 { present(host.locationMenu(url), event: event) }
                 else { dragStart = (url, point) }
             }
@@ -271,9 +278,13 @@ final class FavoriteList: Surface, NSDraggingSource, NSViewToolTipOwner {
 
     override func mouseUp(with event: NSEvent) {
         defer { dragStart = nil }
-        guard let (url, _) = dragStart, let host, row(event)?.url == url else { return }
+        guard let (url, _) = dragStart, let host, let row = row(event), row.url == url else { return }
         if event.modifierFlags.contains(.command) { host.active.addTab(url) }
-        else { host.active.go(url) }
+        else {
+            host.active.go(url)
+            // 常用位置即使与某项收藏指向同一路径，也不应接管文件改名。
+            if row.kind == .favorite { host.renameTarget = .favorite(url) }
+        }
     }
 
     override func otherMouseDown(with event: NSEvent) {
@@ -283,7 +294,11 @@ final class FavoriteList: Surface, NSDraggingSource, NSViewToolTipOwner {
 
     override func rightMouseDown(with event: NSEvent) {
         guard let host, let row = row(event) else { return }
-        if row.scope == .trash { present(host.trashMenu([]), event: event) }
+        if case .color(let number) = row.scope {
+            let menu = NSMenu()
+            host.addAliasItem(to: menu, for: .label(number))
+            present(menu, event: event)
+        } else if row.scope == .trash { present(host.trashMenu([]), event: event) }
         else if let url = row.url { present(host.locationMenu(url), event: event) }
         else if let group = row.group { present(host.groupMenu(group), event: event) }
         else if row.kind == .pins || row.kind == .empty { host.editGroup(nil) }

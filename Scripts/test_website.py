@@ -205,6 +205,10 @@ class WebsiteTests(unittest.TestCase):
                     for marker in ("caption", 'id="preferences"', 'id="consent"'):
                         self.assertIn(marker, html)
                     if page == "switch":
+                        # 同一条 F2 命令按点击目标分流，八语指南都要能直达别名操作。
+                        doc.one("a", href="#alias")
+                        doc.one("section", id="alias")
+                        self.assertIn(t["aliasBody"], html)
                         self.assertEqual(len(doc.all("th", scope="row")), 4)
                         for key in ("⌘O", "Return", "Enter", "F2", "⌘C", "⌥⌘V", "⌘X", "⌘V"):
                             self.assertIn(">" + key + "</kbd>", html)

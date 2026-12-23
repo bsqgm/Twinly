@@ -112,6 +112,10 @@ final class BrowserPane: Surface {
 
     func activate() { windowHost?.activate(self) }
 
+    func title(for page: BrowserTab) -> String {
+        windowHost?.favorites.tabTitle(page) ?? page.alias ?? page.title
+    }
+
     func start() { read(tab.location, newTab: true) }
 
     private func rememberScroll() {
