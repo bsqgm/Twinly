@@ -50,13 +50,18 @@ def website_download() -> releases.Release | releases.ManualDownload | None:
     return RELEASES[0] if RELEASES else MANUAL
 
 
+def uses_name_dialog(item: releases.Download | None) -> bool:
+    """只为仍使用改名对话框的首个预览包附注，避免后续下载沿用旧说明。"""
+    return isinstance(item, releases.ManualDownload) and (item.version, item.preview) == ("0.3.0", 1)
+
+
 VERSION = website_download().version if website_download() else SOURCE_VERSION
 TEMPLATE = (WEB / "template.html").read_text(encoding="utf-8")
 PREVIEW = WEB / "index.html"
 SLOT = re.compile(r"{{([a-zA-Z][a-zA-Z0-9]*)}}")
 # 固定分区只处理模板本身，保持译文与模板指令分离。外层先处理，再选择对应的文章。
 BLOCKS = {key: re.compile(r"^ *{{#" + key + r"}}\n(.*?)^ *{{/" + key + r"}}\n", re.M | re.S)
-          for key in ("home", "article", "switch", "pane", "analytics", "manual")}
+          for key in ("home", "article", "switch", "pane", "analytics", "manual", "nameDialog")}
 
 
 def alternates(page: str) -> dict[str, str]:
@@ -203,7 +208,8 @@ def structured_data(lang: str, t: dict[str, str], page: str) -> str:
             "operatingSystem": f"macOS {minimum_system()}+",
             "inLanguage": list(LOCALES), "sameAs": REPO,
             "screenshot": image, "image": ORIGIN + "/Twinly.svg",
-            "featureList": [t["paneLabel"], t["shortcutTitle"], t["keyCut"], t["keyNew"], t["gestureTitle"], t["updateTitle"]],
+            "featureList": [t["paneLabel"], t["shortcutTitle"], t["keyRename"], t["keyCut"],
+                            t["keyNew"], t["gestureTitle"], t["updateTitle"]],
         },
         document,
     ]
@@ -310,6 +316,8 @@ def render(lang: str, t: dict[str, str], verification: str = "", *, page: str = 
     active = {page}
     if manual:
         active.add("manual")
+    if uses_name_dialog(item):
+        active.add("nameDialog")
     if not is_home:
         active.add("article")
     if tracking:
@@ -332,7 +340,8 @@ def render(lang: str, t: dict[str, str], verification: str = "", *, page: str = 
 
     texts = {key: escape(value) for key, value in t.items()}
     if lang == "ar":
-        # 文字按阿拉伯语方向阅读，保留文件名、扩展名和快捷键的物理顺序。
+        # 文字按阿拉伯语方向阅读，保留版本号、文件名、扩展名和快捷键的物理顺序。
+        texts["manualNames"] = re.sub(r"\d+\.\d+\.\d+-preview\.\d+", r'<bdi dir="ltr">\g<0></bdi>', texts["manualNames"])
         for key in ("switchRenameBody", "switchMoveBody", "paneStep1Body", "paneConflictBody", "paneTip"):
             texts[key] = re.sub(r"Aurora(?: نسخة)?\.jpg|Plan\.(?:draft|final)(?:\.pdf)?|\.pdf|[⇧⌥]*⌘[A-Z]",
                                 r'<bdi dir="ltr">\g<0></bdi>', texts[key])
@@ -434,7 +443,9 @@ def facts(translated: dict[str, dict[str, str]]) -> str:
         "", f"## {en['guidesTitle']}", "",
         *(f"- [{translated[code][page + 'Heading']}]({url})"
           for page, urls in PAGE_URLS.items() if page != "home" for code, url in urls.items()),
-        "", en["switchIntro"], "", en["paneIntro"], "", en["conflictA"], "", en["trashA"],
+        "", en["switchIntro"], "", en["aliasInline"], "", en["groupNames"],
+        *(["", en["manualNames"]] if uses_name_dialog(item) else []),
+        "", en["paneIntro"], "", en["conflictA"], "", en["trashA"],
         "", f"- [{en['shortcuts']}]({URLS['en']}#shortcuts)",
         f"- [{en['demoLabel']}]({URLS['en']}#demo)",
         "", f"## {en['gestureTitle']}", "", en["gestureIntro"], "",

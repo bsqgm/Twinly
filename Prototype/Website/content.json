@@ -572,14 +572,14 @@
       "Abrir o arquivo selecionado"
     ],
     "keyRename": [
-      "文件改名或修改别名",
-      "Rename a file or edit an alias",
-      "Renombrar un archivo o editar un alias",
-      "تغيير اسم ملف أو تعديل اسم مستعار",
-      "फ़ाइल का नाम या उपनाम बदलें",
-      "Изменить имя файла или псевдоним",
-      "Renommer un fichier ou modifier un alias",
-      "Renomear um arquivo ou editar um apelido"
+      "改文件名、分组名或别名",
+      "Rename files or groups, edit aliases",
+      "Renombrar archivos, grupos o alias",
+      "تغيير اسم ملف أو مجموعة أو اسم مستعار",
+      "फ़ाइल या समूह का नाम या उपनाम बदलें",
+      "Имя файла, группы или псевдоним",
+      "Renommer fichiers, groupes ou alias",
+      "Nome do arquivo, grupo ou apelido"
     ],
     "keyPath": [
       "编辑地址栏路径",
@@ -1202,14 +1202,14 @@
       "Do Windows para o Mac – Atalhos de arquivos no Finder e no Twinly"
     ],
     "switchDescription": [
-      "对照 Finder 和 Twinly 的 Mac 快捷键。用回车打开文件、F2 改名并保留扩展名，给收藏项、颜色标签和标签页取别名，或用 ⌘X 和 ⌘V 移动文件。",
-      "Compare Finder and Twinly shortcuts on Mac. Open files with Enter, rename with F2, set aliases for favorites, color tags and tabs, and move files with ⌘X and ⌘V.",
-      "Compara los atajos de Finder y Twinly en Mac. Usa Intro para abrir, F2 para renombrar o dar alias a favoritos, etiquetas y pestañas, y ⌘X y ⌘V para mover archivos.",
-      "قارن اختصارات Finder وTwinly على Mac. افتح الملفات بمفتاح Enter وغيّر أسماءها بمفتاح F2، أو اختر أسماء مستعارة للمفضلة والوسوم والتبويبات. انقل الملفات باستخدام ⌘X و⌘V.",
-      "Mac पर Finder और Twinly के शॉर्टकट की तुलना करें। Enter से फ़ाइल खोलें, F2 से नाम बदलें या पसंदीदा, रंगीन टैग और टैब के उपनाम रखें। ⌘X और ⌘V से फ़ाइलें ले जाएँ।",
-      "Сравните сочетания клавиш Finder и Twinly на Mac. Enter открывает файлы, F2 меняет имя файла или псевдоним папки в избранном, метки и вкладки. ⌘X и ⌘V перемещают файлы.",
-      "Comparez les raccourcis de Finder et Twinly sur Mac. Entrée ouvre un fichier, F2 le renomme ou attribue un alias à un favori, une étiquette ou un onglet. ⌘X et ⌘V déplacent les fichiers.",
-      "Compare os atalhos do Finder e do Twinly no Mac. Use Enter para abrir, F2 para renomear ou dar apelidos a favoritos, etiquetas e abas, e ⌘X e ⌘V para mover arquivos."
+      "对照 Finder 和 Twinly 的 Mac 快捷键。回车打开文件，用 F2 改文件名并保留扩展名、改收藏分组名或设置别名，用 ⌘X 和 ⌘V 移动文件。",
+      "Compare Finder and Twinly shortcuts on Mac. Open files with Enter, use F2 to rename files and favorite groups or edit aliases, and move files with ⌘X and ⌘V.",
+      "Compara los atajos de Finder y Twinly en Mac. Intro abre archivos, F2 cambia nombres de archivos, grupos de favoritos o alias, y ⌘X y ⌘V mueven archivos.",
+      "قارن اختصارات Finder وTwinly على Mac. افتح ملفًا باستخدام Enter وغيّر اسم ملف أو مجموعة مفضلة أو اسمًا مستعارًا باستخدام F2. انقل الملفات باستخدام ⌘X و⌘V.",
+      "Mac पर Finder और Twinly के शॉर्टकट की तुलना करें। Enter से फ़ाइल खोलें, F2 से फ़ाइल या पसंदीदा समूह का नाम या उपनाम बदलें और ⌘X व ⌘V से फ़ाइलें ले जाएँ।",
+      "Сравните клавиши Finder и Twinly на Mac. Enter открывает файл, F2 меняет имя файла, группы избранного или псевдоним, ⌘X и ⌘V перемещают файлы.",
+      "Comparez les raccourcis de Finder et Twinly sur Mac. Entrée ouvre un fichier, F2 le renomme ou modifie le nom d’un groupe de favoris ou un alias. ⌘X et ⌘V déplacent les fichiers.",
+      "Compare os atalhos do Finder e do Twinly no Mac. Enter abre arquivos, F2 altera nomes de arquivos, grupos de favoritos ou apelidos, e ⌘X e ⌘V movem arquivos."
     ],
     "switchHeading": [
       "Mac 上能用回车打开文件、F2 改名吗？",
@@ -1232,14 +1232,14 @@
       "Do Windows para o Mac"
     ],
     "switchIntro": [
-      "可以。在 Twinly 中选中一个文件，默认按回车打开，按 F2 改名。这组快捷键只在 Twinly 内生效，Finder 的操作保持原样。点击收藏项、颜色标签或标签页后按 F2，只会修改在 Twinly 中显示的别名。",
-      "Yes. Select a file in Twinly and press Enter to open it or F2 to rename it. These defaults apply only in Twinly. Your Finder shortcuts stay the same. Click a favorite, color tag or tab and press F2 to change only its display name in Twinly.",
-      "Sí. En Twinly, selecciona un archivo y pulsa Intro para abrirlo o F2 para cambiarle el nombre. Estos atajos predeterminados solo se aplican en Twinly. Los de Finder siguen igual. Si haces clic en un favorito, una etiqueta de color o una pestaña y pulsas F2, solo cambias su alias en Twinly.",
-      "نعم. حدّد ملفًا في Twinly واضغط على Enter لفتحه أو F2 لتغيير اسمه. تسري هذه الاختصارات الافتراضية داخل Twinly فقط، وتبقى اختصارات Finder كما هي. انقر على عنصر في المفضلة أو وسم ملوّن أو تبويب ثم اضغط على F2 لتغيير اسمه المعروض في Twinly فقط.",
-      "हाँ। Twinly में फ़ाइल चुनें और खोलने के लिए Enter दबाएँ या नाम बदलने के लिए F2 दबाएँ। ये डिफ़ॉल्ट शॉर्टकट सिर्फ़ Twinly में काम करते हैं। Finder के शॉर्टकट वही रहते हैं। पसंदीदा आइटम, रंगीन टैग या टैब पर क्लिक करके F2 दबाने से सिर्फ़ Twinly में दिखने वाला नाम बदलता है।",
-      "В Twinly выберите файл и нажмите Enter, чтобы открыть его, или F2, чтобы переименовать. Эти настройки по умолчанию действуют только в Twinly. Клавиши в Finder работают как прежде. Если нажать на папку в избранном, цветную метку или вкладку и нажать F2, изменится только имя в Twinly.",
-      "Oui. Dans Twinly, sélectionnez un fichier et appuyez sur Entrée pour l’ouvrir ou sur F2 pour le renommer. Ces raccourcis par défaut sont propres à Twinly. Ceux du Finder restent inchangés. Cliquez sur un favori, une étiquette de couleur ou un onglet et appuyez sur F2 pour changer uniquement son nom dans Twinly.",
-      "Sim. No Twinly, selecione um arquivo e pressione Enter para abrir ou F2 para renomear. Esses atalhos padrão valem apenas no Twinly. Os atalhos do Finder continuam iguais. Clique em um favorito, uma etiqueta colorida ou uma aba e pressione F2 para mudar apenas o nome exibido no Twinly."
+      "可以。在 Twinly 里选中文件，按回车打开，按 F2 直接在原处改名。选中收藏分组时，F2 改分组名。选中收藏项、颜色标签或标签页时，F2 只改 Twinly 里显示的别名。Finder 的快捷键保持原样。",
+      "Yes. Select a file in Twinly and press Enter to open it or F2 to rename it in place. F2 also renames a selected group of favorites. On a favorite, color tag or tab, F2 changes only the name shown in Twinly. Finder shortcuts stay the same.",
+      "Sí. En Twinly, selecciona un archivo y pulsa Intro para abrirlo o F2 para renombrarlo ahí mismo. F2 también cambia el nombre de un grupo de favoritos seleccionado. En un favorito, una etiqueta de color o una pestaña, F2 solo cambia el alias en Twinly. Los atajos de Finder siguen igual.",
+      "نعم. حدّد ملفًا في Twinly واضغط على Enter لفتحه أو F2 لتغيير اسمه في مكانه. إذا حدّدت مجموعة في المفضلة، يغيّر F2 اسم المجموعة. وإذا حدّدت عنصرًا في المفضلة أو وسمًا ملوّنًا أو تبويبًا، يغيّر F2 الاسم المعروض في Twinly فقط. تبقى اختصارات Finder كما هي.",
+      "हाँ। Twinly में फ़ाइल चुनें और खोलने के लिए Enter या वहीं नाम बदलने के लिए F2 दबाएँ। पसंदीदा समूह चुनने पर F2 से समूह का नाम बदलता है। पसंदीदा आइटम, रंगीन टैग या टैब पर F2 से सिर्फ़ Twinly में दिखने वाला नाम बदलता है। Finder के शॉर्टकट वही रहते हैं।",
+      "Да. Выберите файл в Twinly и нажмите Enter, чтобы открыть его, или F2, чтобы изменить имя на месте. Для выбранной группы избранного F2 меняет имя группы. Для папки в избранном, цветной метки или вкладки меняется только имя в Twinly. Клавиши в Finder работают как прежде.",
+      "Oui. Dans Twinly, sélectionnez un fichier et appuyez sur Entrée pour l’ouvrir ou sur F2 pour le renommer sur place. F2 renomme aussi le groupe de favoris sélectionné. Pour un favori, une étiquette de couleur ou un onglet, seul le nom affiché dans Twinly change. Les raccourcis de Finder restent inchangés.",
+      "Sim. No Twinly, selecione um arquivo e pressione Enter para abrir ou F2 para renomear no local. F2 também renomeia o grupo de favoritos selecionado. Em um favorito, etiqueta colorida ou aba, F2 muda só o nome exibido no Twinly. Os atalhos do Finder continuam iguais."
     ],
     "switchCompare": [
       "Finder 和 Twinly 的默认快捷键",
@@ -1290,6 +1290,36 @@
       "Чтобы в избранном папка «Проекты» отображалась как «На этой неделе», нажмите на неё, нажмите F2, введите «На этой неделе» и нажмите Enter. Можно также выбрать «Изменить псевдоним» в контекстном меню. Имя папки на диске и метки Finder не изменятся. Очистите поле и подтвердите, чтобы вернуть исходное имя. Esc отменяет ввод.",
       "Pour afficher le favori « Projets clients » sous le nom « Cette semaine », cliquez dessus, appuyez sur F2, saisissez « Cette semaine » et validez avec Entrée. Un clic droit permet aussi de choisir « Modifier l’alias ». Le nom du dossier sur le disque et les étiquettes du Finder restent inchangés. Videz le champ et validez pour rétablir le nom ou appuyez sur Échap pour annuler.",
       "Para exibir o favorito “Projetos” como “Esta semana”, clique nele, pressione F2, digite “Esta semana” e pressione Enter. Você também pode clicar com o botão direito e escolher Editar apelido. O nome da pasta no disco e as etiquetas do Finder permanecem iguais. Limpe o campo e confirme para restaurar o nome ou pressione Esc para cancelar."
+    ],
+    "aliasInline": [
+      "用最新源码编译的应用和完整演示都支持原地编辑别名和分组名。选中后按 F2，或稍等一下再点名称。按回车、Tab 或点到别处保存有效名称，按 Esc 取消。右键菜单会显示当前绑定的改名快捷键。",
+      "In the app built from the latest source and in the full demo, you can edit aliases and group names in place. Select an item and press F2, or pause and click its name again. Press Enter or Tab or click elsewhere to save a valid name. Esc cancels the edit. The context menu shows the current rename shortcut.",
+      "En la aplicación compilada con el código más reciente y en la demo completa puedes editar alias y nombres de grupos en el mismo sitio. Selecciona un elemento y pulsa F2, o espera un momento y vuelve a hacer clic en el nombre. Pulsa Intro o Tab o haz clic fuera para guardar un nombre válido. Esc cancela la edición. El menú contextual muestra el atajo actual para cambiar el nombre.",
+      "في التطبيق المبني من أحدث شفرة مصدرية وفي العرض الكامل، يمكنك تعديل الأسماء المستعارة وأسماء المجموعات في مكانها. حدّد العنصر واضغط على F2، أو انتظر قليلًا ثم انقر على اسمه مرة أخرى. اضغط على Enter أو Tab أو انقر في مكان آخر لحفظ اسم صالح. اضغط على Esc للإلغاء. تُظهر قائمة النقر بزر الماوس الأيمن اختصار إعادة التسمية الحالي.",
+      "नवीनतम सोर्स कोड से बनाए गए ऐप और पूरे डेमो में आप उपनाम और समूह के नाम वहीं बदल सकते हैं। आइटम चुनकर F2 दबाएँ या थोड़ा रुककर नाम पर फिर क्लिक करें। मान्य नाम सहेजने के लिए Enter या Tab दबाएँ या कहीं और क्लिक करें। रद्द करने के लिए Esc दबाएँ। राइट-क्लिक मेन्यू में नाम बदलने का मौजूदा शॉर्टकट दिखता है।",
+      "В приложении из свежих исходников и в полной демоверсии можно менять псевдонимы и имена групп на месте. Выберите элемент и нажмите F2 или немного подождите и снова нажмите на имя. Чтобы сохранить допустимое имя, нажмите Enter или Tab либо щёлкните в другом месте. Esc отменяет правку. В контекстном меню показано текущее сочетание клавиш для переименования.",
+      "Dans l’application compilée à partir des dernières sources et dans la démo complète, vous pouvez modifier les alias et les noms de groupes sur place. Sélectionnez l’élément, puis appuyez sur F2 ou attendez un instant et cliquez à nouveau sur son nom. Validez un nom correct avec Entrée, Tab ou un clic ailleurs. Échap annule la modification. Le menu contextuel indique le raccourci actuel pour renommer un élément.",
+      "No app compilado com o código-fonte mais recente e na demonstração completa, você pode editar apelidos e nomes de grupos no local. Selecione um item e pressione F2 ou aguarde um instante e clique de novo no nome. Pressione Enter ou Tab ou clique fora para salvar um nome válido. Esc cancela a edição. O menu de contexto mostra o atalho atual para renomear."
+    ],
+    "groupNames": [
+      "点分组名选中分组，点箭头折叠或展开。要新建分组，点收藏夹旁带加号的文件夹图标。如果分组名为空或重复，按回车后可以在原处继续改。",
+      "Click a group name to select it and the arrow to collapse or expand it. To create a group, click the folder with a plus sign next to Favorites. If a group name is blank or already taken, pressing Enter leaves the field open so you can fix it.",
+      "Haz clic en el nombre para seleccionar el grupo y en la flecha para contraerlo o expandirlo. Para crear un grupo, pulsa la carpeta con el signo más junto a Favoritos. Si el nombre está en blanco o ya existe, al pulsar Intro el campo seguirá abierto para corregirlo.",
+      "انقر على اسم المجموعة لتحديدها وعلى السهم لطيّها أو توسيعها. لإنشاء مجموعة، انقر على رمز المجلد بعلامة الجمع بجوار المفضلة. إذا كان الاسم فارغًا أو مستخدمًا، فسيبقى الحقل مفتوحًا بعد الضغط على Enter لتصحيح الاسم.",
+      "समूह चुनने के लिए उसके नाम पर क्लिक करें और उसे समेटने या फैलाने के लिए तीर पर क्लिक करें। नया समूह बनाने के लिए पसंदीदा के पास प्लस चिह्न वाले फ़ोल्डर पर क्लिक करें। नाम खाली हो या पहले से इस्तेमाल में हो तो Enter दबाने पर भी फ़ील्ड खुली रहेगी ताकि आप नाम सुधार सकें।",
+      "Нажмите на имя группы, чтобы выбрать её, или на стрелку, чтобы свернуть или развернуть. Чтобы создать группу, нажмите на папку с плюсом рядом с избранным. Если имя пустое или уже занято, после нажатия Enter поле останется открытым для исправления.",
+      "Cliquez sur le nom du groupe pour le sélectionner, sur la flèche pour le réduire ou le développer. Pour créer un groupe, cliquez sur le dossier avec un signe plus à côté des favoris. Si le nom est vide ou déjà pris, le champ reste ouvert après un appui sur Entrée pour vous permettre de le corriger.",
+      "Clique no nome do grupo para selecioná-lo e na seta para recolher ou expandir. Para criar um grupo, clique na pasta com o sinal de mais ao lado de Favoritos. Se o nome estiver vazio ou já tiver sido usado, o campo continua aberto após pressionar Enter para você corrigir o nome."
+    ],
+    "manualNames": [
+      "手动安装版 0.3.0-preview.1 修改别名、新建或重命名分组时仍会打开对话框。",
+      "The 0.3.0-preview.1 download still opens a dialog when you edit an alias or create or rename a group.",
+      "La descarga 0.3.0-preview.1 aún abre un cuadro de diálogo al editar un alias o crear o renombrar un grupo.",
+      "يفتح إصدار التثبيت اليدوي 0.3.0-preview.1 نافذة حوار عند تعديل اسم مستعار أو إنشاء مجموعة أو تغيير اسمها.",
+      "मैन्युअल इंस्टॉल वाले 0.3.0-preview.1 में उपनाम बदलने, समूह बनाने या उसका नाम बदलने पर अब भी डायलॉग खुलता है।",
+      "В установочной версии 0.3.0-preview.1 при изменении псевдонима, создании или переименовании группы по-прежнему открывается диалоговое окно.",
+      "La version 0.3.0-preview.1 à télécharger ouvre encore une boîte de dialogue pour modifier un alias, créer ou renommer un groupe.",
+      "O pacote 0.3.0-preview.1 para instalação manual ainda abre uma caixa de diálogo ao editar um apelido, criar ou renomear um grupo."
     ],
     "switchMoveTitle": [
       "剪切后，文件去哪了？",

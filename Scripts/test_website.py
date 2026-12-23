@@ -118,9 +118,13 @@ class WebsiteTests(unittest.TestCase):
                 self.assertEqual(product["url"], web.URLS[lang])
                 self.assertEqual(product["screenshot"], web.ORIGIN + web.screenshot(lang, "light"))
                 self.assertIn(self.words[lang]["gestureTitle"], product["featureList"])
+                self.assertIn(self.words[lang]["keyRename"], product["featureList"])
+                keys = unescape(html.split('<dl class="key-list">')[1].split("</dl>")[0])
+                self.assertIn(self.words[lang]["keyRename"], keys)
                 answers = entities["FAQPage"]["mainEntity"]
                 visible = re.findall(r'<details id="faq-\w+">\s*<summary>(.*?)</summary>\s*<p>(.*?)</p>', html)
                 self.assertEqual(len(visible), len(web.FAQ))
+                self.assertIn(self.words[lang]["switchIntro"], [row["acceptedAnswer"]["text"] for row in answers])
                 self.assertEqual([(unescape(q), unescape(a)) for q, a in visible],
                                  [(row["name"], row["acceptedAnswer"]["text"]) for row in answers])
                 for key in ("accessIntro", "filesBody", "desktopBody", "revokeBody"):
@@ -212,7 +216,10 @@ class WebsiteTests(unittest.TestCase):
                         # 同一条 F2 命令按点击目标分流，八语指南都要能直达别名操作。
                         doc.one("a", href="#alias")
                         doc.one("section", id="alias")
-                        self.assertIn(t["aliasBody"], html)
+                        names = unescape(html.split('<section id="alias">')[1].split("</section>")[0])
+                        for key in ("aliasBody", "aliasInline", "groupNames"):
+                            self.assertIn(t[key], names)
+                        self.assertEqual(description, t["switchDescription"])
                         self.assertEqual(len(doc.all("th", scope="row")), 4)
                         for key in ("⌘O", "Return", "Enter", "F2", "⌘C", "⌥⌘V", "⌘X", "⌘V"):
                             self.assertIn(">" + key + "</kbd>", html)
@@ -394,6 +401,24 @@ class ManualDownloadTests(unittest.TestCase):
         # 确保构建真实读取独立的手动下载清单，避免只测到替身。
         raw = json.loads((web.WEB / "manual-download.json").read_text(encoding="utf-8"))
         self.assertEqual(web.MANUAL, releases.manual_download(raw))
+
+    def test_inline_names_match_the_download(self):
+        # 只给 0.3.0-preview.1 留下旧对话框的说明，源码演示内容始终存在。
+        for version, preview in (("0.3.0", 1), ("0.3.0", 2), ("0.3.1", 1)):
+            item = releases.manual_download({**self.record, "version": version, "preview": preview})
+            with patch.multiple(web, MANUAL=item, RELEASES=[]):
+                words = web.translations()
+                facts = web.facts(words)
+                for lang, text in words.items():
+                    with self.subTest(version=version, preview=preview, lang=lang):
+                        guide = unescape(web.render(lang, text, page="switch"))
+                        self.assertIn(text["aliasInline"], guide)
+                        legacy = (version, preview) == ("0.3.0", 1)
+                        if legacy and lang == "ar":
+                            self.assertIn('<bdi dir="ltr">0.3.0-preview.1</bdi>', guide)
+                        self.assertEqual(text["manualNames"] in re.sub(r"<[^>]+>", "", guide), legacy)
+                self.assertIn(words["en"]["aliasInline"], facts)
+                self.assertEqual(words["en"]["manualNames"] in facts, (version, preview) == ("0.3.0", 1))
 
     def test_manual_download_rejects_malformed_records(self):
         invalid = {
