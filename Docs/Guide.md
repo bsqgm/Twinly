@@ -4,12 +4,12 @@
 
 ## 下载与安装
 
-[官网安装页](https://twinly-mac.pages.dev/#install)提供 Twinly 0.3.0 手动安装版。它适用于 macOS 13 及以上版本，支持 Apple 芯片与 Intel，无需 Xcode。这个版本使用临时签名，未经 Apple 公证。
+[官网安装页](https://twinly-mac.pages.dev/#install)提供 Twinly 0.3.1 手动安装版（构建号 6）。它适用于 macOS 13 及以上版本，支持 Apple 芯片与 Intel，无需 Xcode。这个版本使用临时签名，未经 Apple 公证。
 
-1. 下载 `Twinly-0.3.0-universal.dmg`。如果保存在默认的「下载」文件夹，可在「终端」运行以下命令。
+1. 下载 `Twinly-0.3.1-universal.dmg`。如果保存在默认的「下载」文件夹，可在「终端」运行以下命令。
 
    ```sh
-   shasum -a 256 "$HOME/Downloads/Twinly-0.3.0-universal.dmg"
+   shasum -a 256 "$HOME/Downloads/Twinly-0.3.1-universal.dmg"
    ```
 
 2. 将输出开头的 64 个十六进制字符（SHA-256）与[官网列出的校验值](https://twinly-mac.pages.dev/#checksum)逐位比对。如果不一致，请勿打开。校验值只能确认下载内容与所列文件一致，无法证明开发者身份或取代 Apple 公证。
@@ -44,7 +44,7 @@
 
 ### 别名和收藏分组
 
-在[用最新源码编译的应用](../README.md#从源码构建)和[完整演示](https://twinly-mac.pages.dev/demo/?lang=zh-Hans&example=photos)中，别名和分组名都能像文件名一样原地编辑。手动安装版 `0.3.0-preview.1` 修改别名、新建或重命名分组时仍使用对话框。
+从 Twinly 0.3.1 起，修改别名、新建或重命名收藏分组时，直接在名称所在的位置输入即可。也可以先在[在线演示](https://twinly-mac.pages.dev/demo/?lang=zh-Hans&example=photos)里试试。
 
 1. 点选收藏项、颜色标签、标签页或分组名称，按 F2。也可以右键选择相应命令，或选中后稍等一下，再单击名称。
 2. 直接输入新名称。按回车、Tab 或点到别处保存有效名称。按 Esc 取消。

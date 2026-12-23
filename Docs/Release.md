@@ -29,13 +29,15 @@ Sparkle 2.11 的二进制和校验值来自 [Package.swift](../Package.swift)。
 
 ## 官网手动安装版
 
-[0.3.0 手动安装版](https://github.com/bsqgm/Twinly/releases/tag/v0.3.0-preview.1)来自[构建提交](https://github.com/bsqgm/Twinly/commit/3d8fc497eda9c46056ad6a498370e451a1d46c14)，构建号为 5。它使用临时签名，未经 Apple 公证，用户自行[下载、核验和安装](Guide.md#下载与安装)。应用内只能手动查询正式版本。
+[0.3.1 手动安装版](https://github.com/bsqgm/Twinly/releases/tag/v0.3.1-preview.1)来自[构建提交](https://github.com/bsqgm/Twinly/commit/51a77ea17be8f914acc471c06b6cb293fd38fe6c)，构建号为 6。它使用临时签名，未经 Apple 公证，用户自行[下载、核验和安装](Guide.md#下载与安装)。应用内只能手动查询正式版本。
+
+[上一版 0.3.0](https://github.com/bsqgm/Twinly/releases/tag/v0.3.0-preview.1)（构建号 5）的安装包和校验文件仍保留在 GitHub，可核对[对应的构建提交](https://github.com/bsqgm/Twinly/commit/3d8fc497eda9c46056ad6a498370e451a1d46c14)。
 
 1. 从已推送的干净提交在独立工作树执行 `bash Scripts/package.sh`，保留镜像和校验文件。核对镜像内应用的签名类型、版本、构建号、最低系统及双架构。若本机已配置开发身份，确认实际签名类型符合本次分发说明后再继续。
-2. 核实没有同名标签、草稿或已发布的附件。将标签 `v0.3.0-preview.1` 指向实际构建提交，在 GitHub 标记为预发布，只上传 `Twinly-0.3.0-universal.dmg` 与 `Twinly-0.3.0-universal.dmg.sha256`。重新构建时使用新序号，不覆盖已公开的文件。若上传中断，先核对远端状态。
+2. 核实没有同名标签、草稿或已发布的附件。将标签 `v0.3.1-preview.1` 指向实际构建提交，在 GitHub 标记为预发布，只上传 `Twinly-0.3.1-universal.dmg` 与 `Twinly-0.3.1-universal.dmg.sha256`。重新构建时使用新序号，不覆盖已公开的文件。若上传中断，先核对远端状态。
 3. 用匿名访问下载这两个附件，核对镜像大小、SHA-256 和校验文件。核对通过后，在 [manual-download.json](../Prototype/Website/manual-download.json) 填写 `version`、`build`、`minimum`、`length`（字节数）、`sha256`、`date`、`preview`（预发布序号）和 `commit`（构建提交的完整 SHA）。按[官网流程](../Prototype/Website/README.md#下载与更新源)重新生成评审页、验收下载并发布。
 
-预发布不占用正式标签 `v0.3.0`，不写入 `releases.json`，不进入 Sparkle 更新源。清空手动下载记录时写入 `{}`。正式版和手动安装版的 DMG 文件名可能相同，应在各自的独立工作树构建。
+预发布不占用正式标签 `v0.3.1`，不写入 `releases.json`，不进入 Sparkle 更新源。清空手动下载记录时写入 `{}`。正式版和手动安装版的 DMG 文件名可能相同，应在各自的独立工作树构建。
 
 ## 首次准备正式发布
 

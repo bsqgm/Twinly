@@ -54,7 +54,7 @@
 | 切换视图 | ⌘1 列表，⌘2 图标，⌘3 分栏 |
 | 管理标签页 | ⌘T 新建，⌘W 关闭，⇧⌘T 恢复。预览打开时 ⌘W 只关预览 |
 
-在[用最新源码编译的应用](#从源码构建)和[完整演示](https://twinly-mac.pages.dev/demo/?lang=zh-Hans&example=photos)中，[别名和分组名](Docs/Guide.md#别名和收藏分组)也能像文件名一样原地编辑。手动安装版 `0.3.0-preview.1` 修改这两类名称时仍会弹出对话框。
+[别名和分组名](Docs/Guide.md#别名和收藏分组)也能像文件名一样原地编辑。右键菜单会显示当前快捷键，改绑后提示也会更新。分栏视图中，右键点上级列的项目，收起菜单后按 F2 就能改它的名称。
 
 > **刷新用 ⌘R。** 双栏下按 F5 会复制文件。部分 Mac 键盘需要同时按住 Fn。
 
@@ -62,11 +62,11 @@
 
 ## 安装
 
-[从官网下载 Twinly](https://twinly-mac.pages.dev/#install) · [GitHub 上的 0.3.0 手动安装版](https://github.com/bsqgm/Twinly/releases/tag/v0.3.0-preview.1)
+[从官网下载 Twinly](https://twinly-mac.pages.dev/#install) · [GitHub 上的 0.3.1 手动安装版](https://github.com/bsqgm/Twinly/releases/tag/v0.3.1-preview.1)
 
-Twinly 0.3.0（构建号 5）支持 **macOS 13 及以上版本**。Apple 芯片和 Intel 电脑使用同一个 DMG，无需安装 Xcode。此手动安装版使用临时签名，**未经 Apple 公证**。
+Twinly 0.3.1（构建号 6）支持 **macOS 13 及以上版本**。Apple 芯片和 Intel 电脑使用同一个 DMG，无需安装 Xcode。此手动安装版使用临时签名，**未经 Apple 公证**。
 
-1. 下载 `Twinly-0.3.0-universal.dmg`，按[使用指南](Docs/Guide.md#下载与安装)核对官网列出的 SHA-256。结果不符时请勿打开。
+1. 下载 `Twinly-0.3.1-universal.dmg`，按[使用指南](Docs/Guide.md#下载与安装)核对官网列出的 SHA-256。结果不符时请勿打开。
 2. 如果已在使用 Twinly，等文件操作完成后按 ⌘Q 退出。打开 DMG，把 **Twinly** 拖到「应用程序」，再从那里启动。
 3. 如果 macOS 提示无法验证开发者，请先核实来源并阅读 [Apple 的说明](https://support.apple.com/zh-cn/guide/mac-help/mh40616/mac)。遇到损坏或恶意软件警告时，请停止安装。
 
@@ -82,7 +82,7 @@ Twinly 0.3.0（构建号 5）支持 **macOS 13 及以上版本**。Apple 芯片�
 git clone https://github.com/bsqgm/Twinly.git &&
 cd Twinly &&
 bash Scripts/package.sh &&
-open dist/Twinly-0.3.0-universal.dmg
+open dist/Twinly-0.3.1-universal.dmg
 ```
 
 本地构建完成后同样将 **Twinly** 拖到「应用程序」并从那里启动。没有配置开发证书时默认使用临时签名，未经 Apple 公证。重新编译临时签名版或更换签名身份时，系统可能再次询问文件夹权限。
