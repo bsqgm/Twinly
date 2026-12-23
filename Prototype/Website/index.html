@@ -87,11 +87,10 @@
         <a class="button primary" href="../Luma.html?lang=zh-Hans&amp;example=photos" data-event="demo_launch" target="_blank" rel="noopener noreferrer">
           <svg class="icon" aria-hidden="true"><use href="#play"/></svg>在线体验
         </a>
-        <a class="button secondary" href="#install" data-event="install_click">
-          <svg class="icon" aria-hidden="true"><use href="#apple"/></svg>安装指南
-        </a>
+        <a class="button secondary" href="#install" data-event="install_click"><svg class="icon" aria-hidden="true"><use href="#apple"/></svg>安装指南</a>
       </div>
-      <small><bdi>macOS 13 及以上</bdi><span aria-hidden="true">·</span><bdi>Apple 芯片与 Intel</bdi></small>
+      <small><bdi>macOS 13 及以上</bdi><span aria-hidden="true">·</span><bdi>Apple 芯片与 Intel</bdi>
+        <span aria-hidden="true">·</span><a class="release-link" href="#releases" data-event="release_notes">查看更新日志</a></small>
     </div>
 
     <!-- 中文使用原生窗口，其他语言使用对应的演示窗口。大图和缩略图共用同一资源。 -->
@@ -260,7 +259,7 @@
         </details>
         <details id="faq-install">
           <summary>安装 Twinly 需要什么？</summary>
-          <p>目前从源码安装，需要 macOS 13 或更高版本、Xcode 和命令行工具。本机构建使用临时签名，未经 Apple 公证。</p>
+          <p>目前可从源码安装，需要 macOS 13 或更高版本、Xcode 和命令行工具。默认构建使用临时签名，未经 Apple 公证。</p>
           <a href="#build" data-event="install_click">查看源码安装步骤</a>
         </details>
         <details id="faq-privacy">
@@ -291,6 +290,15 @@
           <summary>怎样切换界面语言？</summary>
           <p>Mac 应用默认跟随系统语言。在“设置 → 系统与窗口”底部选择语言，再退出并重新打开 Twinly。原型在同一处选择后重启演示。官网右上方的语言菜单只切换网页。</p>
         </details>
+        <details id="faq-updates">
+          <summary>如何检查更新？</summary>
+          <p>在 Twinly 菜单里选择“检查更新…”。默认源码构建只能手动查询正式版本。在线体验中的检查和安装都只是模拟，不会下载文件。</p>
+          <a href="#releases" data-event="release_notes">查看更新日志</a>
+        </details>
+        <details id="faq-reinstall">
+          <summary>升级或重装后，要重新授权文件夹吗？</summary>
+          <p>在同一台 Mac 上使用同一用户，签名身份兼容时，macOS 通常会记住你的选择。临时签名版重新构建、更换签名身份或重置系统隐私设置后，系统可能再次询问。</p>
+        </details>
         <details id="faq-stats">
           <summary>官网会收集哪些使用数据？</summary>
           <p>这个预览站和完整演示都不加载 Google Analytics 4 或 PVUV。演示会在浏览器中保存语言、别名和部分布局偏好，刷新后会恢复默认手势。</p>
@@ -302,14 +310,19 @@
       <div class="content">
         <img class="app-icon" src="../../Resources/Twinly.svg" width="88" height="88" alt="" loading="lazy">
         <h2 id="install-title">在 Mac 上使用 Twinly</h2>
-        <p class="description">目前从源码安装，需要 macOS 13 或更高版本、Xcode 和命令行工具。本机构建使用临时签名，未经 Apple 公证。</p>
+        <p class="description">目前可从源码安装，需要 macOS 13 或更高版本、Xcode 和命令行工具。默认构建使用临时签名，未经 Apple 公证。</p>
+        <section id="releases" aria-labelledby="release-heading">
+          <h3 id="release-heading">更新日志与历史版本</h3>
+          <p><strong>暂无正式安装包</strong></p><p><bdi>Twinly 0.3.0</bdi> · 源码版新增手动检查更新，支持在本机复用开发签名。</p>
+          <p>在 Twinly 菜单里选择“检查更新…”。默认源码构建只能手动查询正式版本。在线体验中的检查和安装都只是模拟，不会下载文件。</p>
+        </section>
         <details id="build">
           <summary>查看源码安装步骤</summary>
           <p>先审阅 GitHub 上的源码。在终端打开一个没有同名 Twinly 文件夹的位置，依次运行以下命令。若任一步失败，请先检查原因。</p>
           <pre dir="ltr"><code>git clone https://github.com/bsqgm/Twinly.git &amp;&amp;
 cd Twinly &amp;&amp;
 bash Scripts/package.sh &amp;&amp;
-open dist/Twinly-0.2.2-universal.dmg</code></pre>
+open dist/Twinly-0.3.0-universal.dmg</code></pre>
           <p>如果旧版仍在运行，按 ⌘Q 退出。将磁盘映像中的 Twinly 拖到“应用程序”并从那里启动。</p>
         </details>
         <a class="button primary" href="https://github.com/bsqgm/Twinly" data-event="source_click" target="_blank" rel="noopener noreferrer">

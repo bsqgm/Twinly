@@ -22,9 +22,17 @@
 - 在 [template.html](template.html) 编辑公用结构，在 [content.json](content.json) 编辑八列译文。命令与示例目录名来自应用和原型的词表，版本读取应用声明。阿拉伯语页面从右向左阅读，两个文件栏的物理位置与原生应用保持一致。
 - 每种语言都有完整静态 HTML，站内可直接切换，无需脚本或地区重定向。每页声明自身的 canonical 和双向 hreflang，默认入口为中文。标题、描述、分享卡片和图片说明均按语言生成。
 - 每种语言提供首页、`guides/windows-to-mac/` 和 `guides/dual-pane/` 三个静态页面。比如英文的文件操作指南位于 [英文双栏指南](https://twinly-mac.pages.dev/en/guides/dual-pane/)。指南直接回答操作问题，链接到具体示例、安装说明与来源。切换语言保留文章主题。首页问答支持 `#faq-windows` 等直达链接，安装命令可用 `#build` 打开。
-- 页面共享 WebSite 和 SoftwareApplication 标识，应用标识、版本与最低系统版本来自原生声明。每个 WebPage 有独立网址。首页的 FAQPage 与可见的 11 组问答同源，指南还包含 TechArticle 和 BreadcrumbList。新文章需同步更新 `PAGES`、模板分区、八语内容、统计允许路径和测试。
+- 页面共享 WebSite 和 SoftwareApplication 标识，应用标识、版本与最低系统版本来自原生声明。每个 WebPage 有独立网址。首页的 FAQPage 与可见的 13 组问答同源，指南还包含 TechArticle 和 BreadcrumbList。新文章需同步更新 `PAGES`、模板分区、八语内容、统计允许路径和测试。
 - [robots.txt](https://twinly-mac.pages.dev/robots.txt) 允许公开页面抓取，包括 OAI-SearchBot。[站点地图](https://twinly-mac.pages.dev/sitemap.xml) 只列 24 个规范地址，各主题分别声明语言版本。[llms.txt](https://twinly-mac.pages.dev/llms.txt) 汇总可核对的产品事实和出处。完整原型与 404 页禁止收录。按 [OpenAI 爬虫说明](https://developers.openai.com/api/docs/bots) 核对站点和 CDN 访问策略。搜索引擎自行决定收录、排序和引用。
-- 当前提供源码安装步骤，未配置二进制下载。操作系统权限的用途、拒绝后的行为、撤回方式、后台退出、文件安全和网站统计均在首页说明。
+- [正式版清单](releases.json)为空时保留源码安装和在线体验，明确提示没有正式安装包。首次公开版本验收后，首屏与安装区直接下载同一个通用 DMG。`#releases` 展示八语说明、文件大小、SHA-256 与历史下载。参考[应用发布流程](../../Docs/Release.md)。操作系统权限的用途、拒绝后的行为、撤回方式、后台退出、文件安全和网站统计均在首页说明。
+
+## 下载与更新源
+
+`Scripts/releases.py` 和 `Prototype/Website/releases.json` 都属于 Pages 构建输入，需保留在监听路径中。清单只由经过人工确认的 Mac 发布流程生成。修改 `Resources/Info.plist` 只改变源码构建号，已有的下载链接、`downloadUrl` 和客户端更新仍取清单中的最新正式版。
+
+- 没有正式版时，`/latest.json` 返回 JSON 的空值，不提供 `/appcast.xml` 或 DMG 下载链接。源码版不会把网络错误当作暂无发布。
+- 有正式版时，`/latest.json` 输出版本与构建号，`/appcast.xml` 输出已验证的完整签名原文。服务器应按原字节返回 XML，不做重写或长时间缓存。两个站使用同一发布记录，客户端只访问已确认的正式站。
+- 上线前检查八语首页、两篇指南、问答、下载地址与版本。上线后匿名核对版本摘要、更新源字节、GitHub 实际下载和 SHA-256。不要把测试清单、私钥、DMG 或签名证书作为 Pages 文件上传。
 
 ## 随功能更新
 
@@ -32,7 +40,7 @@
 
 ## 本地验证
 
-在仓库根目录使用 Python 3 标准库。改动模板或文案时先执行第二行刷新评审页。普通验证时跳过该行，避免覆盖手动修改。最后一行用 Node.js 内置模块检查统计行为，不向第三方发送请求。
+在仓库根目录使用 Python 3 和 Node.js 18 以上版本的标准库。发布清单验签、临时密钥测试及统计测试由 Node.js 完成，无需安装 npm 包。改动模板或文案时先执行第二行刷新评审页。普通验证时跳过该行，避免覆盖手动修改。最后一行用 Node.js 内置模块检查统计行为，不向第三方发送请求。
 
 ```sh
 python3 Scripts/sync_prototype.py
@@ -47,7 +55,7 @@ node Scripts/test_analytics.mjs
 [新站预览](https://twinly-app.pages.dev/)使用 Cloudflare Pages 的 [Git 集成](https://developers.cloudflare.com/pages/configuration/git-integration/github-integration/)，关联 GitHub 仓库 `bsqgm/Twinly`。首次连接需要 GitHub 账号授权 Cloudflare Workers & Pages，并允许该应用访问 Twinly。[项目参数](../../Scripts/pages_project.json)供建站和核对后台使用，修改文件本身不会更改后台设置。
 
 - 从仓库根目录运行 `python3 -B Scripts/build_pages.py`，输出目录为 `_site`。只对 `main` 开启生产部署，关闭其他分支的预览。按项目参数监听原型、官网、引用的词表与图片、版本声明和构建脚本。单改内部 Swift 逻辑或使用说明时无需发站。引入新的构建输入时同步更新后台监听路径。
-- 构建使用 Python 标准库，检查触发分支和提交、原型同步、八语测试和中文评审页。在仓库外生成公开文件，交付前再次核对 GitHub `main`，最后复制到全新 `_site`。失败时停止，不覆盖已有目录。无需安装 Xcode、配置 GitHub Actions 或在 GitHub 保存 Cloudflare 密钥。
+- 构建使用 Python 和 Node.js 标准库，检查触发分支和提交、原型同步、八语测试和中文评审页。在仓库外生成公开文件，交付前再次核对 GitHub `main`，最后复制到全新 `_site`。失败时停止，不覆盖已有目录。无需安装 Xcode、配置 GitHub Actions 或在 GitHub 保存 Cloudflare 密钥。
 - 新网址确认前使用 `--candidate`，页面不允许收录，不加载统计，不携带旧站验证值。当前官网继续作为规范地址。可在本地用 `python3 Scripts/build_website.py --candidate --output "$(mktemp -d)/public"` 检查同一套输出。确认正式网址后再统一切换链接、规范地址、站长验证和统计域名，并取消候选模式。
 - 按 [项目发布约定](../../AGENTS.md) 持锁操作，由 Cloudflare 统一发布新站。核对生产部署 ID、实际提交和页面内容，检查八语首页、深浅色截图、手势入口、完整原型和真实 404 响应。后台有其他任务或结果不明时先查清，禁止重发或改用直传覆盖。
 
@@ -87,10 +95,11 @@ python3 -m http.server 8080 --bind 127.0.0.1 --directory "$work/public"
 | 权限或安装说明进入视口 | `permissions_view`、`install_view` | 每次页面加载最多各一次 |
 | 展开问答 | `faq_open` | `faq_topic` |
 | 点击安装入口、展开构建命令 | `install_click`、`build_open` | 无 |
+| 打开更新日志、点击下载 | `release_notes`、`download_click` | 下载只加版本号 `app_version` |
 | 打开源码、打开指南 | `source_click`、`guide_click` | 无 |
 | 打开站内操作指南或下一篇 | `article_click` | 无 |
 
-自定义事件都有页面语言 `content_language`，不会发送文件名、键盘输入、路径或自由文本。来源、设备、滚动、停留、性能和出站等常规统计由各平台处理。浏览量与访客量会受同意比例、过滤机制和浏览器拦截影响。安装指南点击不能代表安装成功。验证时先用隔离浏览器拦截第三方请求检查事件，正式页面只作最少量的接收确认。
+自定义事件都有页面语言 `content_language`，不会发送文件名、键盘输入、路径或自由文本。来源、设备、滚动、停留、性能和出站等常规统计由各平台处理。浏览量与访客量会受同意比例、过滤机制和浏览器拦截影响。下载点击、安装指南点击都不能代表已完成下载或安装。验证时先用隔离浏览器拦截第三方请求检查事件，正式页面只作最少量的接收确认。
 
 ## 入口与素材
 

@@ -1,0 +1,10 @@
+{
+  "zh-Hans": "在 Twinly 菜单中检查更新，也可在设置里开启每天检查。更新包和版本说明都经过签名验证。复制、移动等文件操作期间不会重启。重装时使用相同的签名身份，有助于 macOS 沿用原来的文件夹授权。",
+  "en": "Check for updates from the Twinly menu or enable daily checks in Settings. Twinly verifies signed downloads and release notes. It won’t restart during file operations. Keeping a compatible signing identity helps macOS remember folder access after reinstallation.",
+  "es": "Busca actualizaciones desde el menú Twinly o activa la búsqueda diaria en Ajustes. Twinly verifica las firmas de las descargas y las notas. No se reinicia durante operaciones de archivos. Mantener una firma compatible ayuda a macOS a recordar los permisos al reinstalar.",
+  "ar": "تحقق من التحديثات من قائمة Twinly أو فعّل التحقق اليومي في الإعدادات. يتحقق التطبيق من توقيعات التنزيلات وملاحظات الإصدار ولا يعيد التشغيل أثناء عمليات الملفات. تساعد هوية التوقيع المتوافقة macOS على تذكّر أذونات المجلدات بعد إعادة التثبيت.",
+  "hi": "Twinly मेनू से अपडेट जाँचें या सेटिंग में रोज़ की जाँच चालू करें। डाउनलोड और रिलीज़ नोट के हस्ताक्षर जाँचे जाते हैं। फ़ाइलों पर काम करते समय ऐप रीस्टार्ट नहीं होता। संगत हस्ताक्षर से macOS को दोबारा इंस्टॉल करने पर फ़ोल्डर की अनुमति याद रखने में मदद मिलती है।",
+  "ru": "Проверяйте обновления в меню Twinly или включите ежедневную проверку в настройках. Twinly проверяет подписи загрузок и описаний версий и не перезапускается во время файловых операций. Совместимая подпись помогает macOS сохранить доступ к папкам при переустановке.",
+  "fr": "Recherchez les mises à jour depuis le menu Twinly ou activez la vérification quotidienne dans Réglages. Twinly vérifie les signatures des téléchargements et des notes de version. Aucun redémarrage pendant les opérations sur les fichiers. Une signature compatible aide macOS à conserver les autorisations lors d’une réinstallation.",
+  "pt": "Verifique atualizações no menu Twinly ou ative a verificação diária nos Ajustes. O Twinly confere as assinaturas dos downloads e das notas de versão e não reinicia durante operações com arquivos. Uma assinatura compatível ajuda o macOS a lembrar as permissões de pastas após a reinstalação."
+}

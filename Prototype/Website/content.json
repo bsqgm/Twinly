@@ -152,14 +152,14 @@
       "Twinly – Gerenciador de arquivos com dois painéis para Mac"
     ],
     "description": [
-      "Twinly 是适用于 macOS 13 及以上版本的双栏文件管理器。回车打开，F2 改名，F5 复制，F6 移动。可与 Finder 并用，支持在线演示，目前需用 Xcode 从源码安装。",
-      "Twinly is a dual-pane file manager for macOS 13+. Open with Enter, rename with F2, copy with F5 and move with F6. Try the demo or build from source with Xcode.",
-      "Twinly es un gestor de archivos de doble panel para macOS 13 o posterior. Intro abre, F2 renombra, F5 copia y F6 mueve. Prueba la demo o compílalo con Xcode.",
-      "Twinly مدير ملفات بلوحتين لنظام macOS 13 أو أحدث. افتح بمفتاح Enter وغيّر الاسم بمفتاح F2 وانسخ بمفتاح F5 وانقل بمفتاح F6. جرّب العرض أو ابنِ التطبيق من المصدر باستخدام Xcode.",
-      "Twinly, macOS 13 या बाद के लिए दो पैनल वाला फ़ाइल मैनेजर है। Enter से खोलें, F2 से नाम बदलें, F5 से कॉपी करें और F6 से ले जाएँ। डेमो आज़माएँ या Xcode से सोर्स कोड बिल्ड करें।",
-      "Twinly — двухпанельный файловый менеджер для macOS 13 и новее. Enter открывает файл, F2 меняет имя, F5 копирует, F6 перемещает. Доступны демо и сборка из исходного кода в Xcode.",
-      "Twinly gère les fichiers sur deux volets sous macOS 13 ou ultérieur. Entrée ouvre, F2 renomme, F5 copie et F6 déplace. Essayez la démo ou compilez les sources avec Xcode.",
-      "O Twinly gerencia arquivos em dois painéis no macOS 13 ou posterior. Enter abre, F2 renomeia, F5 copia e F6 move. Teste a demonstração ou compile o código-fonte com o Xcode."
+      "Twinly 是适用于 macOS {systemVersion} 及以上版本的双栏文件管理器。回车打开，F2 改名，F5 复制，F6 移动。可与 Finder 并用，支持在线演示，目前需用 Xcode 从源码安装。",
+      "Twinly is a dual-pane file manager for macOS {systemVersion}+. Open with Enter, rename with F2, copy with F5 and move with F6. Try the demo or build from source with Xcode.",
+      "Twinly es un gestor de archivos de doble panel para macOS {systemVersion} o posterior. Intro abre, F2 renombra, F5 copia y F6 mueve. Prueba la demo o compílalo con Xcode.",
+      "Twinly مدير ملفات بلوحتين لنظام macOS {systemVersion} أو أحدث. افتح بمفتاح Enter وغيّر الاسم بمفتاح F2 وانسخ بمفتاح F5 وانقل بمفتاح F6. جرّب العرض أو ابنِ التطبيق من المصدر باستخدام Xcode.",
+      "Twinly, macOS {systemVersion} या बाद के लिए दो पैनल वाला फ़ाइल मैनेजर है। Enter से खोलें, F2 से नाम बदलें, F5 से कॉपी करें और F6 से ले जाएँ। डेमो आज़माएँ या Xcode से सोर्स कोड बिल्ड करें।",
+      "Twinly — двухпанельный файловый менеджер для macOS {systemVersion} и новее. Enter открывает файл, F2 меняет имя, F5 копирует, F6 перемещает. Доступны демо и сборка из исходного кода в Xcode.",
+      "Twinly gère les fichiers sur deux volets sous macOS {systemVersion} ou ultérieur. Entrée ouvre, F2 renomme, F5 copie et F6 déplace. Essayez la démo ou compilez les sources avec Xcode.",
+      "O Twinly gerencia arquivos em dois painéis no macOS {systemVersion} ou posterior. Enter abre, F2 renomeia, F5 copia e F6 move. Teste a demonstração ou compile o código-fonte com o Xcode."
     ],
     "skip": [
       "跳到双栏演示",
@@ -352,14 +352,14 @@
       "Instalação"
     ],
     "requires": [
-      "macOS 13 及以上",
-      "macOS 13 or later",
-      "macOS 13 o posterior",
-      "macOS 13 أو أحدث",
-      "macOS 13 या बाद का संस्करण",
-      "macOS 13 и новее",
-      "macOS 13 ou ultérieur",
-      "macOS 13 ou posterior"
+      "macOS {systemVersion} 及以上",
+      "macOS {systemVersion} or later",
+      "macOS {systemVersion} o posterior",
+      "macOS {systemVersion} أو أحدث",
+      "macOS {systemVersion} या बाद का संस्करण",
+      "macOS {systemVersion} и новее",
+      "macOS {systemVersion} ou ultérieur",
+      "macOS {systemVersion} ou posterior"
     ],
     "chips": [
       "Apple 芯片与 Intel",
@@ -1072,14 +1072,14 @@
       "Instale o Twinly no Mac"
     ],
     "requirements": [
-      "目前从源码安装，需要 macOS 13 或更高版本、Xcode 和命令行工具。本机构建使用临时签名，未经 Apple 公证。",
-      "Build from source with macOS 13 or later, Xcode and its command line tools. The local build uses an ad hoc signature and is not notarized by Apple.",
-      "Compila desde el código fuente con macOS 13 o posterior, Xcode y las herramientas de línea de comandos. La compilación local usa una firma ad hoc y no está certificada por Apple.",
-      "أنشئ التطبيق من المصدر باستخدام macOS 13 أو أحدث وXcode وأدوات سطر الأوامر. يستخدم الإصدار المحلي توقيعًا مخصصًا ولم يخضع للتوثيق من Apple.",
-      "सोर्स से बनाने के लिए macOS 13 या बाद का संस्करण, Xcode और कमांड लाइन टूल चाहिए। लोकल बिल्ड में अस्थायी हस्ताक्षर है और Apple ने इसे नोटराइज़ नहीं किया है।",
-      "Для сборки из исходного кода нужны macOS 13 или новее, Xcode и инструменты командной строки. Локальная сборка использует временную подпись и не прошла нотарификацию Apple.",
-      "La compilation depuis les sources requiert macOS 13 ou ultérieur, Xcode et ses outils en ligne de commande. La version locale utilise une signature ad hoc et n’est pas notariée par Apple.",
-      "Compile a partir do código-fonte com macOS 13 ou posterior, Xcode e as ferramentas de linha de comando. A versão local usa assinatura ad hoc e não foi autenticada pela Apple."
+      "目前可从源码安装，需要 macOS {systemVersion} 或更高版本、Xcode 和命令行工具。默认构建使用临时签名，未经 Apple 公证。",
+      "Build from source with macOS {systemVersion} or later, Xcode and its command line tools. The default build uses an ad hoc signature and is not notarized by Apple.",
+      "Compila el código con macOS {systemVersion} o posterior, Xcode y las herramientas de línea de comandos. Por defecto se usa una firma ad hoc sin notarización de Apple.",
+      "يتطلب البناء من المصدر macOS {systemVersion} أو أحدث وXcode وأدوات سطر الأوامر. يستخدم البناء الافتراضي توقيعًا مؤقتًا دون توثيق من Apple.",
+      "सोर्स से बनाने के लिए macOS {systemVersion} या बाद का संस्करण, Xcode और कमांड लाइन टूल चाहिए। डिफ़ॉल्ट बिल्ड में अस्थायी हस्ताक्षर है और Apple ने इसे नोटराइज़ नहीं किया है।",
+      "Для сборки из исходного кода нужны macOS {systemVersion} или новее, Xcode и инструменты командной строки. По умолчанию подпись временная, без нотарификации Apple.",
+      "La compilation depuis les sources requiert macOS {systemVersion} ou ultérieur, Xcode et ses outils en ligne de commande. Par défaut, la signature est ad hoc et la version n’est pas notariée par Apple.",
+      "Compile o código com macOS {systemVersion} ou posterior, Xcode e ferramentas de linha de comando. A compilação padrão tem assinatura temporária e não é autenticada pela Apple."
     ],
     "build": [
       "查看源码安装步骤",
@@ -1322,14 +1322,14 @@
       "Quando usar o Finder ou o Twinly?"
     ],
     "switchChoiceBody": [
-      "偶尔整理文件，用 Mac 自带的 Finder 就够了。如果经常在两个目录间搬文件，又习惯 Windows 的快捷键，可以同时使用 Twinly。它目前需要用 Xcode 从源码构建，不会替换系统的打开和存储对话框。",
-      "For occasional file moves, the built-in Finder is enough. If you often work across two folders and prefer Windows shortcuts, you can use Twinly alongside Finder. You currently need Xcode to build Twinly from source. The Mac Open and Save dialogs stay the same.",
-      "Para organizar archivos de vez en cuando, basta con Finder, incluido en el Mac. Si trabajas a menudo con dos carpetas y prefieres los atajos de Windows, puedes usar Twinly junto con Finder. Por ahora hay que compilar Twinly desde el código fuente con Xcode. Los cuadros de diálogo del sistema para abrir y guardar no cambian.",
-      "يكفي Finder المدمج في Mac لترتيب الملفات من حين لآخر. إذا كنت تنقل الملفات كثيرًا بين مجلدين وتفضّل اختصارات Windows، يمكنك استخدام Twinly إلى جانب Finder. يتطلب Twinly حاليًا بناء التطبيق من المصدر باستخدام Xcode. تبقى نافذتا الفتح والحفظ في النظام كما هما.",
-      "कभी-कभार फ़ाइलें सँभालने के लिए Mac में पहले से मौजूद Finder काफ़ी है। अगर आप अक्सर दो फ़ोल्डर के बीच फ़ाइलें ले जाते हैं और Windows के शॉर्टकट पसंद करते हैं, तो Finder के साथ Twinly भी इस्तेमाल कर सकते हैं। फ़िलहाल Twinly को सोर्स कोड से बनाने के लिए Xcode चाहिए। सिस्टम में फ़ाइल खोलने और सहेजने के डायलॉग नहीं बदलते।",
-      "Для редких операций с файлами достаточно встроенного Finder. Если вы часто переносите файлы между двумя папками и привыкли к клавишам Windows, можно пользоваться Twinly вместе с Finder. Пока Twinly нужно собирать из исходного кода с помощью Xcode. Системные окна открытия и сохранения файлов не меняются.",
-      "Pour un classement occasionnel, le Finder intégré au Mac suffit. Si vous travaillez souvent dans deux dossiers et préférez les raccourcis Windows, vous pouvez utiliser Twinly en parallèle. Pour l’instant, vous devez compiler Twinly à partir du code source avec Xcode. Les fenêtres d’ouverture et d’enregistrement de macOS restent les mêmes.",
-      "Para organizar arquivos de vez em quando, o Finder que vem no Mac é suficiente. Se você costuma mover arquivos entre duas pastas e prefere os atalhos do Windows, pode usar o Twinly junto com o Finder. Por enquanto, é preciso compilar o Twinly a partir do código-fonte com o Xcode. As janelas de abrir e salvar do macOS continuam iguais."
+      "偶尔整理文件，用 Mac 自带的 Finder 就够了。如果经常在两个目录间搬文件，又习惯 Windows 的快捷键，可以同时使用 Twinly。Twinly 不会替换系统的打开和存储对话框。",
+      "For occasional file moves, the built-in Finder is enough. If you often work across two folders and prefer Windows shortcuts, you can use Twinly alongside Finder. The Mac Open and Save dialogs stay the same.",
+      "Para organizar archivos de vez en cuando, basta con Finder, incluido en el Mac. Si trabajas a menudo con dos carpetas y prefieres los atajos de Windows, puedes usar Twinly junto con Finder. Los cuadros de diálogo del sistema para abrir y guardar no cambian.",
+      "يكفي Finder المدمج في Mac لترتيب الملفات من حين لآخر. إذا كنت تنقل الملفات كثيرًا بين مجلدين وتفضّل اختصارات Windows، يمكنك استخدام Twinly إلى جانب Finder. تبقى نافذتا الفتح والحفظ في النظام كما هما.",
+      "कभी-कभार फ़ाइलें सँभालने के लिए Mac में पहले से मौजूद Finder काफ़ी है। अगर आप अक्सर दो फ़ोल्डर के बीच फ़ाइलें ले जाते हैं और Windows के शॉर्टकट पसंद करते हैं, तो Finder के साथ Twinly भी इस्तेमाल कर सकते हैं। सिस्टम में फ़ाइल खोलने और सहेजने के डायलॉग नहीं बदलते।",
+      "Для редких операций с файлами достаточно встроенного Finder. Если вы часто переносите файлы между двумя папками и привыкли к клавишам Windows, можно пользоваться Twinly вместе с Finder. Системные окна открытия и сохранения файлов не меняются.",
+      "Pour un classement occasionnel, le Finder intégré au Mac suffit. Si vous travaillez souvent dans deux dossiers et préférez les raccourcis Windows, vous pouvez utiliser Twinly en parallèle. Les fenêtres d’ouverture et d’enregistrement de macOS restent les mêmes.",
+      "Para organizar arquivos de vez em quando, o Finder que vem no Mac é suficiente. Se você costuma mover arquivos entre duas pastas e prefere os atalhos do Windows, pode usar o Twinly junto com o Finder. As janelas de abrir e salvar do macOS continuam iguais."
     ],
     "switchTip": [
       "如果按 F2 时屏幕变亮，试试按住 Fn 再按 F2。⌘ 代表 Command，⌥ 代表 Option。",
@@ -1350,6 +1350,106 @@
       "Сочетания клавиш Mac на сайте поддержки Apple",
       "Raccourcis clavier du Mac sur le site de l’assistance Apple",
       "Atalhos do teclado do Mac no Suporte da Apple"
+    ],
+    "download": [
+      "免费下载",
+      "Free download",
+      "Descarga gratuita",
+      "تنزيل مجاني",
+      "मुफ़्त डाउनलोड",
+      "Скачать бесплатно",
+      "Télécharger gratuitement",
+      "Baixar grátis"
+    ],
+    "history": [
+      "更新日志与历史版本",
+      "Release notes and previous versions",
+      "Novedades y versiones anteriores",
+      "ملاحظات الإصدار والإصدارات السابقة",
+      "रिलीज़ नोट और पुराने संस्करण",
+      "Изменения и предыдущие версии",
+      "Notes de version et anciennes versions",
+      "Notas e versões anteriores"
+    ],
+    "downloadInfo": [
+      "打开下载的 DMG，把 Twinly 拖到“应用程序”，再从那里启动。Apple 芯片和 Intel 共用一个安装包。",
+      "Open the DMG, drag Twinly to Applications and launch it there. The same download works on Apple silicon and Intel.",
+      "Abre el DMG, arrastra Twinly a Aplicaciones e inícialo desde allí. El mismo archivo sirve para chips de Apple e Intel.",
+      "افتح ملف DMG واسحب Twinly إلى مجلد التطبيقات وشغّله من هناك. تعمل الحزمة نفسها على شرائح Apple وIntel.",
+      "DMG खोलें, Twinly को ऐप्लिकेशन फ़ोल्डर में खींचें और वहीं से खोलें। एक ही पैकेज Apple सिलिकॉन और Intel पर काम करता है।",
+      "Откройте DMG, перетащите Twinly в «Программы» и запустите оттуда. Один файл подходит для Apple silicon и Intel.",
+      "Ouvrez le DMG, glissez Twinly dans Applications, puis lancez-le depuis ce dossier. Le même fichier convient aux puces Apple et Intel.",
+      "Abra o DMG, arraste o Twinly para Aplicativos e abra-o de lá. O mesmo arquivo serve para chips Apple e Intel."
+    ],
+    "releaseDescription": [
+      "下载 Twinly 双栏文件管理器，支持 Apple 芯片和 Intel。在线体验双栏复制、快捷键和手势，查看安装步骤、更新日志及文件夹授权说明。",
+      "Download Twinly for Apple silicon and Intel Macs. Try dual-pane file management, shortcuts and gestures online. See how to install, update and manage folder permissions.",
+      "Descarga Twinly para Mac con chip de Apple o Intel. Prueba los dos paneles, atajos y gestos en línea. Consulta la instalación, las novedades y los permisos.",
+      "نزّل Twinly لأجهزة Mac بشرائح Apple وIntel. جرّب اللوحتين والاختصارات والإيماءات عبر الإنترنت وراجع التثبيت والتحديث وأذونات المجلدات.",
+      "Apple सिलिकॉन और Intel Mac के लिए Twinly डाउनलोड करें। दो पैन, शॉर्टकट और जेस्चर ऑनलाइन आज़माएँ। इंस्टॉलेशन, अपडेट और फ़ोल्डर की अनुमतियाँ जानें।",
+      "Скачайте Twinly для Mac с Apple silicon и Intel. Попробуйте две панели, сочетания клавиш и жесты онлайн. Узнайте об установке, обновлениях и доступе к папкам.",
+      "Téléchargez Twinly pour Mac à puce Apple ou Intel. Essayez les deux volets, les raccourcis et les gestes en ligne. Consultez l’installation, les nouveautés et les autorisations.",
+      "Baixe o Twinly para Mac com chip Apple ou Intel. Teste dois painéis, atalhos e gestos online. Veja como instalar, atualizar e gerenciar permissões de pastas."
+    ],
+    "reinstallQ": [
+      "升级或重装后，要重新授权文件夹吗？",
+      "Will I need to grant folder access again after an update or reinstall?",
+      "¿Debo volver a autorizar las carpetas al actualizar o reinstalar?",
+      "هل أحتاج إلى منح أذونات المجلدات مجددًا بعد التحديث أو إعادة التثبيت؟",
+      "अपडेट या दोबारा इंस्टॉल करने पर फ़ोल्डर की अनुमति फिर देनी होगी?",
+      "Нужно ли заново разрешать доступ к папкам после обновления или переустановки?",
+      "Faut-il autoriser de nouveau l’accès aux dossiers après une mise à jour ou une réinstallation ?",
+      "Preciso permitir o acesso às pastas de novo após atualizar ou reinstalar?"
+    ],
+    "reinstallA": [
+      "在同一台 Mac 上使用同一用户，签名身份兼容时，macOS 通常会记住你的选择。临时签名版重新构建、更换签名身份或重置系统隐私设置后，系统可能再次询问。",
+      "On the same Mac and user account, macOS usually remembers your choices when the signing identity stays compatible. Rebuilding an ad hoc copy, changing identities or resetting privacy settings may trigger another prompt.",
+      "Con el mismo Mac, usuario e identidad de firma compatible, macOS suele recordar tus decisiones. Puede volver a preguntar si recompilas con firma ad hoc, cambias de identidad o restableces la privacidad.",
+      "يتذكر macOS اختياراتك عادةً على جهاز Mac نفسه وحساب المستخدم نفسه إذا ظلت هوية التوقيع متوافقة. وقد يطلب الإذن عند إعادة البناء بتوقيع مؤقت أو تغيير الهوية أو إعادة ضبط الخصوصية.",
+      "उसी Mac और खाते पर संगत हस्ताक्षर होने पर macOS आम तौर पर आपकी पसंद याद रखता है। अस्थायी हस्ताक्षर से दोबारा बनाने, पहचान बदलने या गोपनीयता सेटिंग रीसेट करने पर वह फिर पूछ सकता है।",
+      "На том же Mac и в той же учётной записи macOS обычно запоминает выбор при совместимой подписи. При пересборке с временной подписью, смене подписи или сбросе настроек конфиденциальности запрос может повториться.",
+      "Sur le même Mac et avec le même compte, macOS mémorise généralement vos choix si l’identité de signature reste compatible. Une recompilation avec signature ad hoc, un changement d’identité ou une réinitialisation de la confidentialité peut entraîner une nouvelle demande.",
+      "No mesmo Mac e com a mesma conta, o macOS costuma lembrar suas escolhas se a identidade de assinatura continuar compatível. Recompilar com assinatura temporária, mudar a identidade ou redefinir a privacidade pode gerar outro pedido."
+    ],
+    "updatesQ": [
+      "如何检查更新？",
+      "How do I check for updates?",
+      "¿Cómo busco actualizaciones?",
+      "كيف أتحقق من التحديثات؟",
+      "अपडेट कैसे जाँचें?",
+      "Как проверить обновления?",
+      "Comment rechercher les mises à jour ?",
+      "Como verificar atualizações?"
+    ],
+    "updatesA": [
+      "在 Twinly 菜单里选择“检查更新…”。默认源码构建只能手动查询正式版本。在线体验中的检查和安装都只是模拟，不会下载文件。",
+      "Choose Check for Updates in the Twinly menu. Default source builds only look up published versions manually. Checks and installs in the web demo are simulated and download nothing.",
+      "Elige Buscar actualizaciones en el menú Twinly. La compilación predeterminada solo consulta versiones publicadas de forma manual. La demo simula la búsqueda e instalación sin descargar nada.",
+      "اختر التحقق من التحديثات في قائمة Twinly. يتيح البناء الافتراضي من المصدر الاستعلام اليدوي فقط. يحاكي العرض التحقق والتثبيت دون تنزيل.",
+      "Twinly मेनू में अपडेट जाँचें चुनें। डिफ़ॉल्ट सोर्स बिल्ड में सिर्फ़ मैन्युअल जाँच होती है। वेब डेमो में जाँच और इंस्टॉल का अनुकरण होता है, कुछ भी डाउनलोड नहीं होता।",
+      "В меню Twinly выберите «Проверить обновления». При обычной сборке из исходников доступна только ручная проверка. В демоверсии проверка и установка имитируются без загрузки файлов.",
+      "Choisissez Rechercher des mises à jour dans le menu Twinly. La compilation par défaut permet seulement la vérification manuelle. La démo simule la recherche et l’installation sans rien télécharger.",
+      "No menu Twinly, escolha Verificar atualizações. A compilação padrão do código só permite consultas manuais. A demonstração simula a verificação e a instalação sem baixar nada."
+    ],
+    "signedUpdates": [
+      "在 Twinly 菜单里选择“检查更新…”，或在“设置 → 软件更新”中开启每日检查。默认由你确认安装，也可选择自动下载并在退出时安装。文件操作期间不会重启。",
+      "Choose Check for Updates in the Twinly menu or enable daily checks in Settings → Software Update. You confirm installation by default. You can opt into automatic downloads and installation on quit. File operations block restarts.",
+      "Elige Buscar actualizaciones en Twinly o activa la búsqueda diaria en Ajustes → Actualización de software. Tú confirmas la instalación, salvo que elijas descargar e instalar al salir. No se reinicia durante operaciones de archivos.",
+      "اختر التحقق من التحديثات في قائمة Twinly أو فعّل التحقق اليومي في الإعدادات ← تحديث البرنامج. تؤكد التثبيت افتراضيًا ويمكنك اختيار التنزيل التلقائي والتثبيت عند الخروج. لا يُعاد التشغيل أثناء عمليات الملفات.",
+      "Twinly मेनू में अपडेट जाँचें चुनें या सेटिंग्ज़ → सॉफ़्टवेयर अपडेट में रोज़ जाँच चालू करें। इंस्टॉल आपकी पुष्टि से होता है। आप अपने आप डाउनलोड और ऐप बंद होने पर इंस्टॉल चुन सकते हैं। फ़ाइलों पर काम के बीच रीस्टार्ट नहीं होता।",
+      "Выберите «Проверить обновления» в меню Twinly или включите ежедневную проверку в разделе «Настройки → Обновление ПО». Обычно установка требует подтверждения. Можно включить автозагрузку и установку при выходе. При работе с файлами перезапуска не будет.",
+      "Dans Twinly, choisissez Rechercher des mises à jour ou activez la vérification quotidienne dans Réglages → Mise à jour logicielle. L’installation demande confirmation sauf si vous optez pour le téléchargement automatique et l’installation à la fermeture. Aucun redémarrage pendant les opérations sur les fichiers.",
+      "No menu Twinly, escolha Verificar atualizações ou ative a consulta diária em Ajustes → Atualização de software. Por padrão, você confirma a instalação. Também pode ativar o download automático e a instalação ao sair. Operações de arquivos impedem a reinicialização."
+    ],
+    "sourceNews": [
+      "源码版新增手动检查更新，支持在本机复用开发签名。",
+      "The source build adds manual update checks and lets you reuse a local development signing identity.",
+      "La versión compilada permite buscar actualizaciones manualmente y reutilizar la identidad de firma local.",
+      "يضيف إصدار المصدر التحقق اليدوي من التحديثات وإعادة استخدام هوية توقيع التطوير المحلية.",
+      "सोर्स बिल्ड में मैन्युअल अपडेट जाँच और स्थानीय डेवलपमेंट हस्ताक्षर का दोबारा उपयोग कर सकते हैं।",
+      "В сборке из исходников можно вручную проверять обновления и повторно использовать локальную подпись разработчика.",
+      "La version compilée permet la recherche manuelle des mises à jour et la réutilisation de l’identité de signature locale.",
+      "A versão compilada permite verificar atualizações manualmente e reutilizar a identidade de assinatura local."
     ]
   }
 }

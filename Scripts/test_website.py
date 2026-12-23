@@ -4,6 +4,9 @@
 from fnmatch import fnmatchcase
 from io import BytesIO
 import json
+import subprocess
+from dataclasses import asdict
+from unittest.mock import patch
 import re
 import unittest
 import xml.etree.ElementTree as ET
@@ -13,6 +16,7 @@ from html.parser import HTMLParser
 from urllib.parse import urljoin, urlparse
 from urllib.robotparser import RobotFileParser
 
+import releases
 import build_pages
 import build_website as web
 
@@ -266,7 +270,8 @@ class WebsiteTests(unittest.TestCase):
                        "Prototype/Website/images/windows/en-dark.webp", "Prototype/Translations.json",
                        "Sources/Twinly/Localization/Messages.json", "Resources/Info.plist",
                        "Docs/Twinly-Light.png", "Docs/Twinly-Dark.png", "Scripts/build_pages.py",
-                       "Scripts/build_website.py", "Scripts/test_website.py", "Scripts/sync_prototype.py"):
+                       "Scripts/build_website.py", "Scripts/test_website.py", "Scripts/sync_prototype.py",
+                       "Prototype/Website/releases.json", "Scripts/releases.py"):
             self.assertTrue(watches(source), source)
         for source in ("README.md", "Prototype/Website/README.md", "Sources/Twinly/Application.swift"):
             self.assertFalse(watches(source), source)
@@ -338,7 +343,8 @@ class WebsiteTests(unittest.TestCase):
             self.assertFalse(name.startswith(("/", ".")))
             self.assertNotIn("..", name)
             self.assertTrue(name in {"_headers", "404.html", "robots.txt", "llms.txt", "sitemap.xml",
-                                     "Twinly.svg", "style.css", "analytics.js", "demo.js", "demo/index.html"}
+                                     "Twinly.svg", "style.css", "analytics.js", "demo.js", "demo/index.html",
+                                     "appcast.xml", "latest.json"}
                             or re.fullmatch(r"(?:[a-z]{2}/)?(?:guides/(?:windows-to-mac|dual-pane)/)?index\.html", name)
                             or re.fullmatch(r"images/(?:windows/)?[\w-]+\.(?:png|jpg|webp)", name), name)
         for lang, html in self.pages.items():
@@ -363,6 +369,107 @@ class WebsiteTests(unittest.TestCase):
             self.assertIn("noindex", Page(html).one("meta", name="robots")["content"])
             for marker in ("analytics.js", "pvuv.ai", "googletagmanager.com", "google-site-verification"):
                 self.assertNotIn(marker, html)
+
+
+class ReleaseTests(unittest.TestCase):
+    """仅在内存中生成临时密钥，签名测试 XML。没有私钥或假安装包进入仓库。"""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.team = "ABCDEFGHIJ"
+        cls.items = [
+            releases.Release(version, build, "13.0", 6291456, "b" * 64, "A" * 86 + "==",
+                             "2026-12-20", {lc: f"{lc} · 更新 <test> & 说明\n{version}" for lc in web.LOCALES})
+            for version, build in [("0.2.9", 4), ("0.2.8", 3)]
+        ]
+        source = releases.unsigned_feed(cls.items, web.INFO, cls.team)
+        keys = json.loads(subprocess.check_output(["node", "-e", """
+const {generateKeyPairSync, sign} = require('node:crypto');
+const {publicKey, privateKey} = generateKeyPairSync('ed25519');
+const key = publicKey.export({format: 'jwk'});
+const sig = sign(null, require('node:fs').readFileSync(0), privateKey);
+process.stdout.write(JSON.stringify({
+    publicKey: Buffer.from(key.x, 'base64url').toString('base64'), signature: sig.toString('base64')
+}));
+"""], input=source, timeout=15))
+        cls.data = {**keys, "team": cls.team, "releases": [asdict(item) for item in cls.items]}
+        cls.records, cls.feed = releases.catalog(cls.data, web.INFO)
+
+    def test_unsigned_or_modified_catalog_is_rejected(self):
+        data = self.data
+        bad = {"version": "0.3.0/../../other", "build": 3, "length": -1, "minimum": "13",
+               "sha256": "password", "signature": "x", "notes": {"en": "missing"},
+               "date": "2026-02-31"}
+        for key, value in list(bad.items()) + [("length", 1234), ("version", "0.3.0")]:
+            changed = [{**data["releases"][0], key: value}, data["releases"][1]]
+            with self.subTest(key=key, value=value), self.assertRaises(ValueError):
+                releases.catalog({**data, "releases": changed}, web.INFO)
+        with self.assertRaises(ValueError):
+            releases.catalog({**data, "team": "1234567890"}, web.INFO)
+        with self.assertRaises(ValueError):
+            releases.catalog({"releases": data["releases"]}, web.INFO)
+        with self.assertRaises(ValueError):
+            releases.update_files(self.items, None)
+
+    def test_unreleased_system_requirement_does_not_change_public_download(self):
+        with patch.multiple(web, RELEASES=self.records, FEED=self.feed, VERSION=self.records[0].version), \
+                patch.dict(web.INFO, LSMinimumSystemVersion="14.0"):
+            for lang, text in web.translations().items():
+                with self.subTest(lang=lang):
+                    self.assertIn("macOS 14", text["sourceRequirements"])
+                    self.assertIn("macOS 13", text["requirements"])
+                    self.assertIn("macOS 13.0+", web.structured_data(lang, text, "home"))
+
+    def test_no_download_before_first_release(self):
+        with patch.multiple(web, RELEASES=[], FEED=None, VERSION=web.SOURCE_VERSION):
+            words = web.translations()
+            files = web.site_files(words, "")
+            self.assertNotIn("appcast.xml", files)
+            self.assertIsNone(json.loads(files["latest.json"]))
+            for lang, root in web.ROUTES.items():
+                html = files[root.lstrip("/") + "index.html"].decode()
+                self.assertNotIn("downloadUrl", html)
+                self.assertNotIn('data-event="download_click"', html)
+                self.assertIn(words[lang]["noRelease"], unescape(html))
+                self.assertIn(words[lang]["updatesA"], unescape(html))
+                self.assertIn(words[lang]["reinstallA"], unescape(html))
+                self.assertIn("Xcode", words[lang]["installA"])
+
+    def test_downloads_website_and_appcast_agree(self):
+        # 模拟源码先于正式版的正常开发状态。公开版本只能跟随最新签名发布记录。
+        latest = self.records[0]
+        with patch.multiple(web, RELEASES=self.records, FEED=self.feed, VERSION=latest.version):
+            words = web.translations()
+            files = web.site_files(words, "")
+            self.assertEqual(files["appcast.xml"], self.feed)
+            self.assertEqual(json.loads(files["latest.json"]), {"version": latest.version, "build": latest.build})
+            xml = ET.fromstring(files["appcast.xml"]).find("channel")
+            ns = "{" + releases.SPARKLE + "}"
+            self.assertEqual(xml.findtext(ns + "bundleIdentifier"), web.INFO["CFBundleIdentifier"])
+            self.assertEqual(len(xml.findall("item")), len(self.records))
+            for item, row in zip(xml.findall("item"), self.records):
+                self.assertEqual(item.find("enclosure").get("url"), row.url)
+                self.assertEqual(item.find("enclosure").get(ns + "edSignature"), row.signature)
+                self.assertEqual(item.findtext(ns + "version"), str(row.build))
+                self.assertEqual(item.findtext(ns + "shortVersionString"), row.version)
+                self.assertEqual(len(item.findall("description")), 8)
+            for lang, route in web.ROUTES.items():
+                with self.subTest(lang=lang):
+                    html = files[route.lstrip("/") + "index.html"].decode()
+                    doc = Page(html)
+                    links = doc.all("a", **{"data-event": "download_click"})
+                    self.assertEqual([a["href"] for a in links], [latest.url] * 3 + [self.records[1].url])
+                    self.assertEqual([a["data-version"] for a in links], [latest.version] * 3 + [self.records[1].version])
+                    self.assertIn(latest.notes[lang], unescape(html))
+                    self.assertNotIn("<test>", html)
+                    self.assertIn("open dist/Twinly-" + web.SOURCE_VERSION + "-universal.dmg", html)
+                    self.assertNotIn("Xcode", words[lang]["description"] + words[lang]["installA"])
+                    for suffix in web.PAGES.values():
+                        page = files[(route + suffix).lstrip("/") + "index.html"].decode()
+                        product = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', page)[1])["@graph"][1]
+                        self.assertEqual(product["downloadUrl"], latest.url)
+                        self.assertEqual(product["softwareVersion"], latest.version)
+                        self.assertEqual(product["releaseNotes"], web.URLS[lang] + "#releases")
 
 
 if __name__ == "__main__":

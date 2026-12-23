@@ -25,6 +25,7 @@
         "Sources/Twinly/Localization/Messages.json",
         "Scripts/build_pages.py",
         "Scripts/build_website.py",
+        "Scripts/releases.py",
         "Scripts/sync_prototype.py",
         "Scripts/test_website.py"
       ],

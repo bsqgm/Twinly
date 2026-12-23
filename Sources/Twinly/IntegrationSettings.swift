@@ -8,8 +8,9 @@ final class IntegrationSettings: NSWindowController {
     private let integration: SystemIntegration
     private let content = SettingsSurface(frame: NSRect(x: 0, y: 0, width: 658, height: 756))
     private let scroll = NSScrollView()
-    let sections = NSSegmentedControl(labels: [L("系统与窗口"), L("新建文件")], trackingMode: .selectOne, target: nil, action: nil)
+    let sections = NSSegmentedControl(labels: [L("系统与窗口"), L("新建文件"), L("软件更新")], trackingMode: .selectOne, target: nil, action: nil)
     let templates: TemplateSettings
+    let software: SoftwareUpdateSettings
     let viewer = NSSwitch(frame: .zero)
     let desktop = NSSwitch(frame: .zero)
     let login = NSSwitch(frame: .zero)
@@ -25,7 +26,9 @@ final class IntegrationSettings: NSWindowController {
     private let loginNote = NSTextField(wrappingLabelWithString: "")
     private let footnote = NSTextField(wrappingLabelWithString: "")
 
-    init(integration: SystemIntegration) {
+    init(integration: SystemIntegration, updates: SoftwareUpdates? = nil) {
+        // 测试和单独创建的设置面板不启动网络检查，也不访问系统更新偏好。
+        software = SoftwareUpdateSettings(frame: content.bounds, updates: updates ?? SoftwareUpdates { false })
         self.integration = integration
         templates = TemplateSettings(frame: content.bounds, defaults: integration.options.defaults)
         let panel = NSWindow(contentRect: content.bounds, styleMask: [.titled, .closable, .miniaturizable],
@@ -42,7 +45,7 @@ final class IntegrationSettings: NSWindowController {
         sections.action = #selector(changeSection)
         sections.selectedSegment = 0
         sections.setAccessibilityLabel(L("设置页面"))
-        sections.place(114, 11, 430, 32)
+        sections.place(20, 11, 618, 32)
         changeSection()
         panel.contentView = scroll
         if let visible = NSScreen.main?.visibleFrame {
@@ -145,7 +148,12 @@ final class IntegrationSettings: NSWindowController {
     }
 
     @objc private func changeSection() {
-        let page: Surface = sections.selectedSegment == 1 ? templates : content
+        let page: Surface
+        switch sections.selectedSegment {
+        case 1: page = templates
+        case 2: page = software
+        default: page = content
+        }
         if scroll.documentView !== page {
             sections.removeFromSuperview()
             page.addSubview(sections)
@@ -153,6 +161,7 @@ final class IntegrationSettings: NSWindowController {
             page.scroll(.zero)
         }
         if page === templates { templates.refresh() }
+        if page === software { software.refresh() }
     }
 
     func refresh() {

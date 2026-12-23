@@ -148,6 +148,7 @@ html:lang(zh) h1 > span:first-child { width: .82em; }
 .button:active { transform: translateY(0); }
 .intro small { display: block; margin-top: 15px; font-size: 13px; color: var(--hero-text); text-wrap: balance; }
 .intro small span { margin: 0 10px; }
+.intro small bdi { display: inline-block; }
 
 /* 按原生截图的实际比例定位窗口灯，不遮挡工具栏，缩小到手机宽度时仍与截图同步。 */
 .preview {
@@ -414,6 +415,18 @@ summary::after {
 details[open] summary::after { background-size: 100% 2px, 2px 0; }
 details p { padding: 0 0 24px; padding-inline-end: 32px; line-height: 1.8; color: var(--text); }
 #install { text-align: center; }
+.release-link { display: inline-block; text-decoration: underline; text-underline-offset: 3px; }
+/* 版本号和校验值始终从左到右显示。说明按本地语言排版，窄屏也能展开旧版记录。 */
+#releases { max-width: 680px; margin: 34px auto 0; text-align: start; }
+#releases h3 { font-size: 21px; margin-bottom: 10px; }
+#releases p { line-height: 1.7; margin: 8px 0; color: var(--text); white-space: pre-line; }
+#releases strong { color: var(--ink); }
+#releases details p { padding: 0; }
+#releases a { color: var(--accent); overflow-wrap: anywhere; }
+#releases a:hover { text-decoration: underline; }
+#releases time, #releases code { font-size: 13px; color: var(--subtle); }
+#releases code { display: block; margin: 8px 0 20px; overflow-wrap: anywhere; }
+#releases details + p { margin-top: 20px; }
 #install .description, #build { max-width: 680px; margin-inline: auto; text-wrap: pretty; }
 #build { margin-top: 22px; text-align: start; border-top: 1px solid var(--rule); }
 #build p { padding-inline-end: 0; }
