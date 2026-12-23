@@ -283,10 +283,12 @@ def metadata(lang: str, t: dict[str, str], verification: str, *, page: str, cand
 def release_section(lang: str, texts: dict[str, str]) -> str:
     """历史版本直接下载到对应的版本标签。更新说明是纯文本，不能向页面插入 HTML。"""
     if not RELEASES and MANUAL:
+        # 回退到最初的手动包时，更新说明和指南都应反映该包实际的改名方式。
+        notes = texts["manualDialogNotes" if uses_name_dialog(MANUAL) else "manualNotes"]
         return (
             f'<p><strong><bdi>Twinly {MANUAL.version}</bdi> · {texts["manualLabel"]}</strong>'
             f' · <time dir="ltr">{MANUAL.date}</time></p>'
-            f'<p>{texts["manualNotes"]}</p>'
+            f'<p>{notes}</p>'
         )
     if not RELEASES:
         return (f'<p><strong>{texts["noRelease"]}</strong></p>'

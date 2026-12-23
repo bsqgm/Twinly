@@ -1262,14 +1262,14 @@
       "Como manter a extensão se o nome tem vários pontos?"
     ],
     "switchRenameBody": [
-      "在 Twinly 中选中「方案.初稿.pdf」，按 F2。此时只选中了「方案.初稿」，直接输入「方案.定稿」即可保留末尾的 .pdf。按回车确认，或按 Esc 取消。",
-      "Select Plan.draft.pdf in Twinly and press F2. Only Plan.draft is highlighted. Type Plan.final to keep the .pdf extension. Press Enter to confirm or Esc to cancel.",
-      "Selecciona Plan.borrador.pdf en Twinly y pulsa F2. Solo se resalta Plan.borrador. Escribe Plan.final para conservar la extensión .pdf. Pulsa Intro para confirmar o Esc para cancelar.",
-      "حدّد ملف Plan.draft.pdf في Twinly واضغط على F2. سيُحدَّد الجزء Plan.draft فقط. اكتب Plan.final ليبقى الامتداد كما هو. اضغط على Enter للتأكيد أو Esc للإلغاء.",
-      "Twinly में Plan.draft.pdf चुनकर F2 दबाएँ। सिर्फ़ Plan.draft हाइलाइट होगा। उसकी जगह Plan.final लिखें। अंत में .pdf बना रहेगा। पुष्टि के लिए Enter या रद्द करने के लिए Esc दबाएँ।",
-      "Выберите в Twinly файл «План.черновик.pdf» и нажмите F2. Выделится только «План.черновик». Введите «План.итог», и расширение .pdf сохранится. Нажмите Enter для подтверждения или Esc для отмены.",
-      "Dans Twinly, sélectionnez Plan.brouillon.pdf et appuyez sur F2. Seule la partie Plan.brouillon est sélectionnée. Saisissez Plan.final pour conserver l’extension .pdf. Validez avec Entrée ou annulez avec Échap.",
-      "Selecione Plano.rascunho.pdf no Twinly e pressione F2. Só a parte Plano.rascunho fica selecionada. Digite Plano.final para manter a extensão .pdf. Pressione Enter para confirmar ou Esc para cancelar."
+      "在 Twinly 中选中「方案.初稿.pdf」，按 F2。此时只选中了「方案.初稿」，输入「方案.定稿」即可保留末尾的 .pdf。按回车确认，或按 Esc 取消。在分栏视图里，也可以右键点上级列中的项目，选「重命名」直接修改该项。",
+      "Select Plan.draft.pdf in Twinly and press F2. Only Plan.draft is highlighted. Type Plan.final to keep the .pdf extension. Press Enter to confirm or Esc to cancel. In Columns view, you can also right-click an item in a parent column and choose Rename to edit it there.",
+      "Selecciona Plan.borrador.pdf en Twinly y pulsa F2. Solo se resalta Plan.borrador. Escribe Plan.final para conservar la extensión .pdf. Pulsa Intro para confirmar o Esc para cancelar. En la vista de columnas, también puedes hacer clic derecho en un elemento de una columna anterior y elegir Renombrar para editarlo ahí mismo.",
+      "حدّد ملف Plan.draft.pdf في Twinly واضغط على F2. سيُحدَّد الجزء Plan.draft فقط. اكتب Plan.final ليبقى الامتداد كما هو. اضغط على Enter للتأكيد أو Esc للإلغاء. في عرض الأعمدة، يمكنك أيضًا النقر بزر الفأرة الأيمن على عنصر في عمود سابق واختيار «إعادة تسمية» لتعديل اسمه في مكانه.",
+      "Twinly में Plan.draft.pdf चुनकर F2 दबाएँ। सिर्फ़ Plan.draft हाइलाइट होगा। उसकी जगह Plan.final लिखें। अंत में .pdf बना रहेगा। पुष्टि के लिए Enter या रद्द करने के लिए Esc दबाएँ। कॉलम व्यू में आप पिछले किसी कॉलम के आइटम पर राइट-क्लिक करके «नाम बदलें» चुन सकते हैं और वहीं उसका नाम बदल सकते हैं।",
+      "Выберите в Twinly файл «План.черновик.pdf» и нажмите F2. Выделится только «План.черновик». Введите «План.итог», и расширение .pdf сохранится. Нажмите Enter для подтверждения или Esc для отмены. В режиме «Колонки» можно также щёлкнуть правой кнопкой по объекту в одной из предыдущих колонок и выбрать «Переименовать».",
+      "Dans Twinly, sélectionnez Plan.brouillon.pdf et appuyez sur F2. Seule la partie Plan.brouillon est sélectionnée. Saisissez Plan.final pour conserver l’extension .pdf. Validez avec Entrée ou annulez avec Échap. En mode Colonnes, vous pouvez aussi faire un clic droit sur un élément d’une colonne précédente et choisir « Renommer » pour modifier son nom sur place.",
+      "Selecione Plano.rascunho.pdf no Twinly e pressione F2. Só a parte Plano.rascunho fica selecionada. Digite Plano.final para manter a extensão .pdf. Pressione Enter para confirmar ou Esc para cancelar. Na visualização em colunas, você também pode clicar com o botão direito em um item de uma coluna anterior e escolher Renomear para alterar o nome ali mesmo."
     ],
     "aliasTitle": [
       "怎样只改显示名称？",
@@ -1292,14 +1292,14 @@
       "Para exibir o favorito “Projetos” como “Esta semana”, clique nele, pressione F2, digite “Esta semana” e pressione Enter. Você também pode clicar com o botão direito e escolher Editar apelido. O nome da pasta no disco e as etiquetas do Finder permanecem iguais. Limpe o campo e confirme para restaurar o nome ou pressione Esc para cancelar."
     ],
     "aliasInline": [
-      "用最新源码编译的应用和完整演示都支持原地编辑别名和分组名。选中后按 F2，或稍等一下再点名称。按回车、Tab 或点到别处保存有效名称，按 Esc 取消。右键菜单会显示当前绑定的改名快捷键。",
-      "In the app built from the latest source and in the full demo, you can edit aliases and group names in place. Select an item and press F2, or pause and click its name again. Press Enter or Tab or click elsewhere to save a valid name. Esc cancels the edit. The context menu shows the current rename shortcut.",
-      "En la aplicación compilada con el código más reciente y en la demo completa puedes editar alias y nombres de grupos en el mismo sitio. Selecciona un elemento y pulsa F2, o espera un momento y vuelve a hacer clic en el nombre. Pulsa Intro o Tab o haz clic fuera para guardar un nombre válido. Esc cancela la edición. El menú contextual muestra el atajo actual para cambiar el nombre.",
-      "في التطبيق المبني من أحدث شفرة مصدرية وفي العرض الكامل، يمكنك تعديل الأسماء المستعارة وأسماء المجموعات في مكانها. حدّد العنصر واضغط على F2، أو انتظر قليلًا ثم انقر على اسمه مرة أخرى. اضغط على Enter أو Tab أو انقر في مكان آخر لحفظ اسم صالح. اضغط على Esc للإلغاء. تُظهر قائمة النقر بزر الماوس الأيمن اختصار إعادة التسمية الحالي.",
-      "नवीनतम सोर्स कोड से बनाए गए ऐप और पूरे डेमो में आप उपनाम और समूह के नाम वहीं बदल सकते हैं। आइटम चुनकर F2 दबाएँ या थोड़ा रुककर नाम पर फिर क्लिक करें। मान्य नाम सहेजने के लिए Enter या Tab दबाएँ या कहीं और क्लिक करें। रद्द करने के लिए Esc दबाएँ। राइट-क्लिक मेन्यू में नाम बदलने का मौजूदा शॉर्टकट दिखता है।",
-      "В приложении из свежих исходников и в полной демоверсии можно менять псевдонимы и имена групп на месте. Выберите элемент и нажмите F2 или немного подождите и снова нажмите на имя. Чтобы сохранить допустимое имя, нажмите Enter или Tab либо щёлкните в другом месте. Esc отменяет правку. В контекстном меню показано текущее сочетание клавиш для переименования.",
-      "Dans l’application compilée à partir des dernières sources et dans la démo complète, vous pouvez modifier les alias et les noms de groupes sur place. Sélectionnez l’élément, puis appuyez sur F2 ou attendez un instant et cliquez à nouveau sur son nom. Validez un nom correct avec Entrée, Tab ou un clic ailleurs. Échap annule la modification. Le menu contextuel indique le raccourci actuel pour renommer un élément.",
-      "No app compilado com o código-fonte mais recente e na demonstração completa, você pode editar apelidos e nomes de grupos no local. Selecione um item e pressione F2 ou aguarde um instante e clique de novo no nome. Pressione Enter ou Tab ou clique fora para salvar um nome válido. Esc cancela a edição. O menu de contexto mostra o atalho atual para renomear."
+      "别名和分组名都可以原地编辑。选中后按 F2，或稍等一下再单击名称。按回车、Tab 或点到别处保存有效名称，按 Esc 取消。更改快捷键后，右键菜单会显示新按键。清除绑定后，提示就会消失。",
+      "Edit aliases and group names in place. Select an item and press F2, or pause and click its name again. To save a valid name, press Enter or Tab, or click elsewhere. Press Esc to cancel. The context menu shows your current shortcut and hides it if you remove the binding.",
+      "Para editar un alias o el nombre de un grupo en su sitio, selecciona el elemento y pulsa F2, o espera un momento y vuelve a hacer clic en el nombre. Para guardar un nombre válido, pulsa Intro o Tab, o haz clic fuera. Pulsa Esc para cancelar. Si cambias el atajo, el menú contextual muestra el nuevo. Si lo eliminas, deja de aparecer.",
+      "يمكنك تعديل الاسم المستعار أو اسم المجموعة في مكانه. حدّد العنصر واضغط على F2، أو انتظر قليلًا ثم انقر على اسمه مجددًا. لحفظ اسم صالح، اضغط على Enter أو Tab أو انقر في مكان آخر. اضغط على Esc للإلغاء. عند تغيير الاختصار، يظهر الاختصار الجديد في قائمة النقر بزر الفأرة الأيمن. وعند إزالته يختفي من القائمة.",
+      "उपनाम और समूह के नाम वहीं बदल सकते हैं। आइटम चुनकर F2 दबाएँ या थोड़ा रुककर नाम पर फिर क्लिक करें। मान्य नाम सहेजने के लिए Enter या Tab दबाएँ या कहीं और क्लिक करें। रद्द करने के लिए Esc दबाएँ। शॉर्टकट बदलने पर राइट-क्लिक मेन्यू में नया शॉर्टकट दिखता है। हटाने पर वह दिखाई नहीं देता।",
+      "Псевдонимы и имена групп можно менять на месте. Выберите элемент и нажмите F2 или немного подождите и снова щёлкните по имени. Чтобы сохранить допустимое имя, нажмите Enter или Tab либо щёлкните в другом месте. Для отмены нажмите Esc. Если изменить сочетание клавиш, контекстное меню покажет новое. Если убрать сочетание, подсказка исчезнет.",
+      "Vous pouvez modifier les alias et les noms de groupes sur place. Sélectionnez un élément et appuyez sur F2, ou attendez un instant et cliquez à nouveau sur son nom. Validez un nom correct avec Entrée, Tab ou un clic ailleurs. Échap annule la modification. Si vous changez le raccourci, le menu contextuel affiche le nouveau. Si vous le supprimez, il disparaît du menu.",
+      "Você pode editar apelidos e nomes de grupos no próprio lugar. Selecione o item e pressione F2 ou aguarde um instante e clique de novo no nome. Para salvar um nome válido, pressione Enter ou Tab ou clique fora. Pressione Esc para cancelar. Se você alterar o atalho, o menu de contexto mostrará o novo. Se remover o atalho, ele deixará de aparecer."
     ],
     "groupNames": [
       "点分组名选中分组，点箭头折叠或展开。要新建分组，点收藏夹旁带加号的文件夹图标。如果分组名为空或重复，按回车后可以在原处继续改。",
@@ -1462,6 +1462,16 @@
       "Guia da Apple para abrir apps com segurança"
     ],
     "manualNotes": [
+      "按 F2 就能原地修改收藏项、颜色标签和标签页的别名，也能改收藏分组名。右键菜单显示当前快捷键。在分栏视图中，右键选中上级列里的项目后，按 F2 会修改该项的名称。",
+      "Press F2 to edit the alias of a favorite, color tag or tab in place, or to rename a group of favorites. The context menu shows your current shortcuts. In Columns view, F2 renames the item you right-clicked in a parent column.",
+      "Pulsa F2 para editar directamente el alias de un favorito, una etiqueta de color o una pestaña, o para renombrar un grupo de favoritos. El menú contextual muestra los atajos actuales. En la vista de columnas, F2 renombra el elemento en el que has hecho clic derecho en una columna anterior.",
+      "اضغط على F2 لتعديل الاسم المستعار لعنصر في المفضلة أو وسم ملوّن أو تبويب، أو لتغيير اسم مجموعة في المفضلة في مكانها. تعرض قائمة النقر بزر الفأرة الأيمن الاختصارات الحالية. في عرض الأعمدة، يغيّر F2 اسم العنصر الذي نقرت عليه بزر الفأرة الأيمن في عمود سابق.",
+      "F2 दबाकर पसंदीदा आइटम, रंगीन टैग या टैब का उपनाम और पसंदीदा समूह का नाम वहीं बदलें। राइट-क्लिक मेन्यू में मौजूदा शॉर्टकट दिखते हैं। कॉलम व्यू में पिछले किसी कॉलम के आइटम पर राइट-क्लिक करने के बाद F2 से उसी आइटम का नाम बदलता है।",
+      "Нажмите F2, чтобы на месте изменить псевдоним папки в избранном, цветной метки или вкладки либо переименовать группу избранного. Контекстное меню показывает текущие сочетания клавиш. В режиме «Колонки» F2 переименует объект, по которому вы щёлкнули правой кнопкой в одной из предыдущих колонок.",
+      "Appuyez sur F2 pour modifier sur place l’alias d’un favori, d’une étiquette de couleur ou d’un onglet, ou pour renommer un groupe de favoris. Le menu contextuel indique les raccourcis actuels. En mode Colonnes, F2 renomme l’élément sur lequel vous avez fait un clic droit dans une colonne précédente.",
+      "Pressione F2 para editar o apelido de um favorito, uma etiqueta colorida ou uma aba no próprio lugar, ou para renomear um grupo de favoritos. O menu de contexto mostra os atalhos atuais. Na visualização em colunas, F2 renomeia o item em que você clicou com o botão direito em uma coluna anterior."
+    ],
+    "manualDialogNotes": [
       "选中收藏项、颜色标签或标签页，按 F2 即可修改别名。现在也能从 Twinly 菜单手动检查更新。",
       "Press F2 to edit the alias of a favorite, color tag or tab. You can now check for updates manually from the Twinly menu.",
       "Pulsa F2 para editar el alias de un favorito, una etiqueta de color o una pestaña. Ya puedes buscar actualizaciones manualmente desde el menú Twinly.",
@@ -1572,14 +1582,14 @@
       "No menu Twinly, escolha Verificar atualizações ou ative a consulta diária em Ajustes → Atualização de software. Por padrão, você confirma a instalação. Também pode ativar o download automático e a instalação ao sair. Operações de arquivos impedem a reinicialização."
     ],
     "sourceNews": [
-      "源码版新增手动检查更新，支持在本机复用开发签名。",
-      "The source build adds manual update checks and lets you reuse a local development signing identity.",
-      "La versión compilada permite buscar actualizaciones manualmente y reutilizar la identidad de firma local.",
-      "يضيف إصدار المصدر التحقق اليدوي من التحديثات وإعادة استخدام هوية توقيع التطوير المحلية.",
-      "सोर्स बिल्ड में मैन्युअल अपडेट जाँच और स्थानीय डेवलपमेंट हस्ताक्षर का दोबारा उपयोग कर सकते हैं।",
-      "В сборке из исходников можно вручную проверять обновления и повторно использовать локальную подпись разработчика.",
-      "La version compilée permet la recherche manuelle des mises à jour et la réutilisation de l’identité de signature locale.",
-      "A versão compilada permite verificar atualizações manualmente e reutilizar a identidade de assinatura local."
+      "别名和收藏分组名可以原地编辑。右键菜单会随快捷键设置更新。",
+      "Edit aliases and favorite group names in place. Context menus reflect your shortcut settings.",
+      "Edita los alias y los nombres de grupos de favoritos en su sitio. Los menús contextuales muestran los atajos que hayas configurado.",
+      "عدّل الأسماء المستعارة وأسماء مجموعات المفضلة في مكانها. تعرض قوائم النقر بزر الفأرة الأيمن الاختصارات التي اخترتها.",
+      "उपनाम और पसंदीदा समूहों के नाम वहीं बदलें। राइट-क्लिक मेन्यू में आपके चुने हुए शॉर्टकट दिखते हैं।",
+      "Псевдонимы и имена групп избранного можно менять на месте. В контекстных меню отображаются выбранные вами сочетания клавиш.",
+      "Modifiez sur place les alias et les noms des groupes de favoris. Les menus contextuels affichent les raccourcis que vous avez choisis.",
+      "Edite apelidos e nomes de grupos de favoritos no próprio lugar. Os menus de contexto mostram os atalhos que você configurou."
     ]
   }
 }

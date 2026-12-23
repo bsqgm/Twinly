@@ -414,6 +414,9 @@ class ManualDownloadTests(unittest.TestCase):
                         guide = unescape(web.render(lang, text, page="switch"))
                         self.assertIn(text["aliasInline"], guide)
                         legacy = (version, preview) == ("0.3.0", 1)
+                        home = unescape(web.render(lang, text))
+                        self.assertEqual(text["manualDialogNotes"] in home, legacy)
+                        self.assertEqual(text["manualNotes"] in home, not legacy)
                         if legacy and lang == "ar":
                             self.assertIn('<bdi dir="ltr">0.3.0-preview.1</bdi>', guide)
                         self.assertEqual(text["manualNames"] in re.sub(r"<[^>]+>", "", guide), legacy)
