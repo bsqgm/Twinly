@@ -124,5 +124,6 @@ if __name__ == "__main__":
     if updated != html:
         if not args.write:
             raise SystemExit("原型未同步，请执行 python3 Scripts/sync_prototype.py --write")
-        page.write_text(updated, encoding="utf-8")
+        # 与网站按字节同步。Windows 下也保持 LF，避免浏览器示例与发布文件不一致。
+        page.write_bytes(updated.encode("utf-8"))
     print("原型图标、快捷键、示例照片、八语词表与系统权限说明校验通过")

@@ -58,7 +58,9 @@
 
 ## 安装
 
-Twinly 0.2.2 支持 **macOS 13 及以上版本**。用 Swift 和 AppKit 开发，无第三方运行时依赖。当前提供源码构建方式，可在 Mac 上生成同时支持 Apple 芯片和 Intel 的安装包。
+Twinly 0.3.0 源码支持 **macOS 13 及以上版本**，一个 DMG 同时支持 Apple 芯片和 Intel。[官网安装页](https://twinly-mac.pages.dev/#install)只有在正式包通过校验后才提供下载。也可查看 [GitHub 历史版本](https://github.com/bsqgm/Twinly/releases)。
+
+首次从源码安装前，建议[选定固定的开发签名](Docs/Release.md#本机签名与重装授权)。后续在同一台 Mac、同一用户下重复安装时，macOS 通常能识别签名身份兼容的版本。
 
 在安装了 Xcode 和命令行工具的 Mac 上打开终端，运行以下命令。
 
@@ -66,10 +68,12 @@ Twinly 0.2.2 支持 **macOS 13 及以上版本**。用 Swift 和 AppKit 开发�
 git clone https://github.com/bsqgm/Twinly.git &&
 cd Twinly &&
 bash Scripts/package.sh &&
-open dist/Twinly-0.2.2-universal.dmg
+open dist/Twinly-0.3.0-universal.dmg
 ```
 
-将 **Twinly** 拖到「应用程序」，再从那里启动。升级前先按 ⌘Q 退出旧版。本地构建使用临时签名，未经 Apple 公证。
+将 **Twinly** 拖到「应用程序」，再从那里启动。升级前先按 ⌘Q 退出旧版。默认本地构建使用临时签名，未经 Apple 公证。重新编译临时签名版或更换签名身份时，系统可能再次询问文件夹权限。
+
+在「Twinly → 检查更新…」手动查询。默认源码版只查询版本，带更新签名的版本使用 [Sparkle 2](https://sparkle-project.org/) 检查并安装更新。详见[软件更新与重装](Docs/Guide.md#软件更新与重装)和[发布说明](Docs/Release.md)。
 
 只想看看操作方式，可以先试用[离线交互原型](Prototype/README.md)。原型使用示例文件，原生应用会操作真实文件。
 

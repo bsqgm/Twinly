@@ -461,7 +461,16 @@ header .createMenu{gap:2px;width:40px}
 .tile .nameEditor{margin:7px auto 0;text-align:center}
 .preview .fileText{max-width:100%;height:100%;width:100%;overflow:auto;margin:0;padding:12px;white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.6 ui-monospace,monospace;text-align:left;color:var(--ink)}
 .settingTabs{display:flex;gap:2px;padding:3px;margin:8px auto 14px;width:fit-content;background:var(--hover);border-radius:8px}
-.settingTabs button{padding:6px 14px;font-size:13px}
+.settingTabs button{padding:6px 14px;font-size:13px;min-width:0;flex:1 1 auto}
+.settingTabs{max-width:100%}
+.software .systemOption{flex-wrap:nowrap;align-items:baseline}
+.software .systemOption input{flex:none}
+.software .actions,.software .updateHeader{flex-wrap:wrap;gap:10px}
+.software .updateHeader{justify-content:space-between}
+.software .updateHeader strong{font-size:18px;direction:ltr}
+.software .updateStatus{color:var(--ink);font-weight:500}
+.software .systemOption:has(:disabled){opacity:.6}
+@media(max-width:490px){.settingTabs button{padding-inline:6px;font-size:12px}.software .actions .btn{flex:1 1 auto}}
 .settingTabs [aria-pressed=true]{background:var(--button);box-shadow:var(--shade)}
 .systemOption+.systemOption{margin-top:11px}
 .templateList{border:1px solid var(--line);border-radius:9px;max-height:clamp(120px,92dvh - 456px,304px);overflow:auto}
@@ -1499,6 +1508,19 @@ const translationRows=[
  ["在你打开下载目录时显示和整理文件。","Show and organize files when you open Downloads.","Mostrar y organizar archivos al abrir Descargas.","عرض الملفات وتنظيمها عند فتح التنزيلات.","डाउनलोड खोलने पर फ़ाइलें दिखाने और व्यवस्थित करने के लिए।","Показывать и упорядочивать файлы при открытии папки «Загрузки».","Afficher et organiser les fichiers à l’ouverture de Téléchargements.","Mostrar e organizar arquivos ao abrir Downloads."],
  ["浏览你选择的可移动磁盘并在目录之间传输文件。","Browse the removable disk you select and transfer files between folders.","Explorar el disco extraíble que elijas y transferir archivos entre carpetas.","تصفح القرص القابل للإزالة الذي تختاره ونقل الملفات بين المجلدات.","चुनी हुई हटाने योग्य डिस्क देखने और फ़ोल्डर के बीच फ़ाइलें भेजने के लिए।","Просматривать выбранный съёмный диск и переносить файлы между папками.","Parcourir le disque amovible choisi et transférer des fichiers entre dossiers.","Navegar pelo disco removível escolhido e transferir arquivos entre pastas."],
  ["浏览你选择的已挂载共享目录并传输文件。","Browse the mounted network share you select and transfer files.","Explorar la carpeta de red montada que elijas y transferir archivos.","تصفح مجلد الشبكة المشترك المتصل الذي تختاره ونقل الملفات.","चुने हुए माउंट किए नेटवर्क शेयर को देखने और फ़ाइलें भेजने के लिए।","Просматривать выбранную подключённую сетевую папку и переносить файлы.","Parcourir le partage réseau monté de votre choix et transférer des fichiers.","Navegar pelo compartilhamento de rede montado escolhido e transferir arquivos."],
+ ["软件更新","Software Update","Actualización de software","تحديث البرنامج","सॉफ़्टवेयर अपडेट","Обновление ПО","Mise à jour logicielle","Atualização de software"],
+ ["检查更新…","Check for Updates…","Buscar actualizaciones…","التحقق من التحديثات…","अपडेट जाँचें…","Проверить обновления…","Rechercher des mises à jour…","Verificar atualizações…"],
+ ["自动检查更新","Automatically check for updates","Buscar actualizaciones automáticamente","التحقق من التحديثات تلقائيًا","अपडेट अपने आप जाँचें","Автоматически проверять обновления","Rechercher automatiquement les mises à jour","Verificar atualizações automaticamente"],
+ ["自动下载并在退出时安装","Download automatically and install on quit","Descargar automáticamente e instalar al salir","التنزيل تلقائيًا والتثبيت عند إنهاء التطبيق","अपने आप डाउनलोड करें और ऐप बंद होने पर इंस्टॉल करें","Загружать автоматически и устанавливать при выходе","Télécharger automatiquement et installer à la fermeture","Baixar automaticamente e instalar ao sair"],
+ ["上次检查：{0}","Last checked: {0}","Última comprobación: {0}","آخر تحقق: {0}","पिछली जाँच: {0}","Последняя проверка: {0}","Dernière vérification : {0}","Última verificação: {0}"],
+ ["尚未检查更新","No checks yet","Aún no se ha comprobado","لم يتم التحقق بعد","अभी जाँच नहीं की गई","Проверок ещё не было","Aucune vérification pour le moment","Ainda não houve verificações"],
+ ["查看更新日志","View release notes","Ver notas de la versión","عرض ملاحظات الإصدار","रिलीज़ नोट देखें","История изменений","Voir les notes de version","Ver notas da versão"],
+ ["已是最新版本","You’re up to date","Ya tienes la última versión","لديك أحدث إصدار","आपका ऐप अप टू डेट है","У вас последняя версия","Vous êtes à jour","Você já tem a versão mais recente"],
+ ["可下载 Twinly {0}","Twinly {0} is available to download","Twinly {0} está disponible para descargar","يمكن تنزيل Twinly {0}","Twinly {0} डाउनलोड के लिए उपलब्ध है","Можно скачать Twinly {0}","Twinly {0} est disponible au téléchargement","Twinly {0} disponível para baixar"],
+ ["暂无正式安装包","No official installer is available yet","Aún no hay instalador oficial","لا تتوفر حزمة تثبيت رسمية بعد","अभी कोई आधिकारिक इंस्टॉलर उपलब्ध नहीं है","Официального установщика пока нет","Aucun programme d’installation officiel pour le moment","Ainda não há instalador oficial"],
+ ["无法检查更新，请稍后重试。","Couldn’t check for updates. Try again later.","No se pudo buscar actualizaciones. Inténtalo más tarde.","تعذر التحقق من التحديثات. حاول لاحقًا.","अपडेट जाँचे नहीं जा सके। बाद में फिर कोशिश करें।","Не удалось проверить обновления. Повторите попытку позже.","Impossible de rechercher les mises à jour. Réessayez plus tard.","Não foi possível verificar as atualizações. Tente novamente mais tarde."],
+ ["每天检查一次。文件操作期间不会重启。","Checks once a day. Twinly won’t restart during file operations.","Se comprueba una vez al día. Twinly no se reiniciará mientras se procesan archivos.","يتم التحقق يوميًا. لن يُعاد تشغيل Twinly أثناء عمليات الملفات.","दिन में एक बार जाँच होती है। फ़ाइलों पर काम करते समय Twinly रीस्टार्ट नहीं होगा।","Проверка раз в день. Twinly не перезапустится во время файловых операций.","Vérification quotidienne. Twinly ne redémarre pas pendant une opération sur les fichiers.","Verificação diária. O Twinly não reinicia durante operações com arquivos."],
+ ["此构建仅支持手动查询版本。应用内更新需要带更新签名的版本。","This build only checks versions manually. In-app updates require a build configured for signed updates.","Esta compilación solo permite consultas manuales. Para actualizar desde la app se necesita una versión configurada para actualizaciones firmadas.","يتيح هذا الإصدار التحقق اليدوي فقط. يلزم إصدار يدعم التحديثات الموقعة للتحديث من داخل التطبيق.","इस बिल्ड में केवल मैन्युअल जाँच उपलब्ध है। ऐप के अंदर अपडेट के लिए हस्ताक्षरित अपडेट का समर्थन करने वाला बिल्ड चाहिए।","В этой сборке доступна только ручная проверка. Для установки из приложения нужна сборка с поддержкой подписанных обновлений.","Cette version permet uniquement la vérification manuelle. L’installation dans l’app nécessite une version compatible avec les mises à jour signées.","Esta compilação só permite consultas manuais. Para atualizar no app, use uma versão configurada para atualizações assinadas."],
  ["重要","Important","Importante","مهم","महत्वपूर्ण","Важное","Important","Importante"],
  ["进行中","In progress","En curso","قيد العمل","जारी","В работе","En cours","Em andamento"],
  ["已完成","Done","Terminado","مكتمل","पूरा हुआ","Готово","Terminé","Concluído"],
@@ -1779,7 +1801,15 @@ const translationRows=[
  ["打开 Twinly","Open Twinly","Abrir Twinly","فتح Twinly","Twinly खोलें","Открыть Twinly","Ouvrir Twinly","Abrir Twinly"],
  ["时间","Date","Fecha","التاريخ","तारीख़","Дата","Date","Data"],
  ["重新启动演示","Restart Demo","Reiniciar demo","إعادة تشغيل العرض","डेमो फिर खोलें","Перезапустить демо","Relancer la démo","Reiniciar demonstração"],
- ["重启后应用语言，示例文件、模板和未保存的修改会重置。","Restart to apply. Sample files, templates and unsaved changes will reset.","Reinicia para aplicar. Se restablecerán ejemplos, plantillas y cambios sin guardar.","أعد تشغيل العرض لتطبيق اللغة. ستُعاد الملفات والقوالب التجريبية وتُفقد التغييرات غير المحفوظة.","लागू करने के लिए फिर खोलें। नमूना फ़ाइलें, टेम्पलेट और बिना सहेजे बदलाव रीसेट होंगे।","Перезапустите демо. Примеры, шаблоны и несохранённые изменения будут сброшены.","Relancez pour appliquer. Les exemples, modèles et modifications non enregistrées seront réinitialisés.","Reinicie para aplicar. Exemplos, modelos e alterações não salvas serão redefinidos."]
+ ["重启后应用语言，示例文件、模板和未保存的修改会重置。","Restart to apply. Sample files, templates and unsaved changes will reset.","Reinicia para aplicar. Se restablecerán ejemplos, plantillas y cambios sin guardar.","أعد تشغيل العرض لتطبيق اللغة. ستُعاد الملفات والقوالب التجريبية وتُفقد التغييرات غير المحفوظة.","लागू करने के लिए फिर खोलें। नमूना फ़ाइलें, टेम्पलेट और बिना सहेजे बदलाव रीसेट होंगे।","Перезапустите демо. Примеры, шаблоны и несохранённые изменения будут сброшены.","Relancez pour appliquer. Les exemples, modèles et modifications non enregistrées seront réinitialisés.","Reinicie para aplicar. Exemplos, modelos e alterações não salvas serão redefinidos."],
+ ["仅模拟更新，不联网、不下载，也不修改系统授权。","This update is simulated. It uses no network, downloads nothing and leaves system permissions unchanged.","La actualización es una simulación. No se conecta a la red, no descarga nada ni cambia permisos.","هذا التحديث محاكاة فقط، بلا اتصال أو تنزيل أو تغيير لأذونات النظام.","यह केवल डेमो है। न इंटरनेट का उपयोग होता है, न डाउनलोड, न ही सिस्टम की अनुमतियाँ बदलती हैं।","Это имитация обновления без сети, загрузок и изменения разрешений системы.","Mise à jour simulée, sans connexion ni téléchargement. Les autorisations restent inchangées.","Esta simulação não usa a rede, não baixa arquivos e não altera permissões do sistema."],
+ ["发现新版本","An update is available","Nueva versión disponible","يتوفر إصدار جديد","नया संस्करण उपलब्ध है","Доступна новая версия","Une mise à jour est disponible","Nova versão disponível"],
+ ["跳过此版本","Skip this version","Omitir esta versión","تخطّي هذا الإصدار","यह संस्करण छोड़ें","Пропустить эту версию","Ignorer cette version","Pular esta versão"],
+ ["稍后提醒","Remind me later","Recordármelo más tarde","تذكيري لاحقًا","बाद में याद दिलाएँ","Напомнить позже","Me le rappeler plus tard","Lembrar mais tarde"],
+ ["立即更新","Install update","Actualizar ahora","التحديث الآن","अभी अपडेट करें","Обновить сейчас","Installer la mise à jour","Atualizar agora"],
+ ["示例更新会保留当前窗口、标签页和收藏。","The sample update keeps your current window, tabs and favorites.","La actualización de ejemplo conserva la ventana, las pestañas y los favoritos.","يحتفظ التحديث التجريبي بالنافذة الحالية وعلامات التبويب والمفضلة.","डेमो अपडेट आपकी मौजूदा विंडो, टैब और पसंदीदा सुरक्षित रखता है।","В демоверсии после обновления сохраняются окно, вкладки и избранное.","La simulation conserve la fenêtre actuelle, les onglets et les favoris.","A atualização de exemplo preserva a janela atual, as abas e os favoritos."],
+ ["已跳过此版本。手动检查时仍可安装。","Version skipped. You can still install it with a manual check.","Versión omitida. Aún puedes instalarla tras una búsqueda manual.","تم التخطي. يمكنك التثبيت بعد التحقق يدويًا.","संस्करण छोड़ दिया गया। मैन्युअल जाँच से अभी भी इंस्टॉल कर सकते हैं।","Версия пропущена. Её можно установить при ручной проверке.","Version ignorée. Une vérification manuelle permet toujours de l’installer.","Versão ignorada. Você ainda pode instalá-la pela verificação manual."],
+ ["已推迟更新","Update postponed","Actualización aplazada","تم تأجيل التحديث","अपडेट टाल दिया गया","Обновление отложено","Mise à jour reportée","Atualização adiada"]
 ]
 const languages=['zh-Hans','en','es','ar','hi','ru','fr','pt']
 const languageNames=['简体中文','English','Español','العربية','हिन्दी','Русский','Français','Português']
@@ -2313,7 +2343,8 @@ function editName(action,parent=tab().id,template=createPrefs.type){
 // 显示偏好从顶部更多菜单进入，齿轮直接打开设置。
 function preferences(){
  const option=(action,label,on)=>`<button data-act="${action}" role="menuitemcheckbox" aria-checked="${on}"><span style="width:16px">${on?icon('check',15):''}</span>${label}</button>`
- const content=menuAction('systemSettings','settings',tr('Twinly 设置…'))+'<hr>'+
+ const content=menuAction('systemSettings','settings',tr('Twinly 设置…'))+
+ menuAction('checkUpdate','arrow-down-circle',tr('检查更新…'))+'<hr>'+
  option('hiddenFiles',tr('显示隐藏文件'),showHidden)+option('tint',tr('按修改时间着色'),tint)+option('dense',tr('紧凑列表'),dense)+'<hr>'+
  option('followSystem',tr('跟随系统外观'),followSystem)
  showList(content,$('header [data-act="more"]'))
@@ -2393,8 +2424,49 @@ const guideRows=[
 const guideText=new Map(guideRows.map(r=>[r,[r[1],r[3],r[4]].join(' ')]))
 for(const row of guideRows)for(const i of [0,1,3,4])row[i]=tr(row[i])
 const customKeys=new Map(), systemDemo={viewer:false,desktop:false,login:false,reuse:true,destination:0}
-function settingsTabs(files=false){
- return `<div class="settingTabs"><button data-act="systemSettings" aria-pressed="${!files}">${tr('系统与窗口')}</button><button data-act="templates" aria-pressed="${files}">${tr('新建文件')}</button></div>`
+function settingsTabs(page='systemSettings'){
+ return `<div class="settingTabs">${[['systemSettings',tr('系统与窗口')],['templates',tr('新建文件')],['software',tr('软件更新')]].map(([key,title])=>
+  `<button data-act="${key}" aria-pressed="${page===key}">${title}</button>`).join('')}</div>`
+}
+// 这里的两个版本只存在于本页内存中。模拟安装不重载页面，因而不会丢失示例文件或窗口。
+// 与原生版相同，跳过只影响自动提醒，手动检查时仍可重新选择这一版。
+const updateDemo={version:'0.3.0',next:'0.3.1',automatic:false,download:false,checked:'',status:''}
+function softwareSettings(){
+ const d=updateDemo
+ modal(tr('Twinly 设置'),`${settingsTabs('software')}
+ <p>${tr('仅模拟更新，不联网、不下载，也不修改系统授权。')}</p>
+ <div class="systemGroup">
+ <div class="settingRow">
+ <div class="line updateHeader"><strong>Twinly ${d.version}</strong>
+ <button class="btn primary" data-act="checkUpdate">${tr('检查更新…')}</button></div>
+ <p>${d.checked?tr('上次检查：{0}',d.checked):tr('尚未检查更新')}</p>
+ <p role="status" class="updateStatus">${d.status}</p></div>
+ <div class="settingRow">
+ <label class="systemOption"><input type="checkbox" id="autoCheck" ${d.automatic?'checked':''}>${tr('自动检查更新')}</label>
+ <label class="systemOption"><input type="checkbox" id="autoInstall" ${d.download?'checked':''} ${d.automatic?'':'disabled'}>${tr('自动下载并在退出时安装')}</label>
+ <p>${tr('每天检查一次。文件操作期间不会重启。')}</p></div></div>
+ <div class="actions line"><button class="btn" data-act="updateNotes">${tr('查看更新日志')}</button>
+ <button class="btn primary" data-act="dismiss">${tr('完成')}</button></div>`,'integration software')
+ $('#autoCheck').onchange=e=>{
+  d.automatic=e.target.checked
+  $('#autoInstall').disabled=!d.automatic
+  if(!d.automatic)d.download=$('#autoInstall').checked=false
+ }
+ $('#autoInstall').onchange=e=>{d.download=d.automatic&&e.target.checked}
+}
+function demoRelease(notes=false){
+ const d=updateDemo
+ if(!notes){
+  d.checked=new Date().toLocaleString(lang,{dateStyle:'short',timeStyle:'short'})
+  if(d.version===d.next){d.status=tr('已是最新版本');softwareSettings();return}
+ }
+ const choices=notes?`<button class="btn primary" data-act="software">${tr('完成')}</button>`:
+  `<button class="btn" data-act="skipUpdate">${tr('跳过此版本')}</button>
+  <button class="btn" data-act="laterUpdate">${tr('稍后提醒')}</button>
+  <button class="btn primary" data-act="installUpdate">${tr('立即更新')}</button>`
+ modal(notes?tr('查看更新日志'):tr('发现新版本'),`<p>${tr('仅模拟更新，不联网、不下载，也不修改系统授权。')}</p>
+ <div class="systemGroup"><div class="settingRow"><bdi>Twinly ${d.next}</bdi><p>${tr('示例更新会保留当前窗口、标签页和收藏。')}</p></div></div>
+ <div class="actions line">${choices}</div>`,'integration software')
 }
 function templateSettings(current=createPrefs.type){
  if(!templates.some(x=>x.enabled))templates[0].enabled=true
@@ -2406,7 +2478,7 @@ function templateSettings(current=createPrefs.type){
  <input type="checkbox" aria-label="${tr('启用')}${esc(x.name)}" ${x.enabled?'checked':''} ${x.enabled&&single?'disabled':''}>
  <span class="line">${art({name:tr('示例.')+x.ext,size:0},17)}<span class="cut" title="${esc(x.name)}">${esc(x.name)}</span></span>
  <span class="cut" title="${esc(x.ext)}">${x.ext?'.'+esc(x.ext):tr('无')}</span><span>${x.builtin?tr('内置'):x.source?tr('导入'):tr('自定义')}</span></div>`).join('')
- modal(tr('Twinly 设置'),`${settingsTabs(true)}
+ modal(tr('Twinly 设置'),`${settingsTabs('templates')}
  <div class="systemGroup"><div class="settingRow"><label class="systemOption">${tr('默认文件类型')}<select id="defaultType">${choices}</select></label></div>
  <div class="settingRow"><label class="systemOption"><input type="checkbox" id="editName" ${createPrefs.edit?'checked':''}>${tr('新建后立即编辑文件名')}</label>
  <label class="systemOption"><input type="checkbox" id="autoOpen" ${createPrefs.open?'checked':''}>${tr('新建后自动打开文件')}</label>
@@ -2890,6 +2962,12 @@ function execute(action,el,ev){
  case 'followSystem':followSystem=!followSystem;applySystemColors();chromeUI();break
  case 'demoOptions':demoOptions();break
  case 'systemSettings':systemSettings();break
+ case 'software':softwareSettings();break
+ case 'checkUpdate':demoRelease();break
+ case 'updateNotes':demoRelease(true);break
+ case 'laterUpdate':updateDemo.status=tr('已推迟更新');softwareSettings();break
+ case 'skipUpdate':updateDemo.status=tr('已跳过此版本。手动检查时仍可安装。');softwareSettings();break
+ case 'installUpdate':updateDemo.version=updateDemo.next;updateDemo.status=tr('已是最新版本');softwareSettings();break
  case 'help':shortcuts();break
  case 'go':if(ev?.ctrlKey||ev?.metaKey)openLocation(arg,'new');else go(arg);break
  case 'editcopy':editPath(true);break

@@ -9,6 +9,15 @@ final class TwinlyApp: NSObject, NSApplicationDelegate {
         self?.receiveLocations([folder])
     }
     private var settings: IntegrationSettings?
+    // 所有窗口共用同一个更新会话。安装即将重启前再次检查全局文件任务。
+    private lazy var updates = SoftwareUpdates { [weak self] in
+        guard let self else { return false }
+        if self.browsers.files.running {
+            self.browsers.front?.announce(L("文件操作完成后可退出"))
+            return false
+        }
+        return true
+    }
     // 服务、Dock 和显示事件都可能早于应用启动完成。分别保存意图，避免把“显示文件夹”误当作“进入”。
     private var pending: [([URL], Bool)] = []
     private var ready = false
@@ -48,6 +57,8 @@ final class TwinlyApp: NSObject, NSApplicationDelegate {
         let launch = NSAppleEventManager.shared().currentAppleEvent
         let login = launch?.eventID == AEEventID(kAEOpenApplication) &&
             launch?.paramDescriptor(forKeyword: AEKeyword(keyAEPropData))?.enumCodeValue == OSType(keyAELaunchedAsLogInItem)
+        // 后台登录不弹出首次检查许可，等用户真正激活应用再启动更新器。
+        if !login { updates.start() }
         if pending.isEmpty {
             // 登录启动时先在后台等待，用户主动点击 Dock 才显示窗口。
             if !login { browsers.reopen() }
@@ -69,7 +80,7 @@ final class TwinlyApp: NSObject, NSApplicationDelegate {
     }
 
     func showSettings(templates: Bool = false) {
-        if settings == nil { settings = IntegrationSettings(integration: integration) }
+        if settings == nil { settings = IntegrationSettings(integration: integration, updates: updates) }
         settings?.present(templates: templates)
     }
 
@@ -79,7 +90,7 @@ final class TwinlyApp: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidBecomeActive(_ notification: Notification) {
-        if ready { integration.refresh() }
+        if ready { integration.refresh(); updates.start() }
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
@@ -124,6 +135,7 @@ final class TwinlyApp: NSObject, NSApplicationDelegate {
         }
         let app = group("Twinly")
         app.addItem(withTitle: L("关于 Twinly"), action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
+        app.add(L("检查更新…")) { [weak self] in self?.updates.check() }
         app.divider()
         shortcuts.bind(.settings, to: app.add(L("设置…")) { [weak self] in self?.showSettings() })
         app.divider()
