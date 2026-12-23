@@ -27,6 +27,16 @@ python3 -B Scripts/signing.py --remember
 
 Sparkle 2.11 的二进制和校验值来自 [Package.swift](../Package.swift)。带更新的构建会嵌入框架和许可说明，逐层签名辅助工具。安装前验证版本清单、包标识和镜像签名。选择自动检查后约每天一次，自动下载并在退出时安装默认关闭。文件任务执行时，更新器重启回调和应用退出回调都会拦截。正常退出仍遵守窗口恢复偏好。
 
+## 官网手动安装版
+
+[0.3.0 手动安装版](https://github.com/bsqgm/Twinly/releases/tag/v0.3.0-preview.1)来自[构建提交](https://github.com/bsqgm/Twinly/commit/3d8fc497eda9c46056ad6a498370e451a1d46c14)，构建号为 5。它使用临时签名，未经 Apple 公证，用户自行[下载、核验和安装](Guide.md#下载与安装)。应用内只能手动查询正式版本。
+
+1. 从已推送的干净提交在独立工作树执行 `bash Scripts/package.sh`，保留镜像和校验文件。核对镜像内应用的签名类型、版本、构建号、最低系统及双架构。若本机已配置开发身份，确认实际签名类型符合本次分发说明后再继续。
+2. 核实没有同名标签、草稿或已发布的附件。将标签 `v0.3.0-preview.1` 指向实际构建提交，在 GitHub 标记为预发布，只上传 `Twinly-0.3.0-universal.dmg` 与 `Twinly-0.3.0-universal.dmg.sha256`。重新构建时使用新序号，不覆盖已公开的文件。若上传中断，先核对远端状态。
+3. 用匿名访问下载这两个附件，核对镜像大小、SHA-256 和校验文件。核对通过后，在 [manual-download.json](../Prototype/Website/manual-download.json) 填写 `version`、`build`、`minimum`、`length`（字节数）、`sha256`、`date`、`preview`（预发布序号）和 `commit`（构建提交的完整 SHA）。按[官网流程](../Prototype/Website/README.md#下载与更新源)重新生成评审页、验收下载并发布。
+
+预发布不占用正式标签 `v0.3.0`，不写入 `releases.json`，不进入 Sparkle 更新源。清空手动下载记录时写入 `{}`。正式版和手动安装版的 DMG 文件名可能相同，应在各自的独立工作树构建。
+
 ## 首次准备正式发布
 
 以下操作仅在已决定打包或发布时由维护者手动执行。日常修改和网站发布不会自动执行。准备 Mac、Xcode 和命令行工具、Python 3、Node.js 18 以上版本、GitHub CLI，以及有发布权限的仓库身份。
@@ -44,7 +54,7 @@ python3 -B Scripts/publish_release.py --build --publish
 ```
 
 - 版本和 SHA-256 文件有同名目标时停止。有历史版本时，发布前还会匿名下载上一正式版，核对大小与摘要，只读挂载并做新旧应用签名的双向检查。发布只上传对应 DMG 和校验文件，不上传截图、其他目录或密钥。脚本拒绝已有标签、签名团队或更新公钥变更、构建号倒退、来源提交不符、签名或公证无效的包。
-- 确认标签与 SHA 后，脚本匿名重新下载比对，并在本地更新 `Prototype/Website/releases.json` 与中文评审页。网站构建只从这份清单生成下载地址、更新日志、`latest.json` 和签名的 `appcast.xml`。更新清单已签名，修改任何文案都需重新签名。
+- 确认标签与 SHA 后，脚本匿名重新下载比对，并在本地更新 `Prototype/Website/releases.json` 与中文评审页。官网优先展示通过签名校验的正式版。正式版下载地址、更新日志、`latest.json` 中的版本和签名的 `appcast.xml` 由这份清单生成。更新清单已签名，修改任何文案都需重新签名。
 - 发布结果不明时先检查 GitHub 的标签、草稿、正式版本和附件，不要重复上传。若已发布成功且工作树仍是对应提交，在原机保留原包并使用 `python3 -B Scripts/publish_release.py --sync` 恢复发布清单。若主分支已变化，先核对并整合变化，禁止强行覆盖。
 - 按[官网发布说明](../Prototype/Website/README.md)验证并推送清单，分别持锁检查两站。正式上线后核对正式站的版本摘要、更新源、历史链接和真实下载。最后用一份此前已签名的正式版验证跳过、手动检查、更新重启及文件夹权限。不要把 GitHub 上传成功当成官网和客户端已更新。
 

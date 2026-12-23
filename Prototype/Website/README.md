@@ -19,20 +19,26 @@
 
 首批按 [OBDILCI 互联网语言观察项目](https://www.obdilci.org/projects/main/) 的 [2025 年第 6 版结果](https://www.obdilci.org/wp-content/uploads/2025/07/ResultsV6.xlsx) 中第一和第二语言网民占比选择。一个人可能会说多种语言，产品自身的语言分布需要结合后续访问数据判断。
 
-- 在 [template.html](template.html) 编辑公用结构，在 [content.json](content.json) 编辑八列译文。命令与示例目录名来自应用和原型的词表，版本读取应用声明。阿拉伯语页面从右向左阅读，两个文件栏的物理位置与原生应用保持一致。
+- 在 [template.html](template.html) 编辑公用结构，在 [content.json](content.json) 编辑八列译文。命令与示例目录名来自应用和原型的词表，源码版本读取应用声明，下载版本取自对应清单。阿拉伯语页面从右向左阅读，两个文件栏的物理位置与原生应用保持一致。
 - 每种语言都有完整静态 HTML，站内可直接切换，无需脚本或地区重定向。每页声明自身的 canonical 和双向 hreflang，默认入口为中文。标题、描述、分享卡片和图片说明均按语言生成。
 - 每种语言提供首页、`guides/windows-to-mac/` 和 `guides/dual-pane/` 三个静态页面。比如英文的文件操作指南位于 [英文双栏指南](https://twinly-mac.pages.dev/en/guides/dual-pane/)。指南直接回答操作问题，链接到具体示例、安装说明与来源。切换语言保留文章主题。首页问答支持 `#faq-windows` 等直达链接，安装命令可用 `#build` 打开。
-- 页面共享 WebSite 和 SoftwareApplication 标识，应用标识、版本与最低系统版本来自原生声明。每个 WebPage 有独立网址。首页的 FAQPage 与可见的 13 组问答同源，指南还包含 TechArticle 和 BreadcrumbList。新文章需同步更新 `PAGES`、模板分区、八语内容、统计允许路径和测试。
+- 页面共享 WebSite 和 SoftwareApplication 标识，应用标识来自原生声明。展示下载时，版本和最低系统要求使用发布记录中的实测值。每个 WebPage 有独立网址。首页的 FAQPage 与可见的 13 组问答同源，指南还包含 TechArticle 和 BreadcrumbList。新文章需同步更新 `PAGES`、模板分区、八语内容、统计允许路径和测试。
 - [robots.txt](https://twinly-mac.pages.dev/robots.txt) 允许公开页面抓取，包括 OAI-SearchBot。[站点地图](https://twinly-mac.pages.dev/sitemap.xml) 只列 24 个规范地址，各主题分别声明语言版本。[llms.txt](https://twinly-mac.pages.dev/llms.txt) 汇总可核对的产品事实和出处。完整原型与 404 页禁止收录。按 [OpenAI 爬虫说明](https://developers.openai.com/api/docs/bots) 核对站点和 CDN 访问策略。搜索引擎自行决定收录、排序和引用。
-- [正式版清单](releases.json)为空时保留源码安装和在线体验，明确提示没有正式安装包。首次公开版本验收后，首屏与安装区直接下载同一个通用 DMG。`#releases` 展示八语说明、文件大小、SHA-256 与历史下载。参考[应用发布流程](../../Docs/Release.md)。操作系统权限的用途、拒绝后的行为、撤回方式、后台退出、文件安全和网站统计均在首页说明。
+- 提供下载时，首屏和安装区链接到同一个通用 DMG。版本信息见 `#releases`。手动安装版可用 `#checksum` 展开 SHA-256 和校验命令。手动安装版标明临时签名和未经 Apple 公证，保留校验方法和安全提醒。源码构建与在线体验仍可使用。操作系统权限的用途、拒绝后的行为、撤回方式、后台退出、文件安全和网站统计均在首页说明。
 
 ## 下载与更新源
 
-`Scripts/releases.py` 和 `Prototype/Website/releases.json` 都属于 Pages 构建输入，需保留在监听路径中。清单只由经过人工确认的 Mac 发布流程生成。修改 `Resources/Info.plist` 只改变源码构建号，已有的下载链接、`downloadUrl` 和客户端更新仍取清单中的最新正式版。
+`Scripts/releases.py`、[正式版清单](releases.json)和[手动下载记录](manual-download.json)都是 Pages 构建输入。`Prototype/Website/*` 已覆盖两份 JSON。修改 `Resources/Info.plist` 不会切换已发布的下载地址和安装包版本。
 
-- 没有正式版时，`/latest.json` 返回 JSON 的空值，不提供 `/appcast.xml` 或 DMG 下载链接。源码版不会把网络错误当作暂无发布。
-- 有正式版时，`/latest.json` 输出版本与构建号，`/appcast.xml` 输出已验证的完整签名原文。服务器应按原字节返回 XML，不做重写或长时间缓存。两个站使用同一发布记录，客户端只访问已确认的正式站。
-- 上线前检查八语首页、两篇指南、问答、下载地址与版本。上线后匿名核对版本摘要、更新源字节、GitHub 实际下载和 SHA-256。不要把测试清单、私钥、DMG 或签名证书作为 Pages 文件上传。
+| 可用记录 | 官网下载 | 客户端更新 |
+| --- | --- | --- |
+| 通过签名校验的正式版 | 优先使用最新正式版，列出历史版本 | `/latest.json` 返回正式版摘要，`/appcast.xml` 提供已签名的更新源 |
+| 仅有手动安装版 | 从 GitHub 预发布附件直接下载，无需 Xcode | `/latest.json` 返回 `null`，无 `/appcast.xml` |
+| 两份清单均为空 | 显示源码安装和在线体验，隐藏 DMG 下载 | `/latest.json` 返回 `null`，无 `/appcast.xml` |
+
+- 按[手动安装版流程](../../Docs/Release.md#官网手动安装版)上传并核对附件后，再填入 `manual-download.json`。链接由版本号和预发布序号确定。要撤下这个下载入口，写入空对象 `{}` 并重新生成评审页和站点。
+- 仅[正式发布流程](../../Docs/Release.md#人工发布与恢复)写入 `releases.json`。正式更新源须按原字节返回，不做重写或长时间缓存。两站使用相同的下载记录，客户端只查询已确认的正式站。
+- 上线前检查八语首页、两篇指南、问答和搜索元数据的下载地址与版本。上线后匿名下载 DMG 和同名 `.sha256` 文件，核对实际字节数和摘要，并按上表检查版本摘要与更新源。有正式更新源时比对其完整字节。不要把测试清单、私钥、DMG 或签名证书作为 Pages 文件上传。
 
 ## 随功能更新
 

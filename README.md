@@ -10,7 +10,7 @@
 <p align="center">
   <a href="https://twinly-mac.pages.dev/">官网</a> ·
   <a href="https://twinly-mac.pages.dev/demo/?lang=zh-Hans&amp;example=photos">在线体验</a> ·
-  <a href="#安装">安装</a> ·
+  <a href="#安装">下载与安装</a> ·
   <a href="#操作速查">操作速查</a> ·
   <a href="Docs/Guide.md">使用指南</a> ·
   <a href="Prototype/README.md">离线体验</a>
@@ -59,7 +59,17 @@
 
 ## 安装
 
-Twinly 0.3.0 源码支持 **macOS 13 及以上版本**，一个 DMG 同时支持 Apple 芯片和 Intel。[官网安装页](https://twinly-mac.pages.dev/#install)只有在正式包通过校验后才提供下载。也可查看 [GitHub 历史版本](https://github.com/bsqgm/Twinly/releases)。
+[从官网下载 Twinly](https://twinly-mac.pages.dev/#install) · [GitHub 上的 0.3.0 手动安装版](https://github.com/bsqgm/Twinly/releases/tag/v0.3.0-preview.1)
+
+Twinly 0.3.0（构建号 5）支持 **macOS 13 及以上版本**。Apple 芯片和 Intel 电脑使用同一个 DMG，无需安装 Xcode。此手动安装版使用临时签名，**未经 Apple 公证**。
+
+1. 下载 `Twinly-0.3.0-universal.dmg`，按[使用指南](Docs/Guide.md#下载与安装)核对官网列出的 SHA-256。结果不符时请勿打开。
+2. 如果已在使用 Twinly，等文件操作完成后按 ⌘Q 退出。打开 DMG，把 **Twinly** 拖到「应用程序」，再从那里启动。
+3. 如果 macOS 提示无法验证开发者，请先核实来源并阅读 [Apple 的说明](https://support.apple.com/zh-cn/guide/mac-help/mh40616/mac)。遇到损坏或恶意软件警告时，请停止安装。
+
+手动安装版可通过「Twinly → 检查更新…」查询正式版本，不会自动下载安装。没有正式版时，官网仍可提供手动安装包。详见[软件更新与重装](Docs/Guide.md#软件更新与重装)。
+
+### 从源码构建
 
 首次从源码安装前，建议[选定固定的开发签名](Docs/Release.md#本机签名与重装授权)。后续在同一台 Mac、同一用户下重复安装时，macOS 通常能识别签名身份兼容的版本。
 
@@ -72,9 +82,9 @@ bash Scripts/package.sh &&
 open dist/Twinly-0.3.0-universal.dmg
 ```
 
-将 **Twinly** 拖到「应用程序」，再从那里启动。升级前先按 ⌘Q 退出旧版。默认本地构建使用临时签名，未经 Apple 公证。重新编译临时签名版或更换签名身份时，系统可能再次询问文件夹权限。
+本地构建完成后同样将 **Twinly** 拖到「应用程序」并从那里启动。没有配置开发证书时默认使用临时签名，未经 Apple 公证。重新编译临时签名版或更换签名身份时，系统可能再次询问文件夹权限。
 
-在「Twinly → 检查更新…」手动查询。默认源码版只查询版本，带更新签名的版本使用 [Sparkle 2](https://sparkle-project.org/) 检查并安装更新。详见[软件更新与重装](Docs/Guide.md#软件更新与重装)和[发布说明](Docs/Release.md)。
+默认源码版的更新方式与手动安装版相同。带更新签名的版本使用 [Sparkle 2](https://sparkle-project.org/) 检查并安装更新。详见[发布说明](Docs/Release.md)。
 
 只想看看操作方式，可以先试用[离线交互原型](Prototype/README.md)。原型使用示例文件，原生应用会操作真实文件。
 
