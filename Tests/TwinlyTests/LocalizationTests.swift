@@ -26,7 +26,8 @@ final class LocalizationTests: XCTestCase {
             for key in Shortcut.Section.allCases.map(\.rawValue) + TrackpadGesture.allCases.map(\.title) {
                 XCTAssertNotNil(table[key], "\(language.rawValue) \(key)")
             }
-            XCTAssertNotNil(table["允许输入监控…"])
+            XCTAssertNotNil(table["允许辅助功能…"])
+            XCTAssertNil(table["允许输入监控…"])
             XCTAssertNotNil(table["退出并重新打开 Twinly 后生效。"])
         }
         XCTAssertEqual(messages.table(for: .english)["复制"], "Copy")

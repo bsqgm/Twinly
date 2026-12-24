@@ -2,6 +2,25 @@ import AppKit
 import ApplicationServices
 import ServiceManagement
 
+/// 对授权、Finder 进程和事件过滤器做同一次核对。测试替换这些系统调用，不需要真实权限。
+@MainActor
+protocol DesktopMonitoring: AnyObject {
+    var accessibilityAllowed: Bool { get }
+    var finderPID: pid_t? { get }
+    var disabled: (() -> Void)? { get set }
+    func start(pid: pid_t) -> Bool
+    func stop()
+}
+
+extension DesktopMonitor: DesktopMonitoring {
+    var accessibilityAllowed: Bool { AXIsProcessTrusted() }
+
+    var finderPID: pid_t? {
+        NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.finder")
+            .first(where: { !$0.isTerminated })?.processIdentifier
+    }
+}
+
 /// 系统集成跟随应用进程，最后一个浏览窗口关闭时也能响应桌面请求。
 /// 授权请求、全局偏好写入和登录项变更都只能从设置里的显式操作进入。
 @MainActor
@@ -13,23 +32,22 @@ final class SystemIntegration: NSObject {
     let options: ExternalOpen
     let viewer: FileViewerChoice
     let installed: Bool
-    private let monitor: DesktopMonitor
+    private let monitor: DesktopMonitoring
     private var watching = false
     private(set) var desktopStatus: DesktopStatus = .off
-    private(set) var accessibility = false
-    private(set) var input = false
+    var accessibility: Bool { desktopStatus != .off && desktopStatus != .permission }
     private(set) var message = ""
     var changed: (() -> Void)?
 
     init(defaults: UserDefaults = .standard, viewer: FileViewerChoice? = nil,
          installed: Bool = Bundle.main.bundleIdentifier == FileViewerChoice.bundleID && Bundle.main.bundleURL.pathExtension == "app",
-         open: @escaping (URL) -> Void) {
+         monitor: DesktopMonitoring? = nil, open: @escaping (URL) -> Void) {
         options = ExternalOpen(defaults: defaults)
         self.viewer = viewer ?? .system(defaults: defaults)
         self.installed = installed
-        monitor = DesktopMonitor(open: open)
+        self.monitor = monitor ?? DesktopMonitor(open: open)
         super.init()
-        monitor.disabled = { [weak self] in self?.refresh() }
+        self.monitor.disabled = { [weak self] in self?.refresh() }
     }
 
     func start() { refresh() }
@@ -40,11 +58,23 @@ final class SystemIntegration: NSObject {
         watching = false
     }
 
-    /// Finder 重启后 PID 会变化。只在主动启用且已授权时订阅进程生命周期，不轮询窗口。
-    @objc private func finderChanged(_ note: Notification) {
-        guard let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication,
-              app.bundleIdentifier == "com.apple.finder" else { return }
-        if note.name == NSWorkspace.didTerminateApplicationNotification { monitor.stop() }
+    /// 授权后可能直接回桌面，未必会先激活 Twinly。离开系统设置时也要复查授权或撤销。
+    @objc private func applicationChanged(_ note: Notification) {
+        guard let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication else { return }
+        workspaceChanged(note.name, bundleID: app.bundleIdentifier)
+    }
+
+    func workspaceChanged(_ event: Notification.Name, bundleID: String?) {
+        guard watching else { return }
+        switch (bundleID, event) {
+        case ("com.apple.finder", NSWorkspace.didTerminateApplicationNotification):
+            monitor.stop()
+        case ("com.apple.finder", NSWorkspace.didLaunchApplicationNotification),
+             ("com.apple.systempreferences", NSWorkspace.didDeactivateApplicationNotification),
+             ("com.apple.systempreferences", NSWorkspace.didTerminateApplicationNotification):
+            break
+        default: return
+        }
         refresh()
     }
 
@@ -52,33 +82,30 @@ final class SystemIntegration: NSObject {
         defer { changed?() }
         guard installed && options.desktop else {
             stop()
-            accessibility = false
-            input = false
             desktopStatus = .off
-            return
-        }
-        accessibility = AXIsProcessTrusted()
-        input = CGPreflightListenEventAccess()
-        if accessibility && input && message == Self.authorizationHint { message = "" }
-        guard accessibility && input else {
-            stop()
-            desktopStatus = .permission
             return
         }
         if !watching {
             let center = NSWorkspace.shared.notificationCenter
-            for name in [NSWorkspace.didLaunchApplicationNotification, NSWorkspace.didTerminateApplicationNotification] {
-                center.addObserver(self, selector: #selector(finderChanged(_:)), name: name, object: nil)
+            for name in [NSWorkspace.didLaunchApplicationNotification, NSWorkspace.didTerminateApplicationNotification,
+                         NSWorkspace.didDeactivateApplicationNotification] {
+                center.addObserver(self, selector: #selector(applicationChanged(_:)), name: name, object: nil)
             }
             watching = true
         }
-        guard let finder = NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.finder")
-            .first(where: { !$0.isTerminated }) else {
+        // Finder 专属的 .defaultTap 需要辅助功能。只读监听的预检结果不能替代实际连接。
+        guard monitor.accessibilityAllowed else {
+            monitor.stop()
+            desktopStatus = .permission
+            return
+        }
+        if message == Self.authorizationHint || message == Self.settingsHint { message = "" }
+        guard let pid = monitor.finderPID else {
             monitor.stop()
             desktopStatus = .waiting
             return
         }
-        desktopStatus = monitor.start(pid: finder.processIdentifier) ? .active : .unavailable
+        desktopStatus = monitor.start(pid: pid) ? .active : .unavailable
     }
 
     func setDesktop(_ enabled: Bool) {
@@ -117,26 +144,19 @@ final class SystemIntegration: NSObject {
     }
 
     private static let authorizationHint = L("在系统设置中允许 Twinly，按系统提示重新打开应用。")
+    private static let settingsHint = L("请在“系统设置 → 隐私与安全性”中允许 Twinly。")
 
-    /// 只有点下对应的权限按钮才发起请求，避免一次弹出两个系统对话框。
-    /// 之前已拒绝时系统可能不再提示，此时直接定位到相应的设置页。
-    func requestAccess(accessibility requestingAX: Bool) {
+    /// 只在用户点下授权按钮时向系统申请。更新后系统可能保留同名旧条目，允许手动重新添加。
+    func requestAccessibility() {
         guard installed && options.desktop else { return }
         message = ""
-        let allowed: Bool
-        if requestingAX {
-            let key = kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String
-            allowed = AXIsProcessTrustedWithOptions([key: true] as CFDictionary)
-        } else {
-            allowed = CGRequestListenEventAccess()
-        }
-        if !allowed {
-            let item = requestingAX ? "Privacy_Accessibility" : "Privacy_ListenEvent"
-            if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?" + item),
+        let key = kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String
+        if !AXIsProcessTrustedWithOptions([key: true] as CFDictionary) {
+            if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"),
                NSWorkspace.shared.open(url) {
                 message = Self.authorizationHint
             } else {
-                message = L("请在“系统设置 → 隐私与安全性”中允许 Twinly。")
+                message = Self.settingsHint
             }
         }
         refresh()

@@ -173,26 +173,16 @@ final class ExternalWindowTests: XCTestCase {
         // 比较实际控件边界，避免系统按钮样式变化时相邻点击区域相贴。
         let buttons = view.subviews.compactMap { $0 as? NSButton }
         let access = try XCTUnwrap(buttons.first { $0.title == L("允许辅助功能…") })
-        let input = try XCTUnwrap(buttons.first { $0.title == L("允许输入监控…") })
         let retry = try XCTUnwrap(buttons.first { $0.title == L("重新检查") })
-        let gap = input.frame.minX - access.frame.maxX
-        XCTAssertGreaterThanOrEqual(gap, 10)
-        XCTAssertEqual(retry.frame.minX - input.frame.maxX, gap)
-        XCTAssertEqual(access.frame.width, input.frame.width)
-        XCTAssertEqual(input.frame.width, retry.frame.width)
+        XCTAssertFalse(access.isEnabled)
+        XCTAssertFalse(retry.isEnabled)
+        XCTAssertGreaterThanOrEqual(retry.frame.minX - access.frame.maxX, 10)
+        XCTAssertEqual(access.frame.width, retry.frame.width)
         XCTAssertEqual(access.frame.minX, view.bounds.maxX - retry.frame.maxX)
         XCTAssertEqual(retry.frame.maxX, settings.desktop.frame.maxX)
         XCTAssertEqual(retry.frame.maxX, settings.destination.frame.maxX)
-        for button in [access, input, retry] {
+        for button in [access, retry] {
             XCTAssertGreaterThanOrEqual(button.frame.width, button.fittingSize.width)
-        }
-        let bitmap = try XCTUnwrap(view.bitmapImageRepForCachingDisplay(in: view.bounds))
-        view.cacheDisplay(in: view.bounds, to: bitmap)
-        if let path = ProcessInfo.processInfo.environment["TWINLY_PREVIEWS"] {
-            let dir = URL(fileURLWithPath: path, isDirectory: true)
-            try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-            let data = try XCTUnwrap(bitmap.representation(using: .png, properties: [:]))
-            try data.write(to: dir.appendingPathComponent("Twinly-Integration.png"))
         }
     }
 }

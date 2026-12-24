@@ -442,7 +442,7 @@ dialog.integration{width:min(580px,94vw);max-height:92dvh;padding:20px 24px}
 .systemOption input:checked[role=switch]:before{transform:translateX(14px)}
 .integration :is(input,select):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .systemGroup p{font-size:12px;line-height:1.45;margin:4px 0 0;max-width:440px}
-.permissionButtons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin-top:12px}
+.permissionButtons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin-top:12px}
 .permissionButtons .btn{padding:0 4px;background:var(--button);box-shadow:var(--shade)}
 .integration [hidden]{display:none}
 @media(max-width:490px){dialog.integration{padding:14px}.permissionButtons{grid-template-columns:1fr;gap:8px}.systemOption select{width:100%}}
@@ -1198,7 +1198,6 @@ const translationRows=[
  ["系统与窗口","System & Windows","Sistema y ventanas","النظام والنوافذ","सिस्टम और विंडो","Система и окна","Système et fenêtres","Sistema e janelas"],
  ["优先复用已打开的文件夹标签页","Reuse existing folder tabs when possible","Reutilizar pestañas de carpetas abiertas","تفضيل تبويبات المجلدات المفتوحة","पहले से खुले फ़ोल्डर टैब का पुनः उपयोग करें","Использовать открытые вкладки папок","Réutiliser les onglets de dossiers ouverts","Reutilizar abas de pastas abertas"],
  ["允许辅助功能…","Allow Accessibility…","Permitir accesibilidad…","السماح بتسهيلات الاستخدام…","ऐक्सेसिबिलिटी दें…","Разрешить доступ…","Autoriser l’accessibilité…","Ativar acessibilidade…"],
- ["允许输入监控…","Allow Input Monitoring…","Permitir monitoreo…","السماح بمراقبة الإدخال…","इनपुट निगरानी दें…","Мониторинг ввода…","Autoriser le suivi…","Permitir monitoramento…"],
  ["查看登录项…","Login Items…","Ítems de inicio…","عناصر الدخول…","लॉगिन आइटम…","Объекты входа…","Ouverture…","Itens de início…"],
  ["重新检查","Check Again","Comprobar de nuevo","تحقق مجددًا","फिर जाँचें","Проверить снова","Vérifier à nouveau","Verificar de novo"],
  ["Twinly 设置","Twinly Settings","Ajustes de Twinly","إعدادات Twinly","Twinly सेटिंग्ज़","Настройки Twinly","Réglages de Twinly","Ajustes do Twinly"],
@@ -1212,9 +1211,9 @@ const translationRows=[
  ["从其他应用打开","Open from Other Apps","Abrir desde otras apps","الفتح من تطبيقات أخرى","अन्य ऐप से खोलें","Из других программ","Ouverture depuis d’autres apps","Abrir de outros apps"],
  ["外部文件夹的打开位置","Open external folders in","Abrir carpetas externas en","فتح المجلدات الخارجية في","बाहरी फ़ोल्डर यहाँ खोलें","Где открывать внешние папки","Ouvrir les dossiers externes dans","Abrir pastas externas em"],
  ["辅助功能已允许","Accessibility Allowed","Acceso autorizado","تسهيلات الاستخدام متاحة","ऐक्सेसिबिलिटी मिली","Доступ разрешён","Accessibilité autorisée","Acessibilidade ativa"],
- ["输入监控已允许","Input Access Allowed","Monitoreo autorizado","مراقبة الإدخال متاحة","इनपुट निगरानी मिली","Мониторинг разрешён","Suivi autorisé","Monitoramento ativo"],
- ["需要辅助功能和输入监控权限。仅处理 Finder 的鼠标左键，不读取键盘输入。","Requires Accessibility and Input Monitoring. Only Finder’s left mouse button events are handled. No keystrokes are read.","Requiere Accesibilidad y Monitorización de entrada. Solo procesa el botón izquierdo del ratón en Finder. No lee el teclado.","يلزم إذن تسهيلات الاستخدام ومراقبة الإدخال. يُعالَج زر الفأرة الأيسر في Finder فقط، ولا تُقرأ ضغطات المفاتيح.","ऐक्सेसिबिलिटी और इनपुट निगरानी चाहिए। केवल Finder में माउस के बाएँ बटन की गतिविधि देखी जाती है। कीस्ट्रोक नहीं पढ़े जाते।","Нужны Универсальный доступ и Мониторинг ввода. Обрабатываются только события левой кнопки мыши в Finder. Ввод с клавиатуры не читается.","Nécessite Accessibilité et Surveillance de l’entrée. Seul le bouton gauche de la souris dans le Finder est traité. Aucune frappe n’est lue.","Exige Acessibilidade e Monitoração de Entrada. Só trata o botão esquerdo do mouse no Finder. Não lê as teclas digitadas."],
- ["等待授权。请分别允许下方两项权限，然后点“重新检查”。","Waiting for access. Allow both permissions below, then click Check Again.","Concede los dos permisos y pulsa «Comprobar de nuevo».","امنح الإذنين أدناه ثم انقر على «تحقق مجددًا».","नीचे दोनों अनुमतियाँ देकर “फिर जाँचें” पर क्लिक करें।","Предоставьте оба разрешения ниже и нажмите «Проверить снова».","Accordez les deux autorisations puis cliquez sur « Vérifier à nouveau ».","Conceda as duas permissões e clique em Verificar de novo."],
+ ["需要辅助功能权限。仅处理 Finder 的鼠标左键，不读取键盘输入。","Requires Accessibility. Twinly handles only left mouse button events in Finder and never reads keystrokes.","Requiere Accesibilidad. Solo se procesa el botón izquierdo del ratón en Finder. No se leen las teclas.","يلزم إذن تسهيلات الاستخدام. يتعامل Twinly مع زر الفأرة الأيسر في Finder فقط ولا يقرأ ضغطات المفاتيح.","ऐक्सेसिबिलिटी की अनुमति चाहिए। Twinly सिर्फ़ Finder में माउस का बायाँ बटन देखता है। कीबोर्ड इनपुट नहीं पढ़ता।","Нужен универсальный доступ. Twinly обрабатывает только левую кнопку мыши в Finder и не читает нажатия клавиш.","L’accessibilité est requise. Twinly ne traite que le bouton gauche de la souris dans le Finder et ne lit pas les frappes.","Requer Acessibilidade. O Twinly só processa o botão esquerdo do mouse no Finder e não lê as teclas digitadas."],
+ ["等待辅助功能授权。桌面文件夹仍由 Finder 打开。若系统已允许，请点“重新检查”。","Waiting for Accessibility access. Finder still opens desktop folders. If access is already on, click Check Again.","Falta Accesibilidad. Finder sigue abriendo las carpetas del escritorio. Si ya la permitiste, pulsa «Comprobar de nuevo».","بانتظار إذن تسهيلات الاستخدام. ما زال Finder يفتح مجلدات سطح المكتب. إذا كان الإذن مفعّلًا، فانقر على «تحقق مجددًا».","ऐक्सेसिबिलिटी की अनुमति बाकी है। डेस्कटॉप फ़ोल्डर अभी Finder में खुलते हैं। अनुमति दी है तो “फिर जाँचें” पर क्लिक करें।","Пока нет универсального доступа, папки на рабочем столе открывает Finder. Уже разрешили? Нажмите «Проверить снова».","En attente de l’autorisation d’accessibilité. Le Finder ouvre encore les dossiers du Bureau. Déjà accordée ? Cliquez sur « Vérifier à nouveau ».","Aguardando Acessibilidade. O Finder ainda abre as pastas da Mesa. Se já permitiu o acesso, clique em “Verificar de novo”."],
+ ["若已允许，请退出 Twinly，从“辅助功能”列表移除 Twinly，再添加“应用程序”里的 Twinly.app 并启用。","Already allowed? Quit Twinly, remove its entry from Accessibility, then add Twinly.app from Applications and turn it on.","Si ya diste permiso, sal de Twinly, quítalo de Accesibilidad, añade Twinly.app desde Aplicaciones y actívalo.","إذا كان الإذن مفعّلًا، فأنهِ Twinly وأزله من قائمة تسهيلات الاستخدام، ثم أضف Twinly.app من «التطبيقات» وفعّله.","अनुमति पहले दी है? Twinly बंद करें। ऐक्सेसिबिलिटी की सूची से Twinly हटाएँ, फिर ऐप्लिकेशन से Twinly.app जोड़कर अनुमति चालू करें।","Уже разрешили? Выйдите из Twinly, удалите его из списка «Универсальный доступ», добавьте Twinly.app из «Программ» и включите доступ.","Déjà autorisé ? Quittez Twinly, retirez-le de la liste Accessibilité, puis ajoutez Twinly.app depuis Applications et activez-le.","Já permitiu? Encerre o Twinly, remova-o da lista de Acessibilidade, adicione Twinly.app de Aplicativos e ative o acesso."],
  ["等待 Finder 启动。它重新运行后将自动连接。","Waiting for Finder. Twinly will reconnect when it starts.","Esperando a Finder. Twinly se conectará al iniciarse Finder.","في انتظار Finder. سيعود الاتصال عند بدء تشغيله.","Finder का इंतज़ार है। शुरू होने पर फिर जुड़ेगा।","Ожидание Finder. Подключение восстановится при его запуске.","En attente du Finder. Twinly se reconnectera à son démarrage.","Aguardando o Finder. O Twinly se reconectará quando ele iniciar."],
  ["无法连接 Finder，桌面仍按原方式打开。请检查权限或重新启动 Twinly。","Can’t connect to Finder. Desktop behavior is unchanged. Check access or restart Twinly.","No se pudo conectar con Finder. El escritorio sigue igual. Revisa los permisos o reinicia Twinly.","تعذّر الاتصال بـ Finder. سيعمل سطح المكتب كالمعتاد. تحقّق من الأذونات أو أعد تشغيل Twinly.","Finder से कनेक्ट नहीं हुआ। डेस्कटॉप पहले की तरह काम करेगा। अनुमति जाँचें या Twinly फिर खोलें।","Нет связи с Finder. Рабочий стол работает как обычно. Проверьте права или перезапустите Twinly.","Connexion au Finder impossible. Le bureau reste inchangé. Vérifiez les droits ou relancez Twinly.","Sem conexão com o Finder. A Mesa continua como antes. Verifique as permissões ou reinicie o Twinly."],
  ["已连接 Finder。关闭窗口后仍可双击桌面文件夹，退出 Twinly 后停止接管。","Connected to Finder. Double-click still works with windows closed. Quit Twinly to stop it.","Conectado a Finder. El doble clic sigue activo sin ventanas hasta que salgas de Twinly.","تم الاتصال بـ Finder. يستمر النقر المزدوج بعد إغلاق النوافذ ويتوقف عند إنهاء Twinly.","Finder से जुड़ा है। विंडो बंद करने के बाद भी डबल-क्लिक चलेगा। रोकने के लिए Twinly छोड़ें।","Finder подключён. Двойной щелчок работает и без окон, пока вы не завершите Twinly.","Finder connecté. Le double-clic reste actif sans fenêtre jusqu’à la fermeture de Twinly.","Finder conectado. O clique duplo continua sem janelas até você encerrar o Twinly."],
@@ -1646,9 +1645,6 @@ const translationRows=[
  ["示例文件","Sample File","Archivo de ejemplo","ملف تجريبي","नमूना फ़ाइल","Пример файла","Fichier exemple","Arquivo de exemplo"],
  ["仅在本页模拟，不会申请权限或修改 macOS 设置。","Simulation only. No permissions are requested and no macOS settings change.","Es una simulación. No solicita permisos ni cambia ajustes de macOS.","محاكاة فقط. لا تُطلب أذونات ولا تتغيّر إعدادات macOS.","यह सिर्फ़ डेमो है। कोई अनुमति नहीं माँगी जाती और macOS सेटिंग्ज़ नहीं बदलतीं।","Это имитация. Разрешения не запрашиваются, настройки macOS не меняются.","Simulation uniquement. Aucune autorisation demandée ni modification de macOS.","Apenas simulação. Nenhuma permissão é solicitada e os ajustes do macOS não mudam."],
  ["系统集成","System Integration","Integración del sistema","تكامل النظام","सिस्टम एकीकरण","Интеграция с системой","Intégration système","Integração do sistema"],
- ["辅助功能","Accessibility","Accesibilidad","تسهيلات الاستخدام","ऐक्सेसिबिलिटी","Универсальный доступ","Accessibilité","Acessibilidade"],
- ["输入监控","Input Monitoring","Monitorización de entrada","مراقبة الإدخال","इनपुट निगरानी","Мониторинг ввода","Surveillance de l’entrée","Monitoração de Entrada"],
- ["仍需允许{0}。","Still needed: {0}.","Falta permitir {0}.","ما زال الإذن مطلوبًا: {0}.","अभी अनुमति चाहिए: {0}।","Нужно разрешить: {0}.","Autorisation requise : {0}.","Ainda é necessário permitir {0}."],
  ["修改快捷键 ·","Edit Shortcut","Editar atajo","تعديل الاختصار","शॉर्टकट बदलें","Изменить сочетание","Modifier le raccourci","Editar atalho"],
  ["此操作仅在原生版中可用","Available in the native app only","Solo en la app nativa","متاح في التطبيق الأصلي فقط","केवल मूल ऐप में उपलब्ध","Только в приложении для Mac","Disponible dans l’app native uniquement","Disponível apenas no app nativo"],
  ["演示选项…","Demo Settings…","Opciones de la demo…","إعدادات العرض…","डेमो सेटिंग्ज़…","Настройки демо…","Options de la démo…","Opções da demonstração…"],
@@ -2721,7 +2717,7 @@ function systemSettings(){
  <p>${tr('让兼容应用的“在 Finder 中显示”直接定位到 Twinly。')}</p></div>
  <div class="settingRow">${check('desktop',tr('双击桌面文件夹时使用 Twinly'))}
  <p id="permissionNote" aria-live="polite"></p>
- <div class="permissionButtons"><button class="btn" id="allowAccess"></button><button class="btn" id="allowInput"></button><button class="btn" id="retryAccess">${tr('重新检查')}</button></div></div>
+ <div class="permissionButtons"><button class="btn" id="allowAccess"></button><button class="btn" id="retryAccess">${tr('重新检查')}</button></div></div>
  <div class="settingRow">${check('login',tr('登录时自动启动'))}
  <div class="line"><p class="fill" id="loginNote"></p><button class="btn" id="loginSettings">${tr('查看登录项…')}</button></div></div></div>
  <h3>${tr('窗口')}</h3><div class="systemGroup"><div class="settingRow">
@@ -2750,24 +2746,21 @@ function systemSettings(){
   url.searchParams.set('lang',next)
   location.replace(url.href)
  }
- const permissions=[['access',tr('辅助功能'),$('#allowAccess')],['input',tr('输入监控'),$('#allowInput')]]
+ let showAccessHelp=false
  function refreshSettings(){
-  const {desktop,access,input,login,pending}=systemDemo
-  for(const [key,name,button] of permissions){
-   button.disabled=!desktop||systemDemo[key]===true
-   button.textContent=key==='access'?(access?tr('辅助功能已允许'):tr('允许辅助功能…')):(input?tr('输入监控已允许'):tr('允许输入监控…'))
-  }
+  const {desktop,access,login,pending}=systemDemo
+  if(!desktop||access)showAccessHelp=false
+  $('#allowAccess').disabled=!desktop||!!access
+  $('#allowAccess').textContent=desktop&&access?tr('辅助功能已允许'):tr('允许辅助功能…')
   $('#retryAccess').disabled=!desktop
-  $('#permissionNote').textContent=!desktop?tr('需要辅助功能和输入监控权限。仅处理 Finder 的鼠标左键，不读取键盘输入。'):
-   access&&input?tr('已连接 Finder。关闭窗口后仍可双击桌面文件夹，退出 Twinly 后停止接管。'):tr('等待授权。请分别允许下方两项权限，然后点“重新检查”。')
+  $('#permissionNote').textContent=!desktop?tr('需要辅助功能权限。仅处理 Finder 的鼠标左键，不读取键盘输入。'):
+   access?tr('已连接 Finder。关闭窗口后仍可双击桌面文件夹，退出 Twinly 后停止接管。'):
+   showAccessHelp?tr('若已允许，请退出 Twinly，从“辅助功能”列表移除 Twinly，再添加“应用程序”里的 Twinly.app 并启用。'):tr('等待辅助功能授权。桌面文件夹仍由 Finder 打开。若系统已允许，请点“重新检查”。')
   $('#loginSettings').hidden=!(login&&pending)
   $('#loginNote').textContent=login&&pending?tr('需在系统设置中允许 Twinly 登录时启动。'):tr('由 macOS 管理登录项，随时可以关闭。')
  }
- for(const [key,,button] of permissions)button.onclick=()=>{systemDemo[key]=true;refreshSettings()}
- $('#retryAccess').onclick=()=>{
-  refreshSettings()
-  if(!systemDemo.access||!systemDemo.input)$('#permissionNote').textContent=tr('仍需允许{0}。',new Intl.ListFormat(lang).format(permissions.filter(([key])=>!systemDemo[key]).map(([,name])=>name)))
- }
+ $('#allowAccess').onclick=()=>{systemDemo.access=true;refreshSettings()}
+ $('#retryAccess').onclick=()=>{showAccessHelp=true;refreshSettings()}
  $('#loginSettings').onclick=()=>{systemDemo.pending=false;refreshSettings()}
  for(const box of $$('[data-setting]'))box.onchange=()=>{
   systemDemo[box.dataset.setting]=box.checked

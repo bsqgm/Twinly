@@ -19,10 +19,10 @@ final class IntegrationSettings: NSWindowController {
     let language = NSPopUpButton(frame: .zero, pullsDown: false)
     let reuse = NSButton(checkboxWithTitle: L("优先复用已打开的文件夹标签页"), target: nil, action: nil)
     private let access = NSButton(title: L("允许辅助功能…"), target: nil, action: nil)
-    private let input = NSButton(title: L("允许输入监控…"), target: nil, action: nil)
     private let loginSettings = NSButton(title: L("查看登录项…"), target: nil, action: nil)
     private let retry = NSButton(title: L("重新检查"), target: nil, action: nil)
     private let desktopNote = NSTextField(wrappingLabelWithString: "")
+    private var showAccessHelp = false
     private let loginNote = NSTextField(wrappingLabelWithString: "")
     private let footnote = NSTextField(wrappingLabelWithString: "")
 
@@ -82,20 +82,20 @@ final class IntegrationSettings: NSWindowController {
         toggle(viewer, L("使用 Twinly 作为默认文件查看器"), 70)
         note(NSTextField(wrappingLabelWithString: L("让兼容应用的“在 Finder 中显示”直接定位到 Twinly。")), inset, 95, textWidth, 21)
         toggle(desktop, L("双击桌面文件夹时使用 Twinly"), 138)
-        note(desktopNote, inset, 163, textWidth, 30)
+        note(desktopNote, inset, 162, textWidth, 34)
         // 授权前后按钮文案不同，等宽排列可保持点击位置不变。
-        let buttons = [access, input, retry]
-        let gap: CGFloat = 13
+        let buttons = [access, retry]
+        let gap: CGFloat = 14
         let buttonWidth = (right - inset - gap * CGFloat(buttons.count - 1)) / CGFloat(buttons.count)
         for (index, button) in buttons.enumerated() {
             content.addSubview(button)
-            button.place(inset + CGFloat(index) * (buttonWidth + gap), 195, buttonWidth, 32)
+            button.place(inset + CGFloat(index) * (buttonWidth + gap), 199, buttonWidth, 32)
         }
         toggle(login, L("登录时自动启动"), 260)
         note(loginNote, inset, 285, textWidth - 144, 36)
         content.addSubview(loginSettings)
         loginSettings.place(right - 176, 274, 176, 32)
-        for button in [access, input, retry, loginSettings] {
+        for button in buttons + [loginSettings] {
             button.bezelStyle = .rounded
             button.target = self
             button.action = #selector(authorize(_:))
@@ -171,17 +171,20 @@ final class IntegrationSettings: NSWindowController {
         viewer.state = available && integration.viewer.enabled ? .on : .off
         desktop.state = options.desktop ? .on : .off
         access.isEnabled = available && options.desktop && !integration.accessibility
-        input.isEnabled = available && options.desktop && !integration.input
         access.title = integration.accessibility ? L("辅助功能已允许") : L("允许辅助功能…")
-        input.title = integration.input ? L("输入监控已允许") : L("允许输入监控…")
         retry.isEnabled = available && options.desktop
+        if integration.desktopStatus != .permission { showAccessHelp = false }
         switch integration.desktopStatus {
-        case .off: desktopNote.stringValue = L("需要辅助功能和输入监控权限。仅处理 Finder 的鼠标左键，不读取键盘输入。")
-        case .permission: desktopNote.stringValue = L("等待授权。请分别允许下方两项权限，然后点“重新检查”。")
+        case .off: desktopNote.stringValue = L("需要辅助功能权限。仅处理 Finder 的鼠标左键，不读取键盘输入。")
+        case .permission:
+            desktopNote.stringValue = showAccessHelp
+                ? L("若已允许，请退出 Twinly，从“辅助功能”列表移除 Twinly，再添加“应用程序”里的 Twinly.app 并启用。")
+                : L("等待辅助功能授权。桌面文件夹仍由 Finder 打开。若系统已允许，请点“重新检查”。")
         case .waiting: desktopNote.stringValue = L("等待 Finder 启动。它重新运行后将自动连接。")
         case .unavailable: desktopNote.stringValue = L("无法连接 Finder，桌面仍按原方式打开。请检查权限或重新启动 Twinly。")
         case .active: desktopNote.stringValue = L("已连接 Finder。关闭窗口后仍可双击桌面文件夹，退出 Twinly 后停止接管。")
         }
+        desktop.setAccessibilityHelp(desktopNote.stringValue)
         let status = integration.login
         let pending = status == .requiresApproval
         login.state = status == .enabled || pending ? .on : .off
@@ -212,8 +215,10 @@ final class IntegrationSettings: NSWindowController {
 
     @objc private func authorize(_ sender: NSButton) {
         if sender === loginSettings { SMAppService.openSystemSettingsLoginItems() }
-        else if sender === retry { integration.refresh() }
-        else { integration.requestAccess(accessibility: sender === access) }
+        else if sender === retry {
+            showAccessHelp = true
+            integration.refresh()
+        } else if sender === access { integration.requestAccessibility() }
     }
 
     @objc private func changeDestination() {

@@ -6,6 +6,135 @@ import XCTest
 final class SystemIntegrationTests: XCTestCase {
     private let point = CGPoint(x: 130, y: 246)
 
+    @MainActor
+    private final class Monitor: DesktopMonitoring {
+        var accessibilityAllowed = false
+        var finderPID: pid_t?
+        var disabled: (() -> Void)?
+        var canConnect = true
+        var attempts = [pid_t]()
+        var connected: pid_t?
+
+        func start(pid: pid_t) -> Bool {
+            attempts.append(pid)
+            connected = canConnect ? pid : nil
+            return canConnect
+        }
+
+        func stop() { connected = nil }
+    }
+
+    @MainActor
+    func testDesktopPermissionAndConnectionAreCheckedSeparately() async throws {
+        let id = "TwinlyDesktop-" + UUID().uuidString
+        let suite = try XCTUnwrap(UserDefaults(suiteName: id))
+        defer { suite.removePersistentDomain(forName: id) }
+        let monitor = Monitor()
+        let integration = SystemIntegration(defaults: suite, installed: true, monitor: monitor) { _ in
+            XCTFail("检查授权不能打开文件夹")
+        }
+        defer { integration.stop() }
+        integration.start()
+        XCTAssertEqual(integration.desktopStatus, .off)
+        // 更新后开关保留，但当前进程尚未获准，不能安装事件过滤器。
+        integration.options.desktop = true
+        monitor.finderPID = 12
+        integration.refresh()
+        XCTAssertEqual(integration.desktopStatus, .permission)
+        XCTAssertTrue(monitor.attempts.isEmpty)
+        monitor.accessibilityAllowed = true
+        monitor.finderPID = nil
+        integration.workspaceChanged(NSWorkspace.didDeactivateApplicationNotification, bundleID: "com.apple.finder")
+        XCTAssertEqual(integration.desktopStatus, .permission)
+        integration.workspaceChanged(NSWorkspace.didDeactivateApplicationNotification, bundleID: "com.apple.systempreferences")
+        XCTAssertEqual(integration.desktopStatus, .waiting)
+        monitor.finderPID = 23
+        monitor.canConnect = false
+        integration.workspaceChanged(NSWorkspace.didLaunchApplicationNotification, bundleID: "com.apple.finder")
+        XCTAssertEqual(integration.desktopStatus, .unavailable)
+        monitor.canConnect = true
+        integration.refresh()
+        XCTAssertEqual(integration.desktopStatus, .active)
+        XCTAssertEqual(monitor.connected, 23)
+        // 已获准的过滤器被停用后，应重新核对实际 PID 和授权，不沿用旧的连接状态。
+        monitor.finderPID = 34
+        monitor.disabled?()
+        XCTAssertEqual(monitor.connected, 34)
+        monitor.accessibilityAllowed = false
+        integration.workspaceChanged(NSWorkspace.didTerminateApplicationNotification, bundleID: "com.apple.systempreferences")
+        XCTAssertEqual(integration.desktopStatus, .permission)
+        XCTAssertNil(monitor.connected)
+        XCTAssertTrue(integration.options.desktop)
+        integration.setDesktop(false)
+        monitor.accessibilityAllowed = true
+        integration.workspaceChanged(NSWorkspace.didDeactivateApplicationNotification, bundleID: "com.apple.systempreferences")
+        XCTAssertEqual(integration.desktopStatus, .off)
+        XCTAssertEqual(monitor.attempts, [23, 23, 34])
+    }
+
+    @MainActor
+    func testDesktopRecoveryAndPermissionControls() async throws {
+        _ = NSApplication.shared
+        let id = "TwinlyPermissionPanel-" + UUID().uuidString
+        let suite = try XCTUnwrap(UserDefaults(suiteName: id))
+        defer { suite.removePersistentDomain(forName: id) }
+        let monitor = Monitor()
+        monitor.finderPID = 12
+        let viewer = FileViewerChoice(defaults: suite, read: { nil }, write: { _ in
+            XCTFail("桌面双击不能改动默认查看器")
+            return false
+        })
+        let integration = SystemIntegration(defaults: suite, viewer: viewer, installed: true, monitor: monitor) { _ in
+            XCTFail("不能打开实际目录")
+        }
+        let settings = IntegrationSettings(integration: integration)
+        defer { settings.window?.close(); integration.stop() }
+        let window = try XCTUnwrap(settings.window)
+        let scroll = try XCTUnwrap(window.contentView as? NSScrollView)
+        let view = try XCTUnwrap(scroll.documentView)
+        let buttons = view.subviews.compactMap { $0 as? NSButton }
+        let allow = try XCTUnwrap(buttons.first { $0.title == L("允许辅助功能…") })
+        let retry = try XCTUnwrap(buttons.first { $0.title == L("重新检查") })
+        let note = try XCTUnwrap(view.subviews.compactMap { $0 as? NSTextField }.first {
+            $0.stringValue == L("需要辅助功能权限。仅处理 Finder 的鼠标左键，不读取键盘输入。")
+        })
+        XCTAssertFalse(allow.isEnabled)
+        XCTAssertFalse(retry.isEnabled)
+        XCTAssertLessThanOrEqual(note.frame.maxY, allow.frame.minY)
+        integration.setDesktop(true)
+        XCTAssertTrue(allow.isEnabled)
+        XCTAssertTrue(retry.isEnabled)
+        XCTAssertEqual(note.stringValue, L("等待辅助功能授权。桌面文件夹仍由 Finder 打开。若系统已允许，请点“重新检查”。"))
+        XCTAssertTrue(retry.sendAction(retry.action, to: retry.target))
+        XCTAssertTrue(note.stringValue.contains("Twinly.app"))
+        XCTAssertTrue(monitor.attempts.isEmpty)
+        // 只渲染这个测试窗口。深浅色均核对提示与两枚按钮的布局，不截取用户桌面。
+        for (appearance, name) in [(NSAppearance.Name.aqua, "Twinly-Integration"), (.darkAqua, "Twinly-Integration-Dark")] {
+            window.appearance = NSAppearance(named: appearance)
+            view.layoutSubtreeIfNeeded()
+            XCTAssertEqual(settings.desktop.state, .on)
+            XCTAssertGreaterThanOrEqual(retry.frame.minX - allow.frame.maxX, 10)
+            if let path = ProcessInfo.processInfo.environment["TWINLY_PREVIEWS"] {
+                let dir = URL(fileURLWithPath: path, isDirectory: true)
+                try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+                let bitmap = try XCTUnwrap(view.bitmapImageRepForCachingDisplay(in: view.bounds))
+                view.cacheDisplay(in: view.bounds, to: bitmap)
+                let data = try XCTUnwrap(bitmap.representation(using: .png, properties: [:]))
+                try data.write(to: dir.appendingPathComponent(name + ".png"))
+            }
+        }
+        monitor.accessibilityAllowed = true
+        XCTAssertTrue(retry.sendAction(retry.action, to: retry.target))
+        XCTAssertEqual(integration.desktopStatus, .active)
+        XCTAssertFalse(allow.isEnabled)
+        XCTAssertEqual(allow.title, L("辅助功能已允许"))
+        XCTAssertFalse(note.stringValue.contains("Twinly.app"))
+        monitor.accessibilityAllowed = false
+        integration.refresh()
+        XCTAssertTrue(allow.isEnabled)
+        XCTAssertFalse(note.stringValue.contains("Twinly.app"))
+    }
+
     func testDesktopDoubleClickIsAcceptedOnlyOnceAndAfterRelease() {
         let folder = FileManager.default.temporaryDirectory
         var click = DesktopClick()
