@@ -229,12 +229,14 @@
         <p class="eyebrow"><svg class="icon" aria-hidden="true"><use href="#shield"/></svg>权限</p>
         <h2 id="access-title">Twinly 需要哪些权限？</h2>
         <p class="description">日常整理文件，只要有相应文件夹的访问权限即可。无需为此开启完全磁盘访问权限、辅助功能或输入监控。</p>
+        <p class="support"><a href="#faq-reinstall">更新后，系统已允许辅助功能，为什么 Twinly 仍在等待授权？</a></p>
       </div>
       <div class="permission-list">
         <h3>访问文件与文件夹</h3>
         <p>首次打开桌面、文稿、下载、移动硬盘或网络卷时，macOS 可能会询问。拒绝后，Twinly 无法读取受限位置，你仍可打开已获准的目录。</p>
         <h3>可选的桌面双击</h3>
-        <p>仅在你开启“双击桌面文件夹”时，Twinly 才需要辅助功能来识别 Finder 中的文件夹，并用输入监控识别鼠标左键动作。这项功能不读取键盘输入。未授权时由 Finder 处理双击。</p>
+        <p>在 Mac 版设置中开启「双击桌面文件夹时使用 Twinly」，允许「辅助功能」，再点「重新检查」。Twinly 只处理 Finder 的鼠标左键事件，不读取键盘输入。授权生效前，文件夹仍由 Finder 打开。网页演示只模拟授权。</p>
+        <p class="note"><bdi>Twinly 0.3.1</bdi> · 手动安装版仍有「输入监控」按钮。仅在重新检查后仍要求输入监控时才需授权。当前源码版不单独申请此权限。</p>
         <h3>如何撤销权限？</h3>
         <p>先在 Twinly 设置里关闭桌面双击，再到 Mac 的“系统设置 → 隐私与安全性”撤销对应授权。关闭窗口后桌面功能仍可在后台运行，按 ⌘Q 可退出。</p>
         <div class="support">
@@ -286,7 +288,7 @@
         </details>
         <details id="faq-finder">
           <summary>需要替换 Finder 吗？卸载前要做什么？</summary>
-          <p>不需要。Twinly 和 Finder 可以一起用。若开启默认文件查看器，兼容应用的“在 Finder 中显示”会交给 Twinly，退出后仍生效。卸载前请先关闭此项、桌面双击和登录启动。</p>
+          <p>不需要。默认文件查看器设置只影响兼容应用的「在 Finder 中显示」，退出后仍生效。桌面双击要单独开启，并保持 Twinly 运行。卸载前请关闭这两项和登录启动。</p>
         </details>
         <details id="faq-language">
           <summary>怎样切换界面语言？</summary>
@@ -298,8 +300,8 @@
           <a href="#releases" data-event="release_notes">查看更新日志</a>
         </details>
         <details id="faq-reinstall">
-          <summary>升级或重装后，要重新授权文件夹吗？</summary>
-          <p>在同一台 Mac 上使用同一用户，签名身份兼容时，macOS 通常会记住你的选择。临时签名版重新构建、更换签名身份或重置系统隐私设置后，系统可能再次询问。</p>
+          <summary>更新后，系统已允许辅助功能，为什么 Twinly 仍在等待授权？</summary>
+          <p>更新临时签名版后，「辅助功能」里的同名授权可能仍指向旧版。若开关已开，桌面双击仍提示等待授权，请退出 Twinly。在「系统设置 → 隐私与安全性 → 辅助功能」中只移除 Twinly 这一项，再添加「应用程序」里的 Twinly.app，启用后重开应用。文件夹访问单独授权，签名变化时 macOS 也可能再次询问。</p>
         </details>
         <details id="faq-stats">
           <summary>官网会收集哪些使用数据？</summary>

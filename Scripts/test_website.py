@@ -423,6 +423,32 @@ class ManualDownloadTests(unittest.TestCase):
                 self.assertIn(words["en"]["aliasInline"], facts)
                 self.assertEqual(words["en"]["manualNames"] in facts, (version, preview) == ("0.3.0", 1))
 
+    def test_desktop_permissions_match_the_download(self):
+        # 旧包、同版本的新预览包、后续版本和仅源码页分别检查，避免旧版授权说明常驻。
+        for version, preview, legacy in (("0.3.0", 1, True), ("0.3.1", 1, True),
+                                         ("0.3.1", 2, False), ("0.3.2", 1, False), (None, None, False)):
+            record = {**self.record, "version": version, "preview": preview} if version else {}
+            item = releases.manual_download(record)
+            with patch.multiple(web, MANUAL=item, RELEASES=[], VERSION=version or web.SOURCE_VERSION):
+                words = web.translations()
+                facts = web.facts(words)
+                self.assertEqual(words["en"]["manualDesktop"] in facts, legacy)
+                for key in ("filesBody", "desktopBody", "finderA", "reinstallA"):
+                    self.assertIn(words["en"][key], facts)
+                for lang, text in words.items():
+                    with self.subTest(version=version, preview=preview, lang=lang):
+                        home = web.render(lang, text)
+                        section = home.split('<section id="permissions"', 1)[1].split("</section>", 1)[0]
+                        page = Page(section)
+                        page.one("a", href="#faq-reinstall")
+                        self.assertIn(text["reinstallQ"], unescape(section))
+                        self.assertIn(text["desktopBody"], unescape(section))
+                        self.assertEqual(text["manualDesktop"] in unescape(section), legacy)
+                        if legacy:
+                            self.assertIn(f"<bdi>Twinly {version}</bdi>", section)
+                        link = "https://support.apple.com/guide/mac-help/mchl4cedafb6/mac"
+                        self.assertEqual(len(page.all("a", href=link)), int(legacy))
+
     def test_manual_download_rejects_malformed_records(self):
         invalid = {
             "version": ["0.3", "0.3.0/../other", "0.3.0-rc1", "0.03.0"],
@@ -575,6 +601,8 @@ process.stdout.write(JSON.stringify({
             files = web.site_files(words, "")
             # 即使手动安装版版本号更高，正式版也应接管所有公开下载入口。
             self.assertNotIn(manual.url, files["llms.txt"].decode())
+            self.assertNotIn(words["en"]["manualDesktop"], files["llms.txt"].decode())
+            self.assertNotIn(words["en"]["manualDesktop"], unescape(files["en/index.html"].decode()))
             self.assertIn(latest.url, files["llms.txt"].decode())
             self.assertEqual(files["appcast.xml"], self.feed)
             self.assertEqual(json.loads(files["latest.json"]), {"version": latest.version, "build": latest.build})

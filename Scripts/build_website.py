@@ -55,13 +55,20 @@ def uses_name_dialog(item: releases.Download | None) -> bool:
     return isinstance(item, releases.ManualDownload) and (item.version, item.preview) == ("0.3.0", 1)
 
 
+def checks_input_monitoring(item: releases.Download | None) -> bool:
+    """旧手动包仍检查输入监控。以实际下载为准，避免源码同版本号导致说明混淆。"""
+    return isinstance(item, releases.ManualDownload) and (item.version, item.preview) in {
+        ("0.3.0", 1), ("0.3.1", 1),
+    }
+
+
 VERSION = website_download().version if website_download() else SOURCE_VERSION
 TEMPLATE = (WEB / "template.html").read_text(encoding="utf-8")
 PREVIEW = WEB / "index.html"
 SLOT = re.compile(r"{{([a-zA-Z][a-zA-Z0-9]*)}}")
 # 固定分区只处理模板本身，保持译文与模板指令分离。外层先处理，再选择对应的文章。
 BLOCKS = {key: re.compile(r"^ *{{#" + key + r"}}\n(.*?)^ *{{/" + key + r"}}\n", re.M | re.S)
-          for key in ("home", "article", "switch", "pane", "analytics", "manual", "nameDialog")}
+          for key in ("home", "article", "switch", "pane", "analytics", "manual", "nameDialog", "inputMonitoring")}
 
 
 def alternates(page: str) -> dict[str, str]:
@@ -320,6 +327,8 @@ def render(lang: str, t: dict[str, str], verification: str = "", *, page: str = 
         active.add("manual")
     if uses_name_dialog(item):
         active.add("nameDialog")
+    if checks_input_monitoring(item):
+        active.add("inputMonitoring")
     if not is_home:
         active.add("article")
     if tracking:
@@ -457,7 +466,9 @@ def facts(translated: dict[str, dict[str, str]]) -> str:
         )),
         "", en["gestureSettings"], "", f"- [{en['gestureTitle']}]({URLS['en']}#gestures)",
         "", "## Permissions and data", "",
-        en["accessIntro"], "", en["desktopBody"], "", en["privacyA"], "", en["demoA"],
+        en["accessIntro"], "", en["filesBody"], "", en["desktopBody"],
+        *([f"Twinly {item.version} · {en['manualDesktop']}"] if checks_input_monitoring(item) else []),
+        "", en["finderA"], "", en["privacyA"], "", en["demoA"],
         "", "## Installation and sources", "", en["requirements"], "",
         f"- [Installation]({URLS['en']}#install)",
         "", en["updatesA"], "", en["reinstallA"], "",

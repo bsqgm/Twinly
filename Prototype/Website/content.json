@@ -762,14 +762,24 @@
       "Clique duplo opcional na Mesa"
     ],
     "desktopBody": [
-      "仅在你开启“双击桌面文件夹”时，Twinly 才需要辅助功能来识别 Finder 中的文件夹，并用输入监控识别鼠标左键动作。这项功能不读取键盘输入。未授权时由 Finder 处理双击。",
-      "Only the desktop folder option needs Accessibility to identify folders in Finder and Input Monitoring to detect left mouse clicks and drags. It does not read keystrokes. Without permission, Finder handles the double-click.",
-      "Solo la opción de abrir carpetas del escritorio necesita Accesibilidad para identificarlas en Finder y Monitorización de entrada para detectar clics y arrastres del botón izquierdo. No lee las pulsaciones del teclado. Sin permiso, Finder gestiona el doble clic.",
-      "يحتاج خيار فتح مجلدات سطح المكتب وحده إلى تسهيلات الاستخدام لتحديد المجلد في Finder وإلى مراقبة الإدخال لرصد النقر والسحب بالزر الأيسر. لا يقرأ هذا الخيار ضغطات المفاتيح. دون إذن، يتولى Finder النقر المزدوج.",
-      "सिर्फ़ डेस्कटॉप के फ़ोल्डर खोलने के विकल्प को Finder में फ़ोल्डर पहचानने के लिए Accessibility और माउस के बाएँ बटन के क्लिक और ड्रैग पहचानने के लिए Input Monitoring चाहिए। यह सुविधा कीबोर्ड इनपुट नहीं पढ़ती। अनुमति के बिना डबल-क्लिक Finder संभालता है।",
-      "Только для открытия папок с рабочего стола нужны универсальный доступ, чтобы распознать папку в Finder, и мониторинг ввода для щелчков и перетаскивания левой кнопкой мыши. Функция не читает нажатия клавиш. Без разрешений двойной щелчок обрабатывает Finder.",
-      "Seule l’ouverture des dossiers du Bureau nécessite l’accessibilité pour reconnaître le dossier dans le Finder et la surveillance de l’entrée pour détecter les clics et glissements du bouton gauche. Cette fonction ne lit pas les frappes au clavier. Sans autorisation, le Finder gère le double-clic.",
-      "Só a opção de abrir pastas da Mesa precisa de Acessibilidade para reconhecer a pasta no Finder e de Monitoramento de Entrada para identificar cliques e arrastos com o botão esquerdo. Ela não lê as teclas digitadas. Sem permissão, o Finder trata o clique duplo."
+      "在 Mac 版设置中开启「双击桌面文件夹时使用 Twinly」，允许「辅助功能」，再点「重新检查」。Twinly 只处理 Finder 的鼠标左键事件，不读取键盘输入。授权生效前，文件夹仍由 Finder 打开。网页演示只模拟授权。",
+      "In Twinly on your Mac, turn on desktop double-click in Settings, allow Accessibility, then click Check Again. Twinly handles only left mouse button events in Finder and never reads keystrokes. Finder opens folders until access takes effect. The web demo only simulates permission changes.",
+      "En los ajustes de Twinly para Mac, activa el doble clic en el escritorio, permite Accesibilidad y pulsa «Comprobar de nuevo». Twinly solo procesa el botón izquierdo del ratón en Finder y no lee el teclado. Hasta que el permiso surta efecto, Finder abre las carpetas. La demo web solo simula los permisos.",
+      "فعّل النقر المزدوج على سطح المكتب في إعدادات Twinly على Mac، واسمح بتسهيلات الاستخدام ثم انقر على «تحقق مجددًا». يتعامل Twinly مع زر الفأرة الأيسر في Finder فقط ولا يقرأ ضغطات المفاتيح. يفتح Finder المجلدات حتى يسري الإذن. تحاكي تجربة الويب الأذونات فقط.",
+      "Mac पर Twinly की सेटिंग्ज़ में डेस्कटॉप पर डबल-क्लिक चालू करें। ऐक्सेसिबिलिटी की अनुमति दें और “फिर जाँचें” पर क्लिक करें। Twinly सिर्फ़ Finder में माउस के बाएँ बटन की गतिविधि देखता है। यह कीबोर्ड इनपुट नहीं पढ़ता। अनुमति लागू होने तक फ़ोल्डर Finder में खुलते हैं। वेब डेमो असली अनुमतियाँ नहीं बदलता।",
+      "В настройках Twinly на Mac включите двойной щелчок на рабочем столе, разрешите универсальный доступ и нажмите «Проверить снова». Twinly обрабатывает только события левой кнопки мыши в Finder и не читает нажатия клавиш. Пока разрешение не вступит в силу, папки открывает Finder. Веб-демо лишь имитирует выдачу разрешений.",
+      "Dans les réglages de Twinly sur Mac, activez le double-clic sur le Bureau, autorisez l’accessibilité et cliquez sur « Vérifier à nouveau ». Twinly traite uniquement les actions du bouton gauche de la souris dans le Finder et ne lit pas les frappes au clavier. Le Finder ouvre les dossiers tant que l’autorisation n’a pas pris effet. La démo web simule les autorisations.",
+      "Nos ajustes do Twinly para Mac, ative o clique duplo na Mesa, permita a Acessibilidade e clique em “Verificar de novo”. O Twinly só processa eventos do botão esquerdo do mouse no Finder e não lê as teclas digitadas. O Finder abre as pastas até a permissão entrar em vigor. A demonstração na web apenas simula as permissões."
+    ],
+    "manualDesktop": [
+      "手动安装版仍有「输入监控」按钮。仅在重新检查后仍要求输入监控时才需授权。当前源码版不单独申请此权限。",
+      "The manual download still has an Input Monitoring button. Grant that permission only if prompted after checking again. The current source build doesn’t request it separately.",
+      "La versión de instalación manual aún incluye el botón de monitorización de entrada. Concede ese permiso solo si se solicita tras la comprobación. La versión compilada a partir del código actual no lo pide por separado.",
+      "لا يزال إصدار التثبيت اليدوي يعرض زر مراقبة الإدخال. لا تمنح هذا الإذن إلا إذا طُلب منك بعد إعادة التحقق. الإصدار المبني من الشفرة الحالية لا يطلبه بشكل منفصل.",
+      "मैन्युअल इंस्टॉल वाले संस्करण में इनपुट मॉनिटरिंग का बटन अब भी है। दोबारा जाँचने के बाद भी यह अनुमति माँगी जाए, तभी दें। मौजूदा सोर्स कोड से बना ऐप इसे अलग से नहीं माँगता।",
+      "В версии для ручной установки есть кнопка мониторинга ввода. Разрешайте его только в том случае, если после повторной проверки запрос остался. Сборка из текущего исходного кода отдельно его не запрашивает.",
+      "La version à installer manuellement propose encore un bouton de surveillance de l’entrée. Accordez cette autorisation uniquement si elle est toujours demandée après la vérification. La version compilée à partir du code actuel ne la demande pas séparément.",
+      "A versão de instalação manual ainda tem o botão de Monitoramento de Entrada. Conceda essa permissão só se o app ainda a solicitar após a nova verificação. A versão compilada com o código atual não a solicita separadamente."
     ],
     "revokeTitle": [
       "如何撤销权限？",
@@ -1002,14 +1012,14 @@
       "Preciso substituir o Finder? O que faço antes de desinstalar?"
     ],
     "finderA": [
-      "不需要。Twinly 和 Finder 可以一起用。若开启默认文件查看器，兼容应用的“在 Finder 中显示”会交给 Twinly，退出后仍生效。卸载前请先关闭此项、桌面双击和登录启动。",
-      "No. You can use both apps. If you set Twinly as the default file viewer, compatible apps use it for Show in Finder even after you quit. Before uninstalling, switch off the default viewer, desktop double-click and launch at login.",
-      "No. Puedes usar ambas apps. Si Twinly es el visor predeterminado, las apps compatibles lo usan para Mostrar en Finder incluso después de salir. Antes de desinstalar, desactiva el visor predeterminado, el doble clic en el escritorio y el inicio automático.",
-      "لا. يمكنك استخدام التطبيقين معًا. إذا جعلت Twinly عارض الملفات الافتراضي فستستخدمه التطبيقات المتوافقة مع «إظهار في Finder» حتى بعد إنهائه. قبل الإزالة عطّل العارض الافتراضي والنقر المزدوج على سطح المكتب والتشغيل عند الدخول.",
-      "नहीं। दोनों ऐप साथ चल सकते हैं। Twinly को डिफ़ॉल्ट फ़ाइल व्यूअर बनाने पर संगत ऐप “Finder में दिखाएँ” के लिए इसे बंद होने के बाद भी खोलते हैं। अनइंस्टॉल करने से पहले डिफ़ॉल्ट व्यूअर, डेस्कटॉप डबल-क्लिक और लॉगिन पर खोलना बंद करें।",
-      "Нет. Оба приложения можно использовать вместе. Если Twinly назначен просмотрщиком по умолчанию, совместимые приложения вызывают его по команде «Показать в Finder» даже после выхода. Перед удалением отключите эту настройку, двойной щелчок на рабочем столе и запуск при входе.",
-      "Non. Les deux apps fonctionnent ensemble. Si Twinly est le visualiseur par défaut, les apps compatibles l’utilisent pour « Afficher dans le Finder », même après sa fermeture. Avant de le désinstaller, désactivez le visualiseur par défaut, le double-clic sur le Bureau et l’ouverture à la connexion.",
-      "Não. Os dois apps podem ser usados juntos. Com o Twinly como visualizador padrão, apps compatíveis o usam para “Mostrar no Finder” mesmo depois de encerrado. Antes de desinstalar, desative o visualizador padrão, o clique duplo na Mesa e a abertura ao iniciar sessão."
+      "不需要。默认文件查看器设置只影响兼容应用的「在 Finder 中显示」，退出后仍生效。桌面双击要单独开启，并保持 Twinly 运行。卸载前请关闭这两项和登录启动。",
+      "No. The default file viewer setting only affects Show in Finder in compatible apps and stays in effect after you quit. Desktop double-click has its own switch and needs Twinly running. Before uninstalling, turn off both options and launch at login.",
+      "No. El visor predeterminado solo afecta a «Mostrar en Finder» en apps compatibles y se mantiene al salir. El doble clic en el escritorio se activa por separado y requiere que Twinly esté en ejecución. Antes de desinstalar, desactiva ambas opciones y el inicio automático.",
+      "لا. يؤثر عارض الملفات الافتراضي في «إظهار في Finder» في التطبيقات المتوافقة فقط، ويبقى الإعداد ساريًا بعد الخروج. للنقر المزدوج على سطح المكتب خيار مستقل ويتطلب بقاء Twinly قيد التشغيل. قبل إزالة التطبيق عطّل الخيارين والتشغيل عند الدخول.",
+      "नहीं। डिफ़ॉल्ट फ़ाइल व्यूअर की सेटिंग सिर्फ़ संगत ऐप में “Finder में दिखाएँ” पर लागू होती है और ऐप बंद करने के बाद भी रहती है। डेस्कटॉप पर डबल-क्लिक अलग से चालू करें और Twinly को चलता रहने दें। अनइंस्टॉल करने से पहले दोनों विकल्प और लॉगिन पर खोलना बंद करें।",
+      "Нет. Выбор программы просмотра влияет только на команду «Показать в Finder» в совместимых приложениях и сохраняется после выхода. Двойной щелчок на рабочем столе включается отдельно и работает, пока запущен Twinly. Перед удалением отключите обе функции и запуск при входе.",
+      "Non. Le choix du visualiseur par défaut ne concerne que « Afficher dans le Finder » dans les apps compatibles et reste actif après avoir quitté Twinly. Le double-clic sur le Bureau s’active séparément et exige que Twinly reste ouvert. Avant la désinstallation, désactivez ces deux options et l’ouverture à la connexion.",
+      "Não. O visualizador padrão só afeta “Mostrar no Finder” em apps compatíveis e continua definido após sair. O clique duplo na Mesa é ativado separadamente e requer que o Twinly esteja em execução. Antes de desinstalar, desative as duas opções e a abertura ao iniciar sessão."
     ],
     "languageQ": [
       "怎样切换界面语言？",
@@ -1532,24 +1542,24 @@
       "Baixe o Twinly para Mac com chip Apple ou Intel. Teste dois painéis, atalhos e gestos online. Veja como instalar, atualizar e gerenciar permissões de pastas."
     ],
     "reinstallQ": [
-      "升级或重装后，要重新授权文件夹吗？",
-      "Will I need to grant folder access again after an update or reinstall?",
-      "¿Debo volver a autorizar las carpetas al actualizar o reinstalar?",
-      "هل أحتاج إلى منح أذونات المجلدات مجددًا بعد التحديث أو إعادة التثبيت؟",
-      "अपडेट या दोबारा इंस्टॉल करने पर फ़ोल्डर की अनुमति फिर देनी होगी?",
-      "Нужно ли заново разрешать доступ к папкам после обновления или переустановки?",
-      "Faut-il autoriser de nouveau l’accès aux dossiers après une mise à jour ou une réinstallation ?",
-      "Preciso permitir o acesso às pastas de novo após atualizar ou reinstalar?"
+      "更新后，系统已允许辅助功能，为什么 Twinly 仍在等待授权？",
+      "Why is Twinly waiting for access after an update when macOS already allows it?",
+      "¿Por qué Twinly sigue esperando permiso tras actualizar si macOS ya lo permite?",
+      "لماذا يظل Twinly بانتظار الإذن بعد التحديث رغم أن macOS يسمح به؟",
+      "अपडेट के बाद macOS में अनुमति होने पर भी Twinly अनुमति का इंतज़ार क्यों करता है?",
+      "Почему после обновления Twinly ждёт разрешения, хотя в macOS оно уже есть?",
+      "Après une mise à jour, pourquoi Twinly attend-il une autorisation déjà accordée dans macOS ?",
+      "Por que o Twinly ainda aguarda uma permissão já concedida no macOS após uma atualização?"
     ],
     "reinstallA": [
-      "在同一台 Mac 上使用同一用户，签名身份兼容时，macOS 通常会记住你的选择。临时签名版重新构建、更换签名身份或重置系统隐私设置后，系统可能再次询问。",
-      "On the same Mac and user account, macOS usually remembers your choices when the signing identity stays compatible. Rebuilding an ad hoc copy, changing identities or resetting privacy settings may trigger another prompt.",
-      "Con el mismo Mac, usuario e identidad de firma compatible, macOS suele recordar tus decisiones. Puede volver a preguntar si recompilas con firma ad hoc, cambias de identidad o restableces la privacidad.",
-      "يتذكر macOS اختياراتك عادةً على جهاز Mac نفسه وحساب المستخدم نفسه إذا ظلت هوية التوقيع متوافقة. وقد يطلب الإذن عند إعادة البناء بتوقيع مؤقت أو تغيير الهوية أو إعادة ضبط الخصوصية.",
-      "उसी Mac और खाते पर संगत हस्ताक्षर होने पर macOS आम तौर पर आपकी पसंद याद रखता है। अस्थायी हस्ताक्षर से दोबारा बनाने, पहचान बदलने या गोपनीयता सेटिंग रीसेट करने पर वह फिर पूछ सकता है।",
-      "На том же Mac и в той же учётной записи macOS обычно запоминает выбор при совместимой подписи. При пересборке с временной подписью, смене подписи или сбросе настроек конфиденциальности запрос может повториться.",
-      "Sur le même Mac et avec le même compte, macOS mémorise généralement vos choix si l’identité de signature reste compatible. Une recompilation avec signature ad hoc, un changement d’identité ou une réinitialisation de la confidentialité peut entraîner une nouvelle demande.",
-      "No mesmo Mac e com a mesma conta, o macOS costuma lembrar suas escolhas se a identidade de assinatura continuar compatível. Recompilar com assinatura temporária, mudar a identidade ou redefinir a privacidade pode gerar outro pedido."
+      "更新临时签名版后，「辅助功能」里的同名授权可能仍指向旧版。若开关已开，桌面双击仍提示等待授权，请退出 Twinly。在「系统设置 → 隐私与安全性 → 辅助功能」中只移除 Twinly 这一项，再添加「应用程序」里的 Twinly.app，启用后重开应用。文件夹访问单独授权，签名变化时 macOS 也可能再次询问。",
+      "After an update to an ad hoc build, the Accessibility entry may still refer to the old copy. If the switch is on but desktop double-click is waiting for access, quit Twinly. In System Settings → Privacy & Security → Accessibility, remove only the Twinly entry. Add Twinly.app from Applications, enable it and reopen the app. Folder access is separate. macOS may ask again if the signing identity changes.",
+      "Al actualizar una versión con firma ad hoc, la entrada de Accesibilidad puede seguir vinculada a la copia anterior. Si está activada y el doble clic sigue esperando permiso, sal de Twinly. En Ajustes del Sistema → Privacidad y seguridad → Accesibilidad, elimina solo la entrada de Twinly. Añade Twinly.app desde Aplicaciones, actívala y vuelve a abrir la app. El acceso a carpetas es independiente. macOS puede volver a solicitarlo si cambia la identidad de firma.",
+      "بعد تحديث إصدار بتوقيع مؤقت، قد يظل إذن تسهيلات الاستخدام مرتبطًا بالنسخة القديمة. إذا كان مفعّلًا والنقر المزدوج على سطح المكتب لا يزال ينتظر الإذن، فأنهِ Twinly. في إعدادات النظام ← الخصوصية والأمن ← تسهيلات الاستخدام، أزل إدخال Twinly فقط. أضف Twinly.app من مجلد التطبيقات وفعّله ثم افتح التطبيق مجددًا. الوصول إلى المجلدات إذن مستقل قد يطلبه macOS مجددًا عند تغيّر هوية التوقيع.",
+      "अस्थायी हस्ताक्षर वाला ऐप अपडेट करने पर ऐक्सेसिबिलिटी की अनुमति पुरानी कॉपी से जुड़ी रह सकती है। अगर स्विच चालू है लेकिन डेस्कटॉप पर डबल-क्लिक के लिए अब भी अनुमति चाहिए, तो Twinly से बाहर निकलें। सिस्टम सेटिंग्ज़ → गोपनीयता और सुरक्षा → ऐक्सेसिबिलिटी की सूची से सिर्फ़ Twinly हटाएँ। ऐप्लिकेशन फ़ोल्डर से Twinly.app जोड़ें, अनुमति चालू करें और ऐप फिर खोलें। फ़ोल्डर का ऐक्सेस अलग है। हस्ताक्षर की पहचान बदलने पर macOS फिर से अनुमति माँग सकता है।",
+      "После обновления сборки с временной подписью универсальный доступ может остаться у старой версии. Если доступ включён, а для двойного щелчка на рабочем столе всё ещё нужно разрешение, завершите Twinly. В разделе «Системные настройки» → «Конфиденциальность и безопасность» → «Универсальный доступ» удалите только запись Twinly. Добавьте Twinly.app из папки «Программы», включите доступ и снова откройте приложение. Доступ к папкам предоставляется отдельно. При смене подписи macOS может запросить его снова.",
+      "Après la mise à jour d’une version signée ad hoc, l’autorisation d’accessibilité peut encore viser l’ancienne copie. Si elle est activée mais que le double-clic sur le Bureau attend encore une autorisation, quittez Twinly. Dans Réglages Système → Confidentialité et sécurité → Accessibilité, retirez uniquement l’entrée Twinly. Ajoutez Twinly.app depuis Applications, activez l’accès et rouvrez l’app. L’accès aux dossiers est distinct. macOS peut le redemander si l’identité de signature change.",
+      "Ao atualizar uma versão com assinatura temporária, a autorização de Acessibilidade pode continuar vinculada à cópia antiga. Se estiver ativa e o clique duplo na Mesa ainda aguardar permissão, encerre o Twinly. Em Ajustes do Sistema → Privacidade e Segurança → Acessibilidade, remova apenas a entrada do Twinly. Adicione Twinly.app da pasta Aplicativos, ative a permissão e abra o app de novo. O acesso às pastas é separado. O macOS pode pedi-lo de novo se a identidade de assinatura mudar."
     ],
     "updatesQ": [
       "如何检查更新？",

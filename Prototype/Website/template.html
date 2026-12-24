@@ -231,19 +231,25 @@
         <p class="eyebrow"><svg class="icon" aria-hidden="true"><use href="#shield"/></svg>{{permissions}}</p>
         <h2 id="access-title">{{accessTitle}}</h2>
         <p class="description">{{accessIntro}}</p>
+        <p class="support"><a href="#faq-reinstall">{{reinstallQ}}</a></p>
       </div>
       <div class="permission-list">
         <h3>{{filesTitle}}</h3>
         <p>{{filesBody}}</p>
         <h3>{{desktopTitle}}</h3>
         <p>{{desktopBody}}</p>
+        {{#inputMonitoring}}
+        <p class="note"><bdi>Twinly {{version}}</bdi> · {{manualDesktop}}</p>
+        {{/inputMonitoring}}
         <h3>{{revokeTitle}}</h3>
         <p>{{revokeBody}}</p>
         <div class="support">
           <strong>{{appleSupport}}</strong>
           <a href="https://support.apple.com/guide/mac-help/mchld5a35146/mac" target="_blank" rel="noopener noreferrer">{{filesTitle}}</a>
           <a href="https://support.apple.com/guide/mac-help/mh43185/mac" target="_blank" rel="noopener noreferrer">{{accessibility}}</a>
+          {{#inputMonitoring}}
           <a href="https://support.apple.com/guide/mac-help/mchl4cedafb6/mac" target="_blank" rel="noopener noreferrer">{{monitor}}</a>
+          {{/inputMonitoring}}
         </div>
       </div>
     </section>
