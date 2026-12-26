@@ -11,7 +11,7 @@ python3 -B Scripts/signing.py --remember
 ```
 
 - 如果只有一个有效的 Apple Development 身份，命令将其公开指纹保存在仓库外的 `~/.config/twinly/signing-identity`。多个身份时先在本机用 `security find-identity -v -p codesigning` 确认对应指纹，再执行 `python3 -B Scripts/signing.py --remember 指纹`。不要分享输出、导出私钥或提交配置。已存在的文件不会被覆盖。
-- 后续按[安装步骤](../README.md#安装)构建即可。证书不可用时停止，不会悄悄改为临时签名。需要换证时在本机检查并更新指纹。也可为单次构建指定 `TWINLY_SIGN_IDENTITY`。没有登记且未指定身份时，普通源码构建仍可使用临时签名，应用内安装功能关闭。
+- 后续按[源码构建步骤](../README.md#从源码构建)操作即可。证书不可用时停止，不会悄悄改为临时签名。需要换证时在本机检查并更新指纹。也可为单次构建指定 `TWINLY_SIGN_IDENTITY`。没有登记且未指定身份时，普通源码构建仍可使用临时签名，应用内安装功能关闭。
 - 打包前会与 `/Applications/Twinly.app`、`~/Applications/Twinly.app` 或本地预览 `dist/Twinly.app` 中的旧版做双向指定要求检查。旧版在其他位置时，令 `TWINLY_PREVIOUS_APP` 指向它。新旧稳定签名不兼容时停止。单独核对可执行 `python3 -B Scripts/signing.py 新版应用路径 --previous 旧版应用路径`。脚本不会替换应用或改动用户数据。
 - 首次从临时签名切换到稳定签名、开发版切换到正式版、重置系统隐私设置或换用户时，系统仍可能要求授权。尽量保留相同安装位置，正常退出后只更新应用。不要清理偏好、重置隐私数据库或扩大文件访问范围来替代签名。
 - 更新后若「辅助功能」里已允许 Twinly，桌面双击仍在等待授权，按[当前应用的授权恢复步骤](Guide.md#双击桌面文件夹仍然打开-finder)核对。验收时要确认当前进程显示「已连接 Finder」，并实际双击测试桌面上的普通文件夹。
@@ -30,15 +30,24 @@ Sparkle 2.11 的二进制和校验值来自 [Package.swift](../Package.swift)。
 
 ## 官网手动安装版
 
-[0.3.1 手动安装版](https://github.com/bsqgm/Twinly/releases/tag/v0.3.1-preview.1)来自[构建提交](https://github.com/bsqgm/Twinly/commit/51a77ea17be8f914acc471c06b6cb293fd38fe6c)，构建号为 6。它使用临时签名，未经 Apple 公证，用户自行[下载、核验和安装](Guide.md#下载与安装)。应用内只能手动查询正式版本。
+[0.3.2 手动安装版](https://github.com/bsqgm/Twinly/releases/tag/v0.3.2-preview.1)来自[构建提交](https://github.com/bsqgm/Twinly/commit/5633c186e76e98e0790430749984a3f4878390bf)，构建号为 7。它使用临时签名，未经 Apple 公证，用户自行[下载、核验和安装](Guide.md#下载与安装)。应用内只能手动查询正式版本，不启用自动检查或自动安装。
 
-[上一版 0.3.0](https://github.com/bsqgm/Twinly/releases/tag/v0.3.0-preview.1)（构建号 5）的安装包和校验文件仍保留在 GitHub，可核对[对应的构建提交](https://github.com/bsqgm/Twinly/commit/3d8fc497eda9c46056ad6a498370e451a1d46c14)。
+`Twinly-0.3.2-universal.dmg` 的 SHA-256 为 `14c67bb524bbc637d4cbe0cdd538a14fb180561acaef46a583072e1015b51808`。
+
+GitHub 保留以下历史安装包和校验文件。
+
+| 手动安装版 | 构建号 | 构建提交 |
+| --- | --- | --- |
+| [0.3.1](https://github.com/bsqgm/Twinly/releases/tag/v0.3.1-preview.1) | 6 | [`51a77ea`](https://github.com/bsqgm/Twinly/commit/51a77ea17be8f914acc471c06b6cb293fd38fe6c) |
+| [0.3.0](https://github.com/bsqgm/Twinly/releases/tag/v0.3.0-preview.1) | 5 | [`3d8fc49`](https://github.com/bsqgm/Twinly/commit/3d8fc497eda9c46056ad6a498370e451a1d46c14) |
+
+### 发布与核验
 
 1. 从已推送的干净提交在独立工作树执行 `bash Scripts/package.sh`，保留镜像和校验文件。核对镜像内应用的签名类型、版本、构建号、最低系统及双架构。若本机已配置开发身份，确认实际签名类型符合本次分发说明后再继续。
-2. 核实没有同名标签、草稿或已发布的附件。将标签 `v0.3.1-preview.1` 指向实际构建提交，在 GitHub 标记为预发布，只上传 `Twinly-0.3.1-universal.dmg` 与 `Twinly-0.3.1-universal.dmg.sha256`。重新构建时使用新序号，不覆盖已公开的文件。若上传中断，先核对远端状态。
+2. 核实没有同名标签、草稿或已发布的附件。将标签 `v0.3.2-preview.1` 指向实际构建提交，在 GitHub 标记为预发布，只上传 `Twinly-0.3.2-universal.dmg` 与 `Twinly-0.3.2-universal.dmg.sha256`。重新构建时使用新序号，不覆盖已公开的文件。若上传中断，先核对远端状态。
 3. 用匿名访问下载这两个附件，核对镜像大小、SHA-256 和校验文件。核对通过后，在 [manual-download.json](../Prototype/Website/manual-download.json) 填写 `version`、`build`、`minimum`、`length`（字节数）、`sha256`、`date`、`preview`（预发布序号）和 `commit`（构建提交的完整 SHA）。按[官网流程](../Prototype/Website/README.md#下载与更新源)重新生成评审页、验收下载并发布。
 
-预发布不占用正式标签 `v0.3.1`，不写入 `releases.json`，不进入 Sparkle 更新源。清空手动下载记录时写入 `{}`。正式版和手动安装版的 DMG 文件名可能相同，应在各自的独立工作树构建。
+预发布不占用正式标签 `v0.3.2`，不写入 `releases.json`，不进入 Sparkle 更新源。清空手动下载记录时写入 `{}`。正式版和手动安装版的 DMG 文件名可能相同，应在各自的独立工作树构建。
 
 ## 首次准备正式发布
 
