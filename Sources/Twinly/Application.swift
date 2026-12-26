@@ -79,9 +79,12 @@ final class TwinlyApp: NSObject, NSApplicationDelegate {
         else { pending.append((files, reveal)) }
     }
 
-    func showSettings(templates: Bool = false) {
-        if settings == nil { settings = IntegrationSettings(integration: integration, updates: updates) }
-        settings?.present(templates: templates)
+    func showSettings(_ page: IntegrationSettings.Page = .system) {
+        if settings == nil {
+            settings = IntegrationSettings(integration: integration, updates: updates,
+                                           folderApps: browsers.folderApps, shortcuts: browsers.shortcuts)
+        }
+        settings?.present(page)
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
@@ -90,7 +93,7 @@ final class TwinlyApp: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidBecomeActive(_ notification: Notification) {
-        if ready { integration.refresh(); updates.start() }
+        if ready { integration.refresh(); browsers.folderApps.refresh(); updates.start() }
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
@@ -122,12 +125,13 @@ final class TwinlyApp: NSObject, NSApplicationDelegate {
             return menu
         }
         // 每次执行命令再确定前台窗口，避免菜单闭包一直操作最早创建的窗口。
+        let front: () -> TwinlyWindow? = { [weak self, weak initial] in
+            guard let host = initial ?? self?.browsers.front,
+                  initial != nil || (NSApp.keyWindow === host.window && host.window?.attachedSheet == nil) else { return nil }
+            return host
+        }
         func command(_ action: @escaping (TwinlyWindow) -> Void) -> () -> Void {
-            { [weak self, weak initial] in
-                guard let host = initial ?? self?.browsers.front,
-                      initial != nil || (NSApp.keyWindow === host.window && host.window?.attachedSheet == nil) else { return }
-                action(host)
-            }
+            { if let host = front() { action(host) } }
         }
         func key(_ menu: NSMenu, _ title: String, _ id: ShortcutAction) {
             let item = menu.add(title, action: command { $0.performShortcut(id) })
@@ -160,6 +164,14 @@ final class TwinlyApp: NSObject, NSApplicationDelegate {
             initial ?? self?.browsers.front
         }
         key(file, L("打开"), .open)
+        let terminal = file.add(L("在终端中打开当前文件夹"), action: command { $0.performShortcut(.terminal) })
+        shortcuts.bind(.terminal, to: terminal)
+        file.delegate = root
+        root.updateFileMenu = { [weak terminal] in
+            let folder = front()?.active.tab.currentFolder
+            terminal?.isEnabled = folder != nil
+            terminal?.toolTip = folder?.path
+        }
         key(file, L("重命名"), .rename)
         key(file, L("复制完整路径"), .copyPath)
         key(file, L("快速查看"), .preview)
@@ -205,8 +217,13 @@ final class TwinlyApp: NSObject, NSApplicationDelegate {
 }
 
 /// 字段编辑时始终保留系统文本快捷键，不把自定义文件操作转交给背景窗口。
-private final class ShortcutMenu: NSMenu {
+private final class ShortcutMenu: NSMenu, NSMenuDelegate {
     weak var shortcuts: ShortcutSettings?
+    var updateFileMenu: (() -> Void)?
+
+    // 文件菜单长期存在。集合页没有可传给终端的工作目录，回到真实目录后再启用。
+    func menuNeedsUpdate(_ menu: NSMenu) { updateFileMenu?() }
+
     static let editActions: [(String, ShortcutAction, String)] = [
         (L("撤销"), .undo, "undo:"), (L("剪切"), .cut, "cut:"), (L("复制"), .copy, "copy:"),
         (L("粘贴"), .paste, "paste:"), (L("全选"), .selectAll, "selectAll:")
@@ -226,13 +243,13 @@ private final class ShortcutMenu: NSMenu {
         // 部分快速预览内容自带文本视图，优先交给实际收到事件的预览窗口。
         if let panel = (event.window ?? NSApp.keyWindow) as? LookPanel, let shortcuts,
            panel.handleClose(event, shortcuts: shortcuts) { return true }
-        if NSApp.keyWindow?.firstResponder is NSTextView, let shortcuts {
+        if (event.window ?? NSApp.keyWindow)?.firstResponder is NSTextView, let shortcuts {
             if let chord = KeyChord(event: event),
                let edit = Self.editActions.first(where: { $0.1.entry.keys == chord.keys }) {
                 return NSApp.sendAction(NSSelectorFromString(edit.2), to: nil, from: self)
             }
             if let action = shortcuts.action(for: event),
-               shortcuts.overrides[action] != nil || [.trash, .rename, .moveHere, .copyAcross, .moveAcross].contains(action) {
+               shortcuts.overrides[action] != nil || [.trash, .rename, .moveHere, .copyAcross, .moveAcross, .terminal].contains(action) {
                 return false
             }
         }
@@ -374,7 +391,7 @@ extension TwinlyWindow {
             }
             board = target
             if board === active.board { renameTarget = nil }
-        case .rename, .undo: break
+        case .rename, .undo, .terminal: break
         default: renameTarget = nil
         }
         switch action {
@@ -387,6 +404,7 @@ extension TwinlyWindow {
         case .open: if let file = board.selectedItem { active.open(file) }
         case .path: active.address.edit()
         case .reload: active.reload()
+        case .terminal: openCurrentFolderInTerminal()
         case .newFolder: newFolder(in: board.location)
         case .newFile: newFile(in: board.location)
         case .rename:

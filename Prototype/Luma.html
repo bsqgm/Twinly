@@ -177,7 +177,7 @@ input[type=range]::-webkit-slider-thumb{appearance:none;width:13px;height:13px;b
 .details{margin:16px 0 0;font-size:13px;line-height:1.6}
 .details div{display:flex;justify-content:space-between;gap:10px;padding:5px 0;text-align:right;overflow-wrap:anywhere}
 .details span:first-child{color:var(--muted);white-space:nowrap}
-#popup,.templateSubmenu{position:fixed;z-index:11;min-width:190px;max-width:90vw;max-height:90vh;overflow:auto;background:var(--over);border-radius:11px;padding:5px;border:1px solid var(--line);box-shadow:0 12px 42px #0918412b,0 3px 8px #151b2f15}
+#popup,.submenu{position:fixed;z-index:11;min-width:190px;max-width:90vw;max-height:90vh;overflow:auto;background:var(--over);border-radius:11px;padding:5px;border:1px solid var(--line);box-shadow:0 12px 42px #0918412b,0 3px 8px #151b2f15}
 #popup button{display:flex;justify-content:flex-start;text-align:left;width:100%;padding:7px 10px;font-size:13px;gap:12px}
 #popup button:hover:not(:disabled){background:#2479fb;color:white}
 #popup button:hover kbd{color:inherit}#popup button kbd{margin-left:20px}
@@ -457,8 +457,8 @@ dialog.integration{width:min(580px,94vw);max-height:92dvh;padding:20px 24px}
 }
 /* 新建和重命名都在实际文件名位置编辑，三种视图使用相同的校验和焦点色。 */
 header .createMenu{gap:2px;width:40px}
-#popup button:has(+.templateSubmenu){background:var(--selected);color:var(--accent)}
-#popup .templateSubmenu{max-width:min(340px,96vw)}
+#popup button:has(+.submenu){background:var(--selected);color:var(--accent)}
+#popup .submenu{max-width:min(340px,96vw)}
 #popup .templateItem{min-width:min(236px,80vw)}
 #popup .templateItem kbd{margin-left:4px;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .nameEditor{width:100%;max-width:370px;min-width:0;user-select:text;padding:2px 4px;color:var(--ink);font-weight:400;background:var(--paper);border-radius:4px;outline:2px solid var(--accent)}
@@ -552,6 +552,60 @@ dialog .guideRow,dialog .guideRow .fill,dialog .guideFoot{white-space:normal;ove
 /* 搜索图标和输入框的完整读屏提示始终保留，窄屏法语占位符不露出半个单词。 */
 @media(max-width:435px){html:lang(fr) .finder input::placeholder{color:transparent}}
 
+/* 终端与下拉选项各有点击区。窄屏仍可用“更多”、右键菜单和快捷键。 */
+.launchTools{display:flex;align-items:center;flex:none;margin-inline:2px}
+.launchTools .tool{width:30px}
+.launchTools .tool.disclosure{width:19px}
+.launchTools:hover:not(:has(:disabled)){border-radius:7px;background:var(--hover)}
+#popup [data-act^="useApp:"] small{font-size:11px;color:var(--muted);margin-inline-start:8px;white-space:normal;max-width:45%}
+#popup [data-act^="useApp:"]:hover small{color:inherit}
+#popup .menuTitle.cut{max-width:min(278px,81vw)}
+#popup [data-act^="useApp:"]{min-width:min(212px,79vw)}
+html[dir=rtl] #popup [data-act^="chooseFolderApp:"] .ico:last-child{transform:scaleX(-1)}
+dialog.launchPreview{width:min(500px,94vw);padding:18px}
+.launchPreview output{display:block;overflow-wrap:anywhere;white-space:pre-wrap;user-select:text}
+.shellPreview,.editorPreview{background:#1a1e29;color:#edf1fa;border-radius:10px;overflow:hidden;margin-top:12px}
+.shellTab{gap:9px;color:#e0e4ed;background:#272d3b;font-size:12px;padding:11px 17px}
+.shellTab b{font-weight:550;min-width:0}
+.shellTab span{margin-inline-start:auto;white-space:nowrap;color:#bdcbe0}
+.shellBody{font:14px/1.8 "SFMono-Regular",Menlo,monospace;padding:18px 20px;min-height:132px;text-align:left}
+.shellPreview output,.editorPreview output{color:#a3d9ff;text-align:left}
+.shellBody span{color:#78e2bd}
+.shellBody i{width:8px;height:16px;background:#dae6f7;display:inline-block;vertical-align:middle}
+.editorPreview{padding:16px 18px;line-height:1.9}
+.editorPreview .line{gap:9px;overflow-wrap:anywhere}
+.editorPreview output{margin:0 0 8px;font-size:12px}
+.appChoices{background:var(--bar);border:1px solid var(--line);border-radius:10px;padding:5px}
+.appChoices label{height:40px;border-radius:7px;padding-inline:10px;gap:9px;font-size:13px;cursor:pointer}
+.appChoices label:has(:checked){background:var(--selected)}
+.appChoices input,.pinAfterOpen input{margin:0;accent-color:var(--accent)}
+.appChoices input:focus-visible,.pinAfterOpen input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.pinAfterOpen{gap:8px;margin-top:15px;font-size:13px}
+/* 矮窗口把确认按钮留在可视区，常用应用清单在中间滚动。 */
+dialog.integration.external{padding-bottom:0}
+.external>.actions{position:sticky;bottom:0;background:var(--over);margin:0;padding:10px 0 15px;border-top:1px solid var(--line)}
+.external .settingRow{padding-block:10px}
+.external .systemOption:has(>.fill){flex-wrap:nowrap}
+.external .systemOption input[role=switch]{flex:none}
+.external .pinnedEditors .settingRow{padding-block:6px}
+.external h3{margin-top:12px}
+.external .favoritesHeading{margin-top:14px;gap:6px}
+.external .favoritesHeading h3{margin:0}
+.external .favoritesHeading+p{margin:6px 0 10px}
+.pinnedEditors button,#addApp{font-size:12px}
+.pinnedEditors [data-remove-app]{background:transparent;color:var(--muted);padding-inline:8px}
+#addApp{padding-inline:9px;gap:4px}
+#changeShellKey{direction:ltr}
+@media(max-width:1030px){header{gap:1px}header .sep{margin-inline:4px}}
+@media(max-width:620px){header .history{display:none}}
+@media(max-width:450px){
+ header .finder{width:clamp(76px,calc(100vw - 284px),108px);margin-right:2px}
+ header .launchTools{margin-inline:1px}
+ .settingTabs button{padding-inline:4px}
+}
+@media(max-width:390px){html:not(:lang(zh-Hans)) .finder input::placeholder{color:transparent}}
+@media(max-width:410px){html:not(:lang(zh-Hans)) .settingTabs{display:grid;grid-template-columns:repeat(2,1fr);width:100%}}
+@media(max-width:355px){header .launchTools{display:none}}
 </style>
 </head>
 <body>
@@ -594,6 +648,9 @@ dialog .guideRow,dialog .guideRow .fill,dialog .guideFoot{white-space:normal;ove
   <circle cx="7.5" cy="7.5" r=".5" fill="currentColor" /></symbol>
 <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" />
   <circle cx="12" cy="12" r="3" /></symbol>
+<symbol id="i-terminal" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m6 9 3 3-3 3m6 0h5"/></symbol>
+<symbol id="i-editor" viewBox="0 0 24 24"><path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></symbol>
+<symbol id="i-app-window" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M2 9h20M6 6.5h.1M9 6.5h.1"/></symbol>
 <symbol id="i-ellipsis" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1" />
   <circle cx="19" cy="12" r="1" />
   <circle cx="5" cy="12" r="1" /></symbol>
@@ -1530,6 +1587,41 @@ const translationRows=[
  ["无法检查更新，请稍后重试。","Couldn’t check for updates. Try again later.","No se pudo buscar actualizaciones. Inténtalo más tarde.","تعذر التحقق من التحديثات. حاول لاحقًا.","अपडेट जाँचे नहीं जा सके। बाद में फिर कोशिश करें।","Не удалось проверить обновления. Повторите попытку позже.","Impossible de rechercher les mises à jour. Réessayez plus tard.","Não foi possível verificar as atualizações. Tente novamente mais tarde."],
  ["每天检查一次。文件操作期间不会重启。","Checks once a day. Twinly won’t restart during file operations.","Se comprueba una vez al día. Twinly no se reiniciará mientras se procesan archivos.","يتم التحقق يوميًا. لن يُعاد تشغيل Twinly أثناء عمليات الملفات.","दिन में एक बार जाँच होती है। फ़ाइलों पर काम करते समय Twinly रीस्टार्ट नहीं होगा।","Проверка раз в день. Twinly не перезапустится во время файловых операций.","Vérification quotidienne. Twinly ne redémarre pas pendant une opération sur les fichiers.","Verificação diária. O Twinly não reinicia durante operações com arquivos."],
  ["此构建仅支持手动查询版本。应用内更新需要带更新签名的版本。","This build only checks versions manually. In-app updates require a build configured for signed updates.","Esta compilación solo permite consultas manuales. Para actualizar desde la app se necesita una versión configurada para actualizaciones firmadas.","يتيح هذا الإصدار التحقق اليدوي فقط. يلزم إصدار يدعم التحديثات الموقعة للتحديث من داخل التطبيق.","इस बिल्ड में केवल मैन्युअल जाँच उपलब्ध है। ऐप के अंदर अपडेट के लिए हस्ताक्षरित अपडेट का समर्थन करने वाला बिल्ड चाहिए।","В этой сборке доступна только ручная проверка. Для установки из приложения нужна сборка с поддержкой подписанных обновлений.","Cette version permet uniquement la vérification manuelle. L’installation dans l’app nécessite une version compatible avec les mises à jour signées.","Esta compilação só permite consultas manuais. Para atualizar no app, use uma versão configurada para atualizações assinadas."],
+ ["在终端中打开当前文件夹","Open Current Folder in Terminal","Abrir la carpeta actual en el terminal","فتح المجلد الحالي في الطرفية","मौजूदा फ़ोल्डर टर्मिनल में खोलें","Открыть текущую папку в терминале","Ouvrir le dossier actuel dans le terminal","Abrir a pasta atual no terminal"],
+ ["默认终端可在「设置」的「外部应用」中更改","Change the default terminal in Settings under External Apps","Cambia el terminal predeterminado en Ajustes > Aplicaciones externas","غيّر الطرفية الافتراضية من «التطبيقات الخارجية» في الإعدادات","सेटिंग्स में बाहरी ऐप्स के तहत डिफ़ॉल्ट टर्मिनल बदलें","Терминал по умолчанию можно изменить в настройках в разделе «Внешние приложения»","Modifiez le terminal par défaut dans Réglages > Apps externes","Altere o terminal padrão em Ajustes > Aplicativos externos"],
+ ["在 {0} 中打开","Open in {0}","Abrir en {0}","فتح في {0}","{0} में खोलें","Открыть в {0}","Ouvrir dans {0}","Abrir em {0}"],
+ ["在 {0} 中打开所在文件夹","Open Containing Folder in {0}","Abrir la carpeta contenedora en {0}","فتح المجلد الحاوي في {0}","संबंधित फ़ोल्डर {0} में खोलें","Открыть содержащую папку в {0}","Ouvrir le dossier parent dans {0}","Abrir a pasta que contém o arquivo em {0}"],
+ ["在 {0} 中打开「{1}」","Open “{1}” in {0}","Abrir «{1}» en {0}","فتح «{1}» في {0}","“{1}” को {0} में खोलें","Открыть «{1}» в {0}","Ouvrir « {1} » dans {0}","Abrir “{1}” em {0}"],
+ ["在终端中打开","Open in Terminal","Abrir en Terminal","فتح في الطرفية","टर्मिनल में खोलें","Открыть в Терминале","Ouvrir dans Terminal","Abrir no Terminal"],
+ ["在终端中打开所在文件夹","Open Containing Folder in Terminal","Abrir la carpeta contenedora en Terminal","فتح المجلد الحاوي في الطرفية","संबंधित फ़ोल्डर टर्मिनल में खोलें","Открыть содержащую папку в Терминале","Ouvrir le dossier parent dans Terminal","Abrir a pasta que contém o arquivo no Terminal"],
+ ["在终端中打开「{0}」","Open “{0}” in Terminal","Abrir «{0}» en Terminal","فتح «{0}» في الطرفية","“{0}” को टर्मिनल में खोलें","Открыть «{0}» в Терминале","Ouvrir « {0} » dans Terminal","Abrir “{0}” no Terminal"],
+ ["用其他应用打开文件夹","Open Folder With","Abrir carpeta con","فتح المجلد باستخدام","फ़ोल्डर इससे खोलें","Открыть папку с помощью","Ouvrir le dossier avec","Abrir pasta com"],
+ ["用其他应用打开所在文件夹","Open Containing Folder With","Abrir carpeta contenedora con","فتح المجلد الحاوي باستخدام","संबंधित फ़ोल्डर इससे खोलें","Открыть содержащую папку с помощью","Ouvrir le dossier parent avec","Abrir pasta que contém o arquivo com"],
+ ["选择打开文件夹的应用","Choose an app to open the folder","Elegir una app para abrir la carpeta","اختيار تطبيق لفتح المجلد","फ़ोल्डर खोलने के लिए ऐप चुनें","Выбрать приложение для открытия папки","Choisir une app pour ouvrir le dossier","Escolher um aplicativo para abrir a pasta"],
+ ["请先打开一个文件夹","Open a folder first","Primero abre una carpeta","افتح مجلدًا أولًا","पहले एक फ़ोल्डर खोलें","Сначала откройте папку","Ouvrez d’abord un dossier","Abra uma pasta primeiro"],
+ ["终端","Terminal","Terminal","الطرفية","टर्मिनल","Терминал","Terminal","Terminal"],
+ ["默认终端","Default Terminal","Terminal predeterminado","الطرفية الافتراضية","डिफ़ॉल्ट टर्मिनल","Терминал по умолчанию","Terminal par défaut","Terminal padrão"],
+ ["外部应用","External Apps","Aplicaciones externas","التطبيقات الخارجية","बाहरी ऐप्स","Внешние приложения","Apps externes","Aplicativos externos"],
+ ["外部应用设置…","External App Settings…","Ajustes de aplicaciones externas…","إعدادات التطبيقات الخارجية…","बाहरी ऐप्स की सेटिंग्स…","Настройки внешних приложений…","Réglages des apps externes…","Ajustes de aplicativos externos…"],
+ ["在工具栏显示终端按钮","Show the terminal button in the toolbar","Mostrar el botón del terminal en la barra de herramientas","إظهار زر الطرفية في شريط الأدوات","टूलबार में टर्मिनल बटन दिखाएँ","Показывать кнопку терминала на панели инструментов","Afficher le bouton du terminal dans la barre d’outils","Mostrar o botão do terminal na barra de ferramentas"],
+ ["常用应用","Favorite Apps","Aplicaciones favoritas","التطبيقات المفضلة","पसंदीदा ऐप्स","Избранные приложения","Apps favorites","Aplicativos favoritos"],
+ ["添加应用…","Add App…","Añadir aplicación…","إضافة تطبيق…","ऐप जोड़ें…","Добавить приложение…","Ajouter une app…","Adicionar aplicativo…"],
+ ["其他应用…","Other App…","Otra aplicación…","تطبيق آخر…","अन्य ऐप…","Другое приложение…","Autre app…","Outro aplicativo…"],
+ ["添加到常用应用","Add to Favorite Apps","Añadir a aplicaciones favoritas","إضافة إلى التطبيقات المفضلة","पसंदीदा ऐप्स में जोड़ें","Добавить в избранные приложения","Ajouter aux apps favorites","Adicionar aos aplicativos favoritos"],
+ ["打开当前目录的快捷键","Shortcut for opening the current folder","Atajo para abrir la carpeta actual","اختصار فتح المجلد الحالي","मौजूदा फ़ोल्डर खोलने का शॉर्टकट","Сочетание клавиш для открытия текущей папки","Raccourci pour ouvrir le dossier actuel","Atalho para abrir a pasta atual"],
+ ["只用于 Twinly。临时选择其他应用不会改变默认终端。","Only applies to Twinly. Choosing a different app for one folder leaves your default terminal unchanged.","Solo se aplica a Twinly. Elegir otra aplicación una vez no cambia el terminal predeterminado.","ينطبق هذا على Twinly فقط. لن يؤدي اختيار تطبيق آخر لمرة واحدة إلى تغيير الطرفية الافتراضية.","सिर्फ़ Twinly के लिए। एक बार कोई दूसरा ऐप चुनने से डिफ़ॉल्ट टर्मिनल नहीं बदलेगा।","Только для Twinly. Разовый выбор другого приложения не меняет терминал по умолчанию.","Ce réglage s’applique uniquement à Twinly. Choisir une autre app ponctuellement ne change pas le terminal par défaut.","Vale apenas para o Twinly. Escolher outro aplicativo uma vez não altera o terminal padrão."],
+ ["打开「{0}」","Open “{0}”","Abrir «{0}»","فتح «{0}»","“{0}” खोलें","Открыть «{0}»","Ouvrir « {0} »","Abrir “{0}”"],
+ ["常用应用会出现在终端按钮旁的下拉菜单中。","Favorite apps appear in the menu next to the terminal button.","Las aplicaciones favoritas aparecen en el menú junto al botón del terminal.","تظهر التطبيقات المفضلة في القائمة بجوار زر الطرفية.","पसंदीदा ऐप्स टर्मिनल बटन के बगल वाले मेनू में दिखेंगे।","Избранные приложения появятся в меню рядом с кнопкой терминала.","Les apps favorites figurent dans le menu à côté du bouton du terminal.","Os aplicativos favoritos aparecem no menu ao lado do botão do terminal."],
+ ["移除「{0}」","Remove “{0}”","Quitar «{0}»","إزالة «{0}»","“{0}” हटाएँ","Убрать «{0}»","Retirer « {0} »","Remover “{0}”"],
+ ["{0}（不可用）","{0} (Unavailable)","{0} (no disponible)","{0} (غير متاح)","{0} (उपलब्ध नहीं)","{0} (недоступно)","{0} (indisponible)","{0} (indisponível)"],
+ ["添加应用","Add App","Añadir aplicación","إضافة تطبيق","ऐप जोड़ें","Добавить приложение","Ajouter une app","Adicionar aplicativo"],
+ ["请选择支持打开文件夹的应用。","Choose an app that can open folders.","Elige una aplicación que pueda abrir carpetas.","اختر تطبيقًا يدعم فتح المجلدات.","ऐसा ऐप चुनें जो फ़ोल्डर खोल सके।","Выберите приложение, которое может открывать папки.","Choisissez une app qui peut ouvrir des dossiers.","Escolha um aplicativo que possa abrir pastas."],
+ ["请选择 Twinly 以外的应用。","Choose an app other than Twinly.","Elige una aplicación distinta de Twinly.","اختر تطبيقًا غير Twinly.","Twinly के अलावा कोई ऐप चुनें।","Выберите другое приложение вместо Twinly.","Choisissez une autre app que Twinly.","Escolha um aplicativo diferente do Twinly."],
+ ["终端已单独列出，无需添加到常用应用。","Terminals are already listed separately. You don’t need to add them to Favorite Apps.","Los terminales ya aparecen por separado. No hace falta añadirlos a las aplicaciones favoritas.","تظهر التطبيقات الطرفية في قائمة منفصلة، فلا حاجة لإضافتها إلى التطبيقات المفضلة.","टर्मिनल अलग से सूचीबद्ध हैं। उन्हें पसंदीदा ऐप्स में जोड़ने की ज़रूरत नहीं है।","Терминалы уже указаны отдельно. Их не нужно добавлять в избранные приложения.","Les terminaux figurent déjà dans une liste distincte. Inutile de les ajouter aux apps favorites.","Os terminais já aparecem separadamente. Não é preciso adicioná-los aos aplicativos favoritos."],
+ ["找不到「{0}」，请在外部应用设置中重新选择。","Couldn’t find “{0}”. Choose an app again in External Apps settings.","No se encontró «{0}». Vuelve a elegir una aplicación en Ajustes > Aplicaciones externas.","تعذر العثور على «{0}». أعد اختيار تطبيق في إعدادات التطبيقات الخارجية.","“{0}” नहीं मिला। बाहरी ऐप्स की सेटिंग्स में ऐप फिर से चुनें।","Приложение «{0}» не найдено. Выберите приложение заново в разделе «Внешние приложения».","« {0} » est introuvable. Sélectionnez à nouveau une app dans Réglages > Apps externes.","Não foi possível encontrar “{0}”. Escolha novamente em Ajustes > Aplicativos externos."],
+ ["无法用「{0}」打开文件夹。{1}","Couldn’t open the folder in “{0}”. {1}","No se pudo abrir la carpeta en «{0}». {1}","تعذر فتح المجلد في «{0}». {1}","“{0}” में फ़ोल्डर नहीं खुल सका। {1}","Не удалось открыть папку в «{0}». {1}","Impossible d’ouvrir le dossier dans « {0} ». {1}","Não foi possível abrir a pasta em “{0}”. {1}"],
+ ["「{0}」启动失败，请检查应用或重新选择。","“{0}” failed to start. Check the app or choose another one.","No se pudo iniciar «{0}». Revisa la aplicación o elige otra.","تعذّر تشغيل «{0}». تحقّق من التطبيق أو اختر تطبيقًا آخر.","“{0}” शुरू नहीं हो सका। ऐप की जाँच करें या दूसरा चुनें।","Не удалось запустить «{0}». Проверьте приложение или выберите другое.","Impossible de lancer « {0} ». Vérifiez l’app ou choisissez-en une autre.","Não foi possível iniciar “{0}”. Verifique o aplicativo ou escolha outro."],
+ ["无法验证 Tabby，请安装官方版本或改用其他终端。","Can’t verify Tabby. Install the official version or choose another terminal.","No se pudo verificar Tabby. Instala la versión oficial o elige otro terminal.","تعذّر التحقق من Tabby. ثبّت الإصدار الرسمي أو اختر طرفية أخرى.","Tabby का सत्यापन नहीं हो सका। आधिकारिक संस्करण इंस्टॉल करें या कोई दूसरा टर्मिनल चुनें।","Не удалось проверить Tabby. Установите официальную версию или выберите другой терминал.","Impossible de vérifier Tabby. Installez la version officielle ou choisissez un autre terminal.","Não foi possível verificar o Tabby. Instale a versão oficial ou escolha outro terminal."],
  ["重要","Important","Importante","مهم","महत्वपूर्ण","Важное","Important","Importante"],
  ["进行中","In progress","En curso","قيد العمل","जारी","В работе","En cours","Em andamento"],
  ["已完成","Done","Terminado","مكتمل","पूरा हुआ","Готово","Terminé","Concluído"],
@@ -1814,7 +1906,14 @@ const translationRows=[
  ["立即更新","Install update","Actualizar ahora","التحديث الآن","अभी अपडेट करें","Обновить сейчас","Installer la mise à jour","Atualizar agora"],
  ["示例更新会保留当前窗口、标签页和收藏。","The sample update keeps your current window, tabs and favorites.","La actualización de ejemplo conserva la ventana, las pestañas y los favoritos.","يحتفظ التحديث التجريبي بالنافذة الحالية وعلامات التبويب والمفضلة.","डेमो अपडेट आपकी मौजूदा विंडो, टैब और पसंदीदा सुरक्षित रखता है।","В демоверсии после обновления сохраняются окно, вкладки и избранное.","La simulation conserve la fenêtre actuelle, les onglets et les favoris.","A atualização de exemplo preserva a janela atual, as abas e os favoritos."],
  ["已跳过此版本。手动检查时仍可安装。","Version skipped. You can still install it with a manual check.","Versión omitida. Aún puedes instalarla tras una búsqueda manual.","تم التخطي. يمكنك التثبيت بعد التحقق يدويًا.","संस्करण छोड़ दिया गया। मैन्युअल जाँच से अभी भी इंस्टॉल कर सकते हैं।","Версия пропущена. Её можно установить при ручной проверке.","Version ignorée. Une vérification manuelle permet toujours de l’installer.","Versão ignorada. Você ainda pode instalá-la pela verificação manual."],
- ["已推迟更新","Update postponed","Actualización aplazada","تم تأجيل التحديث","अपडेट टाल दिया गया","Обновление отложено","Mise à jour reportée","Atualização adiada"]
+ ["已推迟更新","Update postponed","Actualización aplazada","تم تأجيل التحديث","अपडेट टाल दिया गया","Обновление отложено","Mise à jour reportée","Atualização adiada"],
+ ["{0} · 模拟打开","{0} · Simulated launch","{0} · Apertura simulada","{0} · محاكاة الفتح","{0} · खोलने का डेमो","{0} · Имитация запуска","{0} · Simulation d’ouverture","{0} · Abertura simulada"],
+ ["新标签页","New tab","Nueva pestaña","علامة تبويب جديدة","नया टैब","Новая вкладка","Nouvel onglet","Nova aba"],
+ ["工作目录","Working directory","Directorio de trabajo","مجلد العمل","कार्य फ़ोल्डर","Рабочая папка","Dossier de travail","Diretório de trabalho"],
+ ["这是示例目录。演示不会启动应用或执行命令。","This is a sample folder. The demo does not launch apps or run commands.","Esta carpeta es de ejemplo. La demo no abre aplicaciones ni ejecuta comandos.","هذا مجلد تجريبي. لا يفتح العرض أي تطبيق ولا ينفّذ أي أمر.","यह एक नमूना फ़ोल्डर है। डेमो में न कोई ऐप खुलता है, न कोई कमांड चलता है।","Это пример папки. Демоверсия не запускает приложения и не выполняет команды.","Ceci est un dossier d’exemple. La démo ne lance aucune app et n’exécute aucune commande.","Esta pasta é um exemplo. A demonstração não abre apps nem executa comandos."],
+ ["返回 Twinly","Back to Twinly","Volver a Twinly","العودة إلى Twinly","Twinly पर लौटें","Вернуться в Twinly","Retour à Twinly","Voltar ao Twinly"],
+ ["演示使用示例应用，刷新后恢复初始设置。","The demo uses sample apps. Reload to reset these settings.","La demo usa aplicaciones de ejemplo. Recarga la página para restablecer estos ajustes.","يستخدم العرض تطبيقات تجريبية. أعد تحميل الصفحة لاستعادة الإعدادات الأولية.","डेमो में नमूना ऐप हैं। ये सेटिंग रीसेट करने के लिए पेज फिर से लोड करें।","В демоверсии показаны примеры приложений. Обновите страницу, чтобы сбросить эти настройки.","La démo utilise des apps d’exemple. Rechargez la page pour réinitialiser ces réglages.","A demonstração usa apps de exemplo. Recarregue a página para restaurar estes ajustes."],
+ ["选择一个支持打开文件夹的应用。这里只列出演示选项。","Choose an app that can open folders. Only sample apps are listed here.","Elige una aplicación que abra carpetas. Aquí solo se muestran ejemplos.","اختر تطبيقًا يدعم فتح المجلدات. تظهر هنا تطبيقات تجريبية فقط.","ऐसा ऐप चुनें जो फ़ोल्डर खोल सके। यहाँ सिर्फ़ नमूना ऐप दिखाए गए हैं।","Выберите приложение, которое открывает папки. В списке приведены только примеры.","Choisissez une app qui peut ouvrir des dossiers. Seules les apps de démonstration figurent ici.","Escolha um app que abra pastas. A lista mostra apenas apps de exemplo."]
 ]
 const languages=['zh-Hans','en','es','ar','hi','ru','fr','pt']
 const languageNames=['简体中文','English','Español','العربية','हिन्दी','Русский','Français','Português']
@@ -2078,12 +2177,123 @@ function sidebar(){
  <nav>${navigationGroups(groups)}</nav>
  <div class="sidebottom line">${tool('settings',tr('Twinly 设置'),'systemSettings')}${tool('keyboard',tr('快捷键与操作'),'help')}${tool(document.documentElement.classList.contains('dark')?'sun':'moon',tr('切换浅色和深色'),'theme')}</div>`
 }
+
+// 模拟程序只接收内存里的目录编号。不会检测本机安装的应用，也不会把路径写入命令或剪贴板。
+const terminalKey='⌥ ⌘ T'
+const terminals={tabby:'Tabby',terminal:tr('终端')}
+const editors={code:'Visual Studio Code',cursor:'Cursor',zed:'Zed',sublime:'Sublime Text',nova:'Nova',finder:'Finder'}
+let preferredTerminal='tabby',showLaunchButton=true,pinnedEditors=['code','cursor']
+function launchTools(id){
+ if(!showLaunchButton)return ''
+ const disabled=!isFolderLocation(id)
+ const hint=disabled?tr('请先打开一个文件夹'):preferredTerminal==='terminal'?
+  tr('在终端中打开「{0}」',title(id)):tr('在 {0} 中打开「{1}」',terminals[preferredTerminal],title(id))
+ const label=esc([hint,disabled?'':keyHint(terminalKey)].filter(Boolean).join(' · '))
+ const choose=esc(tr('选择打开文件夹的应用'))
+ return `<div class="launchTools">${tool('terminal',label,'terminal','',19,disabled)}
+ <button class="tool disclosure" data-act="folderApps" aria-haspopup="menu" aria-label="${choose}" title="${choose}" ${disabled?'disabled':''}>${icon('chevron-down',12)}</button></div>`
+}
+// 右键锁定点到的目录。只有与活动栏当前目录相同时，才显示该命令的快捷键。
+function directoryActions(id,containing=false){
+ if(!isFolderLocation(id))return ''
+ const name=terminals[preferredTerminal]
+ const direct=preferredTerminal==='terminal'?
+  (containing?tr('在终端中打开所在文件夹'):tr('在终端中打开')):
+  (containing?tr('在 {0} 中打开所在文件夹',name):tr('在 {0} 中打开',name))
+ const more=containing?tr('用其他应用打开所在文件夹'):tr('用其他应用打开文件夹')
+ return menuAction('terminal:'+id,'terminal',direct,false,id===tab().id?terminalKey:'')+
+  `<button data-act="chooseFolderApp:${id}" aria-haspopup="menu">${icon('app-window',16)}<span class="fill">${esc(more)}</span>${icon('chevron-right',14)}</button>`
+}
+function appItems(id,alternate=false){
+ if(!isFolderLocation(id))return ''
+ const action=app=>'useApp:'+id+','+app
+ // 右键已经单列了默认终端，二级菜单只列出其他选项。
+ const first=alternate?'':`<button data-act="${action(preferredTerminal)}">${icon('terminal',16)}<span class="fill">${esc(terminals[preferredTerminal])}</span><small>${tr('默认终端')}</small></button>`
+ return `<div class="menuTitle cut" title="${esc(absolute(id))}">${esc(tr('打开「{0}」',title(id)))}</div>`+first+
+  Object.keys(terminals).filter(key=>key!==preferredTerminal).map(key=>menuAction(action(key),'terminal',terminals[key])).join('')+'<hr>'+
+  pinnedEditors.map(key=>menuAction(action(key),'editor',editors[key])).join('')+
+  menuAction('pickExternal:'+id,'app-window',tr('其他应用…'))+'<hr>'+
+  menuAction('externalSettings','settings',tr('外部应用设置…'))
+}
+function simulateOpen(id,application=preferredTerminal){
+ if(!isFolderLocation(id))return notify(tr('请先打开一个文件夹'))
+ const folderName=esc(title(id)),path=esc(absolute(id))
+ const preview=terminals[application]?
+  `<div class="shellPreview"><div class="shellTab line">${icon('terminal',16)}<b class="cut" dir="auto">${folderName}</b>
+  <span>${application==='tabby'?tr('新标签页'):tr('工作目录')}</span></div>
+  <div class="shellBody" dir="ltr"><div><span>❯</span> pwd</div><output>${path}</output><span>❯</span> <i></i></div></div>`:
+  `<div class="editorPreview"><b class="line">${icon('folder-open',17)}<bdi>${folderName}</bdi></b><output dir="ltr">${path}</output>
+  ${visible(id).slice(0,4).map(f=>`<div class="line">${art(f,18)}<bdi class="cut">${esc(f.name)}</bdi></div>`).join('')}</div>`
+ modal(tr('{0} · 模拟打开',terminals[application]||editors[application]),preview+
+  `<p>${tr('这是示例目录。演示不会启动应用或执行命令。')}</p>
+  <div class="actions line"><button class="btn" data-act="externalSettings">${tr('外部应用设置…')}</button>
+  ${stretch}<button class="btn primary" data-act="dismiss">${tr('返回 Twinly')}</button></div>`,'launchPreview')
+ dialog.querySelector('.primary').focus()
+}
+function externalSettings(){
+ const key=keyHint(terminalKey)||tr('未设置')
+ const editing=tr('修改「{0}」的快捷键',tr('在终端中打开当前文件夹'))
+ const choices=Object.entries(terminals).map(([key,name])=>`<option value="${key}" ${key===preferredTerminal?'selected':''}>${esc(name)}</option>`)
+ const rows=pinnedEditors.map(key=>`<div class="settingRow systemOption">${icon('editor',16)}<bdi>${esc(editors[key])}</bdi>${stretch}
+  <button class="btn" data-remove-app="${key}" aria-label="${esc(tr('移除「{0}」',editors[key]))}">${tr('移除')}</button></div>`)
+ modal(tr('Twinly 设置'),`${settingsTabs('externalSettings')}<h3>${tr('在终端中打开当前文件夹')}</h3>
+  <div class="systemGroup"><div class="settingRow"><label class="systemOption">${tr('默认终端')}<select id="defaultShell">${choices.join('')}</select></label>
+  <p>${tr('只用于 Twinly。临时选择其他应用不会改变默认终端。')}</p></div>
+  <div class="settingRow"><label class="systemOption"><span class="fill">${tr('在工具栏显示终端按钮')}</span><input type="checkbox" role="switch" id="pinShell" ${showLaunchButton?'checked':''}></label></div>
+  <div class="settingRow systemOption"><span class="fill">${tr('打开当前目录的快捷键')}</span><button class="btn" id="changeShellKey" title="${tr('修改快捷键')}" aria-label="${esc(editing+' · '+key)}">${esc(key)}</button></div></div>
+  <div class="line favoritesHeading"><h3>${tr('常用应用')}</h3>${stretch}<button class="btn" id="addApp" ${pinnedEditors.length===Object.keys(editors).length?'disabled':''}>${icon('plus',15)}${tr('添加应用…')}</button></div>
+  <p>${tr('常用应用会出现在终端按钮旁的下拉菜单中。')} ${tr('演示使用示例应用，刷新后恢复初始设置。')}</p>
+  <div class="systemGroup pinnedEditors">${rows.join('')||`<p class="settingRow">${tr('请选择支持打开文件夹的应用。')}</p>`}</div>
+  <div class="actions line"><button class="btn primary" data-act="dismiss">${tr('完成')}</button></div>`,'integration external')
+ $('#defaultShell').onchange=e=>{preferredTerminal=e.target.value;chromeUI()}
+ $('#pinShell').onchange=e=>{showLaunchButton=e.target.checked;chromeUI()}
+ $('#changeShellKey').onclick=()=>editBinding(bindable.find(r=>r[2]===terminalKey),externalSettings)
+ $('#addApp').onclick=()=>chooseExampleApp()
+ $$('[data-remove-app]').forEach(button=>button.onclick=()=>{
+  pinnedEditors=pinnedEditors.filter(x=>x!==button.dataset.removeApp)
+  externalSettings()
+ })
+}
+// 通过设置添加只改变列表。从目录调用时，只有明确勾选才保留应用，不改动默认终端。
+function chooseExampleApp(id){
+ const manage=!id
+ if(!manage&&!isFolderLocation(id))return notify(tr('当前目录暂不可用'))
+ const options=Object.keys(editors).filter(key=>!manage||!pinnedEditors.includes(key))
+ const apps=options.map((key,i)=>`<label class="line"><input type="radio" name="choiceApp" value="${key}" ${i===0?'checked':''}>
+  ${icon('editor',17)}<bdi>${esc(editors[key])}</bdi>${pinnedEditors.includes(key)?icon('check',15):''}</label>`)
+ modal(manage?tr('添加应用…'):tr('打开「{0}」',title(id)),
+  `<p>${tr('选择一个支持打开文件夹的应用。这里只列出演示选项。')}</p><div class="appChoices">${apps.join('')}</div>
+  ${manage?'':`<label class="line pinAfterOpen"><input type="checkbox" id="pinChoice">${tr('添加到常用应用')}</label>`}
+  <div class="actions line"><button class="btn" id="cancelApp">${tr('取消')}</button><button class="btn primary" id="selectApp">${manage?tr('添加'):tr('打开')}</button></div>`)
+ const choice=()=>$('input[name="choiceApp"]:checked').value
+ function updateChoice(){
+  if(manage)return
+  const saved=pinnedEditors.includes(choice())
+  $('#pinChoice').checked=saved
+  $('#pinChoice').disabled=saved
+ }
+ $('.appChoices').onchange=updateChoice
+ updateChoice()
+ $('#cancelApp').onclick=()=>manage?externalSettings():dialog.close()
+ $('#selectApp').onclick=()=>{
+  const appID=choice()
+  if((manage||$('#pinChoice').checked)&&!pinnedEditors.includes(appID))pinnedEditors.push(appID)
+  if(manage)externalSettings()
+  else simulateOpen(id,appID)
+ }
+ dialog.onkeydown=e=>{
+  if(e.key==='Escape'&&manage){e.preventDefault();externalSettings()}
+  if(e.key==='Enter'&&!e.repeat&&!e.target.closest('button')){e.preventDefault();$('#selectApp').click()}
+ }
+ $('input[name="choiceApp"]:checked').focus()
+}
+
 function toolbar(){
  const t=tab(), blocked=!t.sel.length||!!renameTarget
  return (!side&&!mobile()?windowLights():'')+tool('panel-left',tr('切换侧边栏'),'side','',19)+separator+
  tool('chevron-left',navigationHint('back'),'back','',20,!t.back.length)+tool('chevron-right',navigationHint('forward'),'forward','',20,!t.forward.length)+tool('arrow-up',navigationHint('up'),'up','wide',19,!upTarget(t))+tool('history',tr('最近访问的文件夹'),'history','history',18)+separator+
  `<button type="button" class="tool createMenu" title="${tr('新建文件夹、文件或从模板新建')}" aria-label="${tr('新建')}" aria-haspopup="menu" data-act="createMenu" ${canCreate(t.id)?'':'disabled'}>${icon('plus',19)}${icon('chevron-down',11)}</button>`+tool('copy',tr('复制'),'copy','optional',18,blocked)+tool('trash-2',tr('移到废纸篓'),'delete','wide',18,blocked)+separator+
- tool('tag',tr('设置标签'),'tag','optional',18,blocked)+tool('eye',[tr('快速查看'),keyHint('空格')].filter(Boolean).join(' · '),'preview','wide',20,blocked)+tool('ellipsis',tr('更多工具 · 拖入文件即可暂存'),'more')+stretch+
+ tool('tag',tr('设置标签'),'tag','optional',18,blocked)+tool('eye',[tr('快速查看'),keyHint('空格')].filter(Boolean).join(' · '),'preview','wide',20,blocked)+launchTools(t.id)+tool('ellipsis',tr('更多工具 · 拖入文件即可暂存'),'more')+stretch+
  `<label class="finder">${icon('search',16)}<input type="search" id="search" placeholder="${tr('搜索')}" aria-label="${tr('搜索当前文件夹')}" autocomplete="off" value="${esc(t.query)}"><kbd>${esc(keyHint('⌘ F'))}</kbd></label>`+
  tool('columns-2',dual?tr('切换为单栏'):tr('切换为双栏'),'dual',dual?'on':'',19)+tool('panel-right',tr('显示简介'),'info',inspector?'on':'',19)
 }
@@ -2291,7 +2501,7 @@ const templates=[
 const createPrefs={type:templates[0],edit:true,open:false}
 const officeFormats=new Set('doc docx docm dot dotx dotm xls xlsx xlsm xlsb xlt xltx xltm ppt pptx pptm pot potx potm pps ppsx ppsm'.split(' '))
 const openable=new Set('txt md json html csv tsv rtf pdf docx xlsx pptx'.split(' '))
-const canCreate=id=>folder(file(id))&&!isFilter(id)&&live(id)
+const canCreate=isFolderLocation
 const lowerName=name=>name.normalize().toLowerCase()
 function availableName(base,suffix,names){
  const taken=new Set(names.map(lowerName))
@@ -2490,6 +2700,7 @@ const guideRows=[
  ["目录导航", "编辑路径", "⌘ L", "输入文件路径可定位并选中文件", "", false],
  ["目录导航", "复制并选中当前路径", "", "", "点按地址栏的当前目录名", false],
  ["目录导航", "刷新目录", "⌘ R", "", "", false],
+ ["目录导航", "在终端中打开当前文件夹", "⌥ ⌘ T", "默认终端可在「设置」的「外部应用」中更改", "", false],
  ["文件管理", "新建文件夹", "⇧ ⌘ N", "", "", true],
  ["文件管理", "新建文件", "⌥ ⌘ N", "回车创建，Esc 取消。可在设置中更改默认模板", "", true],
  ["文件管理", "重命名", "F2", "原地改分组名或收藏项、颜色标签和标签页的别名", "", true],
@@ -2546,7 +2757,7 @@ const guideText=new Map(guideRows.map(r=>[r,[r[1],r[3],r[4]].join(' ')]))
 for(const row of guideRows)for(const i of [0,1,3,4])row[i]=tr(row[i])
 const customKeys=new Map(), systemDemo={viewer:false,desktop:false,login:false,reuse:true,destination:0}
 function settingsTabs(page='systemSettings'){
- return `<div class="settingTabs">${[['systemSettings',tr('系统与窗口')],['templates',tr('新建文件')],['software',tr('软件更新')]].map(([key,title])=>
+ return `<div class="settingTabs">${[['systemSettings',tr('系统与窗口')],['templates',tr('新建文件')],['externalSettings',tr('外部应用')],['software',tr('软件更新')]].map(([key,title])=>
   `<button data-act="${key}" aria-pressed="${page===key}">${title}</button>`).join('')}</div>`
 }
 // 这里的两个版本只存在于本页内存中。模拟安装不重载页面，因而不会丢失示例文件或窗口。
@@ -2809,7 +3020,7 @@ function matchGuide(row,input,binding){
  if(['缩小','双指缩小','双指捏合'].includes(input))return id==='pinchIn'
  if(['放大','双指放大','双指张开'].includes(input))return id==='pinchOut'
  if(['横滑','轻扫','双指横滑'].includes(input))return id==='swipeRight'||id==='swipeLeft'
- const text=(({改名:tr('重命名'),删除:tr('移到废纸篓'),复制路径:tr('复制完整路径'),finder:tr('访达'),上一级:tr('上级目录'),快速查看:tr('快速预览')})[input]||input).toLowerCase()
+ const text=(({改名:tr('重命名'),删除:tr('移到废纸篓'),复制路径:tr('复制完整路径'),finder:tr('访达'),tabby:tr('在终端中打开当前文件夹'),terminal:tr('在终端中打开当前文件夹'),上一级:tr('上级目录'),快速查看:tr('快速预览')})[input]||input).toLowerCase()
  if(group.toLowerCase()===text||[guideText.get(row),title,note,gesture,trackpad,tr(trackpad)].join(' ').toLowerCase().includes(text)||common&&text===tr('常用操作').toLowerCase())return true
  const names={control:'⌃',ctrl:'⌃',command:'⌘',cmd:'⌘',shift:'⇧',option:'⌥',alt:'⌥',space:'空格',return:'回车',enter:'回车',delete:'⌫'}
  const chord=text.replaceAll(tr('空格').toLowerCase(),'空格').replaceAll(tr('回车').toLowerCase(),'回车').replace(/[+\s]/g,'').replace(/control|ctrl|command|cmd|shift|option|alt|space|return|enter|delete/g,k=>names[k])
@@ -2942,14 +3153,14 @@ function eventChord(e){
   (/^Key[A-Z]$/.test(e.code)?e.code.slice(3):/^Digit[0-9]$/.test(e.code)?e.code.slice(5):/^[!-~]$|^F([1-9]|1[0-9]|20)$/.test(e.key)?e.key.toUpperCase():'')
  return key?[e.ctrlKey&&'⌃',e.altKey&&'⌥',e.shiftKey&&'⇧',e.metaKey&&'⌘',key].filter(Boolean).join(' '):''
 }
-const guideActions={'⌘ ↑':'up','⌘ [':'back','⌘ ]':'forward','回车':'open','⌘ L':'address','⇧ ⌘ N':'new','⌥ ⌘ N':'newFile','F2':'rename',
+const guideActions={'⌘ ↑':'up','⌘ [':'back','⌘ ]':'forward','回车':'open','⌘ L':'address',[terminalKey]:'terminal','⇧ ⌘ N':'new','⌥ ⌘ N':'newFile','F2':'rename',
  '⌘ ⌫':'delete','⌘ Z':'undo','⇧ ⌘ C':'itempaths','⌘ C':'copy','⌘ X':'cut','⌘ V':'paste','⌥ ⌘ V':'moveHere','F5':'across','F6':'move',
  '空格':'preview','⇧ ⌘ D':'dual','⌥ ⌘ S':'side','⌘ 1':'view:0','⌘ 2':'view:1','⌘ 3':'view:2','⌘ I':'info',
  '⇧ ⌘ F':'filter','⌘ T':'addtab','⇧ ⌘ T':'reopen','⌘ D':'favorite','⌘ ,':'systemSettings'}
 function guideCommand(e,t,row,action){
  if(!row)return false
  const key=row[2]
- if(e.repeat&&(key==='⌘ W'||['preview','new','newFile'].includes(action)))return true
+ if(e.repeat&&(key==='⌘ W'||['preview','new','newFile','terminal'].includes(action)))return true
  if(action)execute(action)
  else if(key==='⌘ F')$('#search').select()
  else if(key==='⌘ A'){t.sel=contents(t).map(f=>f.id);refreshSelection()}
@@ -2970,29 +3181,59 @@ function templateItems(parent){
  return templates.map((x,i)=>x.enabled?`<button class="templateItem" data-act="template:${i},${parent}">${art({name:tr('示例.')+x.ext,size:0},17)}<span class="fill cut">${esc(x.name)}</span><kbd>${x.ext?'.'+esc(x.ext):''}</kbd></button>`:'').join('')+
   '<hr>'+menuAction('templates','settings',tr('管理模板…'))
 }
-// 宽窗口并排展开二级菜单；窄窗口点击后在同一位置显示，避免遮住屏幕外的模板。
-function templateSubmenu(button,click){
- if(button.disabled||button.nextElementSibling?.matches('.templateSubmenu'))return
- const content=templateItems(button.dataset.act.split(':')[1])
+// 模板和外部应用共用菜单定位。宽窗口并排展开，放不下时点按切换。
+const submenuTrigger=button=>button.matches('[data-act^="templateMenu:"],[data-act^="chooseFolderApp:"]')
+function openSubmenu(button,click){
+ if(button.disabled)return
+ if(button.nextElementSibling?.matches('.submenu'))return button.nextElementSibling
+ popup.querySelector('.submenu')?.remove()
+ const [choice,target]=button.dataset.act.split(':')
+ const content=choice==='chooseFolderApp'?appItems(target,true):templateItems(target)
  const edge=popup.getBoundingClientRect(),where=button.getBoundingClientRect()
  const submenu=document.createElement('div')
- submenu.className='templateSubmenu'
+ submenu.className='submenu'
  submenu.innerHTML=content
  button.after(submenu)
  const width=submenu.offsetWidth
- if(innerWidth-edge.right<width+4&&edge.left<width+4){
+ const fitsRight=innerWidth-edge.right>=width+4,fitsLeft=edge.left>=width+4
+ if(!fitsLeft&&!fitsRight){
   submenu.remove()
-  if(click)showList(content,null,{clientX:edge.left,clientY:edge.top})
+  if(click){showList(content,null,{clientX:edge.left,clientY:edge.top});return popup}
   return
  }
- submenu.style.left=(innerWidth-edge.right>=width+4?edge.right-7:edge.left-width+7)+'px'
+ const right=fitsRight&&(!fitsLeft||document.documentElement.dir!=='rtl')
+ submenu.style.left=(right?edge.right-7:edge.left-width+7)+'px'
  submenu.style.top=Math.max(6,Math.min(where.top-5,innerHeight-submenu.offsetHeight-6))+'px'
+ return submenu
+}
+// 菜单展开时由菜单接收方向键和回车，避免打开文件区背后的选中项目。
+function navigateMenu(e){
+ const key=e.key
+ if(!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter',' ','Escape'].includes(key))return false
+ e.preventDefault()
+ const button=popup.contains(e.target)?e.target.closest('button'):null
+ const menu=button?.closest('.submenu')||popup
+ const forward=document.documentElement.dir==='rtl'?'ArrowLeft':'ArrowRight'
+ if(key==='ArrowUp'||key==='ArrowDown'){
+  const rows=[...menu.querySelectorAll(':scope>button:not(:disabled)')]
+  const i=rows.indexOf(button),next=key==='ArrowDown'?i+1:i<0?-1:i-1
+  if(menu===popup)popup.querySelector('.submenu')?.remove()
+  if(rows.length)rows.at(next%rows.length).focus()
+ }else if(key==='Escape'||key.startsWith('Arrow')&&key!==forward){
+  if(menu!==popup){menu.previousElementSibling?.focus();menu.remove()}
+  else if(key==='Escape'){popup.hidden=true;focusFiles()}
+ }else if(!e.repeat){
+  if(!button)menu.querySelector('button:not(:disabled)')?.focus()
+  else if(submenuTrigger(button))openSubmenu(button,true)?.querySelector('button:not(:disabled)')?.focus()
+  else if(key!==forward)button.click()
+ }
+ return true
 }
 popup.addEventListener('pointerover',e=>{
  const b=e.target.closest('button')
  if(!b||b.parentElement!==popup||e.pointerType==='touch')return
- if(b.dataset.act?.startsWith('templateMenu:'))templateSubmenu(b,false)
- else popup.querySelector('.templateSubmenu')?.remove()
+ if(submenuTrigger(b))openSubmenu(b,false)
+ else popup.querySelector('.submenu')?.remove()
 })
 function menu(mode,el,ev){
  const t=tab(),ids=commandSelection(),chosen=!!last(),fixed=selected().some(f=>locked(f.id))
@@ -3009,7 +3250,8 @@ function menu(mode,el,ev){
  if(mode==='createMenu'){
  html=creation+'<hr>'+templateItems(parent)
  }else if(mode==='more'){
- html=item('history',tr('最近访问的文件夹'),'history')+item('reopen',tr('恢复关闭的标签页'),'rotate-ccw','',!panes[active].closed?.length)+'<hr>'+functionsList.map(([a,g,n])=>item(a,n,g)).join('')+'<hr>'
+ if(isFolderLocation(t.id))html+=directoryActions(t.id)+'<hr>'
+ html+=item('history',tr('最近访问的文件夹'),'history')+item('reopen',tr('恢复关闭的标签页'),'rotate-ccw','',!panes[active].closed?.length)+'<hr>'+functionsList.map(([a,g,n])=>item(a,n,g)).join('')+'<hr>'
  html+=item('address',tr('编辑路径'),'folder-open')+item('dircopy',tr('复制当前目录路径'),'copy','',!absolute(t.id))+item('filter',tr('筛选与子目录搜索'),'list-filter')
  if(dual)html+=item('swap',tr('交换左右窗格'),'arrow-left-right')
  html+='<hr>'+item('paste',tr('粘贴'),'clipboard','⌘V',!clipboard||isFilter(t.id))+item('undo',tr('撤销'),'undo-2','⌘Z',!past.length)
@@ -3020,10 +3262,13 @@ function menu(mode,el,ev){
  }else if(mode==='sort'){
  html=item('filter',tr('筛选与子目录搜索…'),'list-filter')+item('foldersFirst',tr('文件夹置顶'),t.foldersFirst?'check':'folder-open')+'<hr>'+[['',tr('原始顺序')],['name',tr('名称')],['age',tr('修改时间')],['size',tr('大小')]].map(([k,v])=>item('order:'+k,v,t.sort===k?'check':'arrow-up-down',t.sort===k&&k?t.asc?'↑':'↓':'')).join('')
  }else{
+ if(!chosen&&isFolderLocation(parent))html+=directoryActions(parent)+'<hr>'
+ if(ids.length===1&&!folder(last())&&isFolderLocation(last()?.parent))html+=directoryActions(last().parent,true)+'<hr>'
  if(!chosen)html+=creation+item('templateMenu:'+parent,tr('从模板新建'),'files','›',blocked)+'<hr>'
  if(chosen&&ids.length===1&&folder(last())){
  const key=last().id
  html+=item('newat:'+key,tr('在新标签页打开'),'plus')+item('otherat:'+key,tr('在另一栏打开'),'columns-2')
+ html+=directoryActions(key)
  if(canPin(key))html+=item('pinat:'+key,favorites.includes(key)?tr('取消收藏'):tr('加入收藏夹'),'star')+
   item('pickgroup:'+key,favorites.includes(key)?tr('移至分组'):tr('收藏到分组'),'folders')
  html+='<hr>'
@@ -3055,6 +3300,11 @@ function execute(action,el,ev){
   if(!ids.length&&!destinationCommands.has(a)&&a!=='itempaths')return notify(tr('请选择文件或文件夹。'))
  }
  switch(a){
+ case 'terminal':simulateOpen(arg||t.id);break
+ case 'folderApps':showList(appItems(t.id),el);break
+ case 'pickExternal':chooseExampleApp(arg);break
+ case 'useApp':simulateOpen(...arg.split(','));break
+ case 'externalSettings':externalSettings();break
  case 'closeWindow':closedWindow=saveWindow();app.classList.add('hidden');break
  case 'hide':app.classList.add('hidden');break
  case 'restore':
@@ -3549,7 +3799,7 @@ document.addEventListener('click',e=>{
  side=false;app.classList.add('nonav')
  }
  if(el){
- if(el.dataset.act.startsWith('templateMenu:')){templateSubmenu(el,true);return}
+ if(submenuTrigger(el)){openSubmenu(el,true);return}
  const isTag=el.dataset.act==='tag'&&popup.contains(el)
  if(isTag){menu('tag',null,e);return}
  popup.hidden=true
@@ -3747,7 +3997,7 @@ document.addEventListener('keydown',e=>{
  if(e.target.id==='search'&&mod&&k!=='f')return
  if(e.target.type==='range'&&k.startsWith('arrow'))return
  if(k==='escape'&&(drag||draggingTab||movingPin)){cleanupDrag();return}
- if(k==='escape'&&!popup.hidden){e.preventDefault();popup.hidden=true;return}
+ if(!popup.hidden&&!mod&&!e.altKey&&!e.shiftKey&&navigateMenu(e))return
  const chord=eventChord(e),binding=bindable.find(r=>bindings(r).includes(chord))
  const actionKey=binding?.[6]||guideActions[binding?.[2]]
  // 清空或改绑过的默认键不能触发后面的浏览器兼容按键，也不能清空改名焦点。
@@ -4243,7 +4493,8 @@ function absolute(id){
  if(mappedPaths[id])return mappedPaths[id]
  return absolute(file(id).parent).replace(/\/$/,'')+'/'+title(id)
 }
-function canPin(id){return !!file(id)&&folder(file(id))&&!isFilter(id)&&live(id)}
+function isFolderLocation(id){return folder(file(id))&&!isFilter(id)&&live(id)}
+const canPin=isFolderLocation
 const initialFolders=new Set(Object.keys(files).filter(canPin))
 const pinStorage='luma-prototype.favorite-folders.3'
 // 仅保存内置示例目录的编号与顺序，避免把新建目录的临时编号误用于另一个文件夹。
@@ -4417,6 +4668,7 @@ function navMenu(id,el,ev,branches=false){
  popup.innerHTML=children(id).filter(folder).map(f=>`<button data-act="go:${f.id}" data-place="${f.id}">${art(f,18)}<span class="cut fill" style="text-align:left">${esc(f.name)}</span>${chain.includes(f.id)?icon('check',14):''}</button>`).join('')||`<button disabled>${tr('无子文件夹')}</button>`
  }else{
  popup.innerHTML=(pin?renameMenuItem('aliaspin:'+id):'')+row('newat:'+id,tr('在新标签页打开'),'plus','⌘ T')+row('otherat:'+id,tr('在另一栏打开'),'columns-2')+'<hr>'+
+ (isFolderLocation(id)?directoryActions(id)+'<hr>':'')+
  row('copyat:'+id,tr('复制路径'),'copy')+row('nameat:'+id,tr('复制名称'),'file-text')+
  (canPin(id)?'<hr>'+row('pinat:'+id,idx<0?tr('加入收藏夹'):tr('取消收藏'),'star','⌘ D'):'')+
  (canPin(id)?row('pickgroup:'+id,idx>=0?tr('移至分组'):tr('收藏到分组'),'folders'):'')+
@@ -4505,6 +4757,7 @@ function tabMenu(el,ev,index){
  let html=overview?`<div class="menuTitle">${tr('打开的标签页')}</div>`+p.tabs.map((x,j)=>`<button data-act="tab:${j}" class="${p.index===j?'active':''}">${art(file(x.id),18)}<span class="fill cut">${esc(tabTitle(x))}</span>${x.fixed?icon('pin',14):''}</button>`).join('')+'<hr>':''
  const k=overview?p.index:index,current=p.tabs[k]
  html+=renameMenuItem('aliastab:'+k)+menuAction('fix:'+k,current.fixed?'pin-off':'pin',current.fixed?tr('取消固定'):tr('固定标签页'))+
+ (overview?'':directoryActions(current.id))+
  menuAction('duplicate:'+k,'copy',tr('复制标签页'))+
  (dual?menuAction('sendtab:'+k,'columns-2',tr('移动到另一栏')):'')+
  menuAction('close:'+k,'x',tr('关闭标签页'),current.fixed,k===p.index?'⌘ W':'')+'<hr>'+

@@ -17,7 +17,7 @@ final class TemplateMenu: NSMenu, NSMenuDelegate {
         if let host = targetWindow(), host.isolated || host.window === NSApp.keyWindow {
             host.addTemplates(to: self, in: host.active.tab.location)
         } else {
-            add(L("管理模板…"), icon: "gearshape") { (NSApp.delegate as? TwinlyApp)?.showSettings(templates: true) }
+            add(L("管理模板…"), icon: "gearshape") { (NSApp.delegate as? TwinlyApp)?.showSettings(.templates) }
         }
     }
 }
@@ -59,7 +59,7 @@ extension TwinlyWindow {
             }
         }
         menu.divider()
-        menu.add(L("管理模板…"), icon: "gearshape") { (NSApp.delegate as? TwinlyApp)?.showSettings(templates: true) }
+        menu.add(L("管理模板…"), icon: "gearshape") { (NSApp.delegate as? TwinlyApp)?.showSettings(.templates) }
     }
 
     func newFolder(in parent: URL? = nil) {

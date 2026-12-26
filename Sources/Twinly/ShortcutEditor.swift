@@ -2,6 +2,7 @@ import AppKit
 
 /// 只在这个面板内暂存按下的组合，保存前不改动菜单、偏好或文件窗口。
 final class ShortcutEditor: Surface {
+    static let pageSize = NSSize(width: 641, height: 496)
     let action: ShortcutAction?
     private let settings: ShortcutSettings
     private let finish: () -> Void
@@ -18,7 +19,7 @@ final class ShortcutEditor: Surface {
         self.settings = settings
         self.action = action
         self.finish = finish
-        super.init(frame: NSRect(x: 223, y: 0, width: 641, height: 496))
+        super.init(frame: NSRect(origin: NSPoint(x: 223, y: 0), size: Self.pageSize))
 
         func label(_ value: String, at y: CGFloat, size: CGFloat, bold: Bool = false) {
             let text = NSTextField(labelWithString: value)

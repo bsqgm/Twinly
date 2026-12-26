@@ -53,6 +53,7 @@ struct Shortcut {
         .init(.navigation, "编辑路径", "⌘ L", action: .path, note: "输入文件路径可定位并选中文件"),
         .init(.navigation, "复制并选中当前路径", gesture: "点按地址栏的当前目录名"),
         .init(.navigation, "刷新目录", "⌘ R", action: .reload),
+        .init(.navigation, "在终端中打开当前文件夹", "⌥ ⌘ T", action: .terminal, note: "默认终端可在「设置」的「外部应用」中更改"),
 
         .init(.files, "新建文件夹", "⇧ ⌘ N", action: .newFolder, common: true),
         .init(.files, "新建文件", "⌥ ⌘ N", action: .newFile, note: "回车创建，Esc 取消。可在设置中更改默认模板", common: true),
@@ -140,7 +141,7 @@ struct Shortcut {
             }
         }
         let aliases = ["改名": "重命名", "删除": "移到废纸篓", "复制路径": "复制完整路径",
-                       "finder": "访达", "上一级": "上级目录", "快速查看": "快速预览"]
+                       "finder": "访达", "tabby": "在终端中打开当前文件夹", "terminal": "在终端中打开当前文件夹", "上一级": "上级目录", "快速查看": "快速预览"]
         let text = aliases[input] ?? input
         guard !text.isEmpty else { return current.filter { section == .common ? $0.common : $0.section == section } }
         var chord = text.replacingOccurrences(of: "+", with: "").replacingOccurrences(of: " ", with: "")
@@ -187,6 +188,7 @@ final class ShortcutGuide: NSPanel, NSSearchFieldDelegate {
     let search = NSSearchField()
     private let heading = NSTextField(labelWithString: "")
     private(set) var editor: ShortcutEditor?
+    private let singleAction: Bool
     private var recorder: Any?
     private let restoreAll = NSButton(title: L("全部恢复默认…"), target: nil, action: nil)
     private let done = NSButton(title: L("完成"), target: nil, action: nil)
@@ -198,9 +200,11 @@ final class ShortcutGuide: NSPanel, NSSearchFieldDelegate {
     private(set) var section = Shortcut.Section.common
     private(set) var entries: [Shortcut] = []
 
-    init(settings: ShortcutSettings) {
+    init(settings: ShortcutSettings, editing action: ShortcutAction? = nil) {
         self.settings = settings
+        singleAction = action != nil
         let body = GuideBackground(frame: NSRect(x: 0, y: 0, width: 864, height: 496))
+        if singleAction { body.setFrameSize(ShortcutEditor.pageSize) }
         super.init(contentRect: body.bounds, styleMask: [.titled, .fullSizeContentView], backing: .buffered, defer: false)
         title = L("快捷键与操作")
         titleVisibility = .hidden
@@ -209,6 +213,13 @@ final class ShortcutGuide: NSPanel, NSSearchFieldDelegate {
         isReleasedWhenClosed = false
         hidesOnDeactivate = false
         contentView = body
+        // 设置中的键帽只展开对应命令，沿用同一套录入、冲突检查和取消逻辑。
+        if let action {
+            title = L("修改快捷键")
+            edit(action)
+            initialFirstResponder = editor
+            return
+        }
 
         let icon = NSImageView(image: NSApp.applicationIconImage)
         let name = NSTextField(labelWithString: "Twinly")
@@ -290,6 +301,7 @@ final class ShortcutGuide: NSPanel, NSSearchFieldDelegate {
         for button in buttons { button.isEnabled = false }
         for view in body.subviews where view.frame.minX > 222 { view.isHidden = true }
         let page = ShortcutEditor(settings: settings, action: action) { [weak self] in self?.stopEditing() }
+        if singleAction { page.setFrameOrigin(.zero) }
         body.addSubview(page)
         editor = page
         makeFirstResponder(page)
@@ -314,6 +326,7 @@ final class ShortcutGuide: NSPanel, NSSearchFieldDelegate {
         if let recorder { NSEvent.removeMonitor(recorder); self.recorder = nil }
         editor.removeFromSuperview()
         self.editor = nil
+        if singleAction { finish(); return }
         for button in buttons { button.isEnabled = true }
         for view in contentView?.subviews ?? [] where view.frame.minX > 222 { view.isHidden = false }
         refresh()

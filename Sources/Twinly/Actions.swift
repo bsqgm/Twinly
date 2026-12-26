@@ -122,8 +122,8 @@ extension TwinlyWindow {
     func copyPaths(_ urls: [URL]? = nil, namesOnly: Bool = false) -> Bool {
         var list = urls ?? active.board.selectedURLs
         if list.isEmpty {
-            guard active.tab.scope == nil else { announce(L("请先选择要复制的项目")); return false }
-            list = [active.tab.location]
+            guard let folder = active.tab.currentFolder else { announce(L("请先选择要复制的项目")); return false }
+            list = [folder]
         }
         guard Clipboard.text(list.map { namesOnly ? $0.lastPathComponent : $0.path }, into: pasteboard) else {
             announce(L("无法写入剪贴板"))
@@ -207,6 +207,7 @@ extension TwinlyWindow {
             if !self.dual { self.toggleDual() }
             self.other.go(url)
         }
+        addFolderActions(to: menu, folder: url)
         let pinned = favorites.contains(url)
         let favorite = menu.add(pinned ? L("取消收藏") : L("加入收藏夹"), icon: pinned ? "star.fill" : "star") { [weak self] in self?.toggleFavorite(url) }
         // 新标签页和切换收藏的键盘操作针对当前目录，右键其他目录时不能给出误导性提示。
@@ -261,7 +262,11 @@ extension TwinlyWindow {
                 else if NSWorkspace.shared.open(first) { self?.recentFiles.record(first) }
             }
             if first.hasDirectoryPath { locationActions(menu, url: first) }
-            else { addCommand(.preview, to: menu, L("快速查看"), icon: "eye") { [weak self] in self?.quickLook(first) } }
+            else {
+                addCommand(.preview, to: menu, L("快速查看"), icon: "eye") { [weak self] in self?.quickLook(first) }
+                // 搜索结果可来自任意子目录。即便是脚本或应用包也只传它的父目录。
+                addFolderActions(to: menu, folder: first.deletingLastPathComponent(), containing: true)
+            }
             addCommand(.rename, to: menu, L("重命名"), icon: "pencil") { [weak self] in self?.rename(first) }
             menu.divider()
         }
@@ -272,6 +277,10 @@ extension TwinlyWindow {
             addCommand(.copy, to: menu, L("复制"), icon: "doc.on.doc") { [weak self] in self?.copySelection(files, cut: false) }
             addCommand(.cut, to: menu, L("剪切"), icon: "scissors") { [weak self] in self?.copySelection(files, cut: true) }
         } else {
+            if active.tab.currentFolder != nil {
+                addFolderActions(to: menu, folder: parent)
+                menu.divider()
+            }
             addCreationItems(to: menu, in: parent)
             addCommand(.filter, to: menu, L("筛选与子目录搜索…"), icon: "line.3.horizontal.decrease.circle") { [weak self] in self?.showFilters() }
             addCommand(.copyPath, to: menu, L("复制当前目录路径"), icon: "link", enabled: active.tab.scope == nil) { [weak self] in self?.copyPaths([parent]) }
@@ -300,7 +309,7 @@ extension TwinlyWindow {
         menu.heading(L("最近访问的文件夹"))
         for url in visits.urls {
             let name = Directory.title(url) + "   " + (url.deletingLastPathComponent().path as NSString).abbreviatingWithTildeInPath
-            menu.add(name, icon: "folder", checked: url.path == active.tab.location.path) { [weak self] in self?.active.go(url) }
+            menu.add(name, icon: "folder", checked: url.path == active.tab.currentFolder?.path) { [weak self] in self?.active.go(url) }
         }
         menu.divider()
         menu.add(L("清空访问记录")) { [weak self] in self?.visits = Visits() }
@@ -309,6 +318,10 @@ extension TwinlyWindow {
 
     func optionsMenu() -> NSMenu {
         let menu = NSMenu()
+        if let folder = active.tab.currentFolder {
+            addFolderActions(to: menu, folder: folder)
+            menu.divider()
+        }
         menu.add(L("交换左右窗格"), icon: "arrow.left.arrow.right", enabled: dual) { [weak self] in self?.swapSides() }
         addCommand(.reopen, to: menu, L("恢复关闭的标签页"), enabled: active.book.lastClosed != nil) { [weak self] in self?.active.reopen() }
         addHistoryItems(to: menu)

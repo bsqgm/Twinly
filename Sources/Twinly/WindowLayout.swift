@@ -25,6 +25,8 @@ final class TopBar: Surface, NSSearchFieldDelegate {
     private let trash = ToolButton("trash", L("移到废纸篓"))
     private let tagButton = ToolButton("tag", L("设置或移除颜色标签"))
     private let preview = ToolButton("eye", L("快速查看"))
+    let terminal = ToolButton("terminal", L("在终端中打开当前文件夹"))
+    let chooseApp = ToolButton("chevron.down", L("选择打开文件夹的应用"), size: 10)
     private let more = ToolButton("ellipsis", L("更多操作"))
     private let dual = ToolButton("rectangle.split.2x1", L("单栏或双栏"))
     private let info = ToolButton("sidebar.right", L("显示或隐藏简介"))
@@ -35,7 +37,7 @@ final class TopBar: Surface, NSSearchFieldDelegate {
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
-        install(sidebar, back, forward, up, history, create, copy, trash, tagButton, preview, more, dual, info, search)
+        install(sidebar, back, forward, up, history, create, copy, trash, tagButton, preview, terminal, chooseApp, more, dual, info, search)
         search.placeholderString = L("搜索当前目录")
         search.delegate = self
         search.sendsSearchStringImmediately = true
@@ -56,6 +58,11 @@ final class TopBar: Surface, NSSearchFieldDelegate {
             return host.labelMenu(host.active.board.selectedURLs)
         }
         preview.invoke = { [weak self] in self?.host?.quickLook() }
+        terminal.invoke = { [weak self] in self?.host?.openCurrentFolderInTerminal() }
+        chooseApp.menuForClick = { [weak self] in
+            guard let host = self?.host, let folder = host.active.tab.currentFolder else { return NSMenu() }
+            return host.applicationMenu(for: folder)
+        }
         more.menuForClick = { [weak self] in self?.host?.optionsMenu() ?? NSMenu() }
         dual.invoke = { [weak self] in self?.host?.toggleDual() }
         info.invoke = { [weak self] in self?.host?.toggleInfo() }
@@ -77,7 +84,20 @@ final class TopBar: Surface, NSSearchFieldDelegate {
             button.toolTip = [L(action.entry.title), keys, gesture].filter { !$0.isEmpty }.joined(separator: " · ")
             button.setAccessibilityLabel(button.toolTip)
         }
+        updateTerminal()
         updateSelection()
+    }
+
+    @objc func updateTerminal() {
+        guard let host else { return }
+        let folder = host.active.tab.currentFolder
+        let hint = folder.map(host.folderApps.defaultTerminal.hint) ?? L("请先打开一个文件夹")
+        let keys = TwinlyLanguage.keyNames(host.shortcuts.keys(for: .terminal))
+        terminal.isEnabled = folder != nil
+        chooseApp.isEnabled = folder != nil
+        terminal.toolTip = keys.isEmpty || folder == nil ? hint : hint + " · " + keys
+        terminal.setAccessibilityLabel(terminal.toolTip)
+        if terminal.isHidden == host.folderApps.showInToolbar { needsLayout = true }
     }
 
     func refresh() {
@@ -91,6 +111,7 @@ final class TopBar: Surface, NSSearchFieldDelegate {
         dual.selected = host.dual
         info.selected = host.infoVisible
         if search.stringValue != pane.tab.query { search.stringValue = pane.tab.query }
+        updateTerminal()
         updateSelection()
     }
 
@@ -116,16 +137,20 @@ final class TopBar: Surface, NSSearchFieldDelegate {
         let center = bounds.midY
         let available = w - left
         let step: CGFloat = available < 730 ? 30 : 36
-        let groups = [[sidebar], [back, forward, up, history], [create, copy, trash, tagButton, preview, more]]
+        let groups = [[sidebar], [back, forward, up, history], [create, copy, trash, tagButton, preview, terminal, chooseApp, more]]
+        let hideTerminal = host?.folderApps.showInToolbar == false
         var x = left
         lines = []
         for (i, group) in groups.enumerated() {
             if i > 0 { lines.append(x + 5); x += 12 }
             for button in group {
                 button.isHidden = (available < 640 && button === copy) || (available < 585 && button === trash)
+                    || (hideTerminal && (button === terminal || button === chooseApp))
                 if button.isHidden { continue }
-                button.place(x, center - 15, step - 3, 30)
-                x += step
+                // 主按钮和下拉箭头分别接受点按和旁白操作，紧邻排列以便辨认两者的关系。
+                let width = button === chooseApp ? 19 : step - 3
+                button.place(x, center - 15, width, 30)
+                x += width + (button === terminal ? 0 : 3)
             }
         }
         info.place(w - 44, center - 15, 31, 30)
@@ -185,6 +210,8 @@ final class WindowContent: Surface {
         bar.host = host
         NotificationCenter.default.addObserver(self, selector: #selector(applyShortcuts),
                                                name: ShortcutSettings.changed, object: host.shortcuts)
+        NotificationCenter.default.addObserver(bar, selector: #selector(TopBar.updateTerminal),
+                                               name: FolderApplications.changed, object: host.folderApps)
         applyShortcuts()
         info.host = host
         install(sidebar, bar, host.left, host.right, divider, info, notice)

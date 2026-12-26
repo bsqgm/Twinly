@@ -52,10 +52,10 @@ final class SoftwareUpdateTests: XCTestCase {
         let page = settings.software
         for appearance in [NSAppearance.Name.aqua, .darkAqua] {
             window.appearance = NSAppearance(named: appearance)
-            for segment in [0, 1, 2] {
-                settings.sections.selectedSegment = segment
+            for section in IntegrationSettings.Page.allCases {
+                settings.sections.selectedSegment = section.rawValue
                 XCTAssertTrue(settings.sections.sendAction(settings.sections.action, to: settings.sections.target))
-                XCTAssertEqual(scroll.documentView === page, segment == 2)
+                XCTAssertEqual(scroll.documentView === page, section == .software)
             }
             XCTAssertFalse(page.automatic.isEnabled)
             XCTAssertFalse(page.download.isEnabled)

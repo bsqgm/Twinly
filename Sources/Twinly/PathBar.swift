@@ -223,9 +223,9 @@ final class PathBar: Surface, NSTextFieldDelegate, NSDraggingSource {
     }
 
     @discardableResult private func copyCurrent() -> Bool {
-        guard let pane else { return false }
+        guard let pane, let folder = pane.tab.currentFolder else { return false }
         pane.activate()
-        return pane.windowHost?.copyPaths([pane.tab.location]) ?? false
+        return pane.windowHost?.copyPaths([folder]) ?? false
     }
 
     func edit(copy: Bool = false) {

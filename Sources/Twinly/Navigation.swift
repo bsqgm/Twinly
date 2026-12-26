@@ -63,6 +63,8 @@ final class BrowserTab {
     var query = ""
     var filter = SearchFilter()
     var scope: CollectionScope?
+    /// 集合仍记住进入前的位置，不能将其作为用户此刻看到的目录交给其他应用。
+    var currentFolder: URL? { scope == nil ? location : nil }
     var measureSizes = false
     var title: String { scope?.title ?? Directory.title(location) }
     var scrollY: Double = 0

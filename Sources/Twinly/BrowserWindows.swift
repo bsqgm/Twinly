@@ -25,6 +25,7 @@ final class WindowFiles {
 @MainActor
 final class BrowserWindows {
     let shortcuts: ShortcutSettings
+    let folderApps: FolderApplications
     let options: ExternalOpen
     let files: WindowFiles
     private(set) var all: [TwinlyWindow] = []
@@ -37,10 +38,11 @@ final class BrowserWindows {
     var front: TwinlyWindow? { lastMain ?? all.last }
 
     init(defaults: UserDefaults = .standard, isolated: Bool = false,
-         left: URL = Directory.home, right: URL = Directory.documents) {
+         left: URL = Directory.home, right: URL = Directory.documents, folderApps: FolderApplications? = nil) {
         self.isolated = isolated
         self.initial = (left, right)
         shortcuts = ShortcutSettings(defaults)
+        self.folderApps = folderApps ?? FolderApplications(defaults: defaults)
         options = ExternalOpen(defaults: defaults)
         files = WindowFiles(defaults)
     }

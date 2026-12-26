@@ -5,11 +5,25 @@ import ServiceManagement
 /// 除界面语言在重启后生效外，设置立即生效。每次回到应用都会重新核对系统状态。
 @MainActor
 final class IntegrationSettings: NSWindowController {
+    enum Page: Int, CaseIterable {
+        case system, templates, external, software
+
+        var title: String {
+            switch self {
+            case .system: return L("系统与窗口")
+            case .templates: return L("新建文件")
+            case .external: return L("外部应用")
+            case .software: return L("软件更新")
+            }
+        }
+    }
+
     private let integration: SystemIntegration
     private let content = SettingsSurface(frame: NSRect(x: 0, y: 0, width: 658, height: 756))
     private let scroll = NSScrollView()
-    let sections = NSSegmentedControl(labels: [L("系统与窗口"), L("新建文件"), L("软件更新")], trackingMode: .selectOne, target: nil, action: nil)
+    let sections = NSSegmentedControl(labels: Page.allCases.map(\.title), trackingMode: .selectOne, target: nil, action: nil)
     let templates: TemplateSettings
+    let external: FolderApplicationSettings
     let software: SoftwareUpdateSettings
     let viewer = NSSwitch(frame: .zero)
     let desktop = NSSwitch(frame: .zero)
@@ -26,11 +40,15 @@ final class IntegrationSettings: NSWindowController {
     private let loginNote = NSTextField(wrappingLabelWithString: "")
     private let footnote = NSTextField(wrappingLabelWithString: "")
 
-    init(integration: SystemIntegration, updates: SoftwareUpdates? = nil) {
+    init(integration: SystemIntegration, updates: SoftwareUpdates? = nil,
+         folderApps: FolderApplications? = nil, shortcuts: ShortcutSettings? = nil) {
         // 测试和单独创建的设置面板不启动网络检查，也不访问系统更新偏好。
         software = SoftwareUpdateSettings(frame: content.bounds, updates: updates ?? SoftwareUpdates { false })
         self.integration = integration
         templates = TemplateSettings(frame: content.bounds, defaults: integration.options.defaults)
+        external = FolderApplicationSettings(frame: content.bounds,
+            apps: folderApps ?? FolderApplications(defaults: integration.options.defaults),
+            shortcuts: shortcuts ?? ShortcutSettings(integration.options.defaults))
         let panel = NSWindow(contentRect: content.bounds, styleMask: [.titled, .closable, .miniaturizable],
                              backing: .buffered, defer: false)
         super.init(window: panel)
@@ -43,7 +61,7 @@ final class IntegrationSettings: NSWindowController {
         scroll.drawsBackground = false
         sections.target = self
         sections.action = #selector(changeSection)
-        sections.selectedSegment = 0
+        sections.selectedSegment = Page.system.rawValue
         sections.setAccessibilityLabel(L("设置页面"))
         sections.place(20, 11, 618, 32)
         changeSection()
@@ -137,9 +155,9 @@ final class IntegrationSettings: NSWindowController {
 
     required init?(coder: NSCoder) { fatalError("仅使用代码创建") }
 
-    func present(templates: Bool = false) {
+    func present(_ page: Page = .system) {
         if window?.attachedSheet == nil {
-            sections.selectedSegment = templates ? 1 : 0
+            sections.selectedSegment = page.rawValue
             changeSection()
         }
         integration.refresh()
@@ -149,10 +167,11 @@ final class IntegrationSettings: NSWindowController {
 
     @objc private func changeSection() {
         let page: Surface
-        switch sections.selectedSegment {
-        case 1: page = templates
-        case 2: page = software
-        default: page = content
+        switch Page(rawValue: sections.selectedSegment) ?? .system {
+        case .templates: page = templates
+        case .external: page = external
+        case .software: page = software
+        case .system: page = content
         }
         if scroll.documentView !== page {
             sections.removeFromSuperview()
@@ -161,6 +180,7 @@ final class IntegrationSettings: NSWindowController {
             page.scroll(.zero)
         }
         if page === templates { templates.refresh() }
+        if page === external { external.refresh() }
         if page === software { software.refresh() }
     }
 

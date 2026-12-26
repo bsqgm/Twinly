@@ -106,7 +106,7 @@ final class TabStrip: Surface, NSDraggingSource {
                     pane?.selectTab(i)
                     pane?.windowHost?.renameTarget = .tab(tab)
                 }
-                item.toolTip = tab.location.path
+                item.toolTip = tab.currentFolder?.path
             }
             menu.divider()
         }
@@ -125,7 +125,10 @@ final class TabStrip: Surface, NSDraggingSource {
             guard let pane else { return }
             pane.windowHost?.moveTab(from: pane, index: index, into: nil, at: Int.max)
         }
-        menu.add(L("复制路径"), icon: "doc.on.doc") { [weak pane] in pane?.windowHost?.copyPaths([tab.location]) }
+        if let folder = tab.currentFolder {
+            if tabIndex != nil { pane.windowHost?.addFolderActions(to: menu, folder: folder) }
+            menu.add(L("复制路径"), icon: "doc.on.doc") { [weak pane] in pane?.windowHost?.copyPaths([folder]) }
+        }
         menu.divider()
         let close = menu.add(L("关闭标签页"), enabled: !tab.pinned) { [weak pane] in pane?.closeTab(index) }
         let name = book.lastClosed.map { L("恢复「{0}」", pane.title(for: $0)) } ?? L("恢复关闭的标签页")
