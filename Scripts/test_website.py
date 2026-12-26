@@ -461,14 +461,16 @@ class ManualDownloadTests(unittest.TestCase):
 
     def test_desktop_permissions_match_the_download(self):
         # 旧包、同版本的新预览包、后续版本和仅源码页分别检查，避免旧版授权说明常驻。
-        for version, preview, legacy in (("0.3.0", 1, True), ("0.3.1", 1, True),
-                                         ("0.3.1", 2, False), ("0.3.2", 1, False), (None, None, False)):
-            record = {**self.record, "version": version, "preview": preview} if version else {}
+        for version, build, preview, legacy in (("0.3.0", 5, 1, True), ("0.3.1", 6, 1, True),
+                                                ("0.3.1", 7, 2, False), ("0.3.2", 7, 1, False),
+                                                (None, None, None, False)):
+            record = {**self.record, "version": version, "preview": preview, "build": build} if version else {}
             item = releases.manual_download(record)
             with patch.multiple(web, MANUAL=item, RELEASES=[], VERSION=version or web.SOURCE_VERSION):
                 words = web.translations()
                 facts = web.facts(words)
                 self.assertEqual(words["en"]["manualDesktop"] in facts, legacy)
+                self.assertEqual(words["en"]["desktopAccess"] in facts, not legacy)
                 for key in ("filesBody", "desktopBody", "finderA", "reinstallA"):
                     self.assertIn(words["en"][key], facts)
                 for lang, text in words.items():
@@ -480,6 +482,7 @@ class ManualDownloadTests(unittest.TestCase):
                         self.assertIn(text["reinstallQ"], unescape(section))
                         self.assertIn(text["desktopBody"], unescape(section))
                         self.assertEqual(text["manualDesktop"] in unescape(section), legacy)
+                        self.assertEqual(text["desktopAccess"] in unescape(section), not legacy)
                         if legacy:
                             self.assertIn(f"<bdi>Twinly {version}</bdi>", section)
                         link = "https://support.apple.com/guide/mac-help/mchl4cedafb6/mac"
@@ -487,25 +490,42 @@ class ManualDownloadTests(unittest.TestCase):
 
     def test_terminal_notice_matches_the_download(self):
         # 源码和旧包可以同版本。只在旧包仍提供下载时提示单独构建，不能把新功能写进旧包的功能清单。
-        for build, legacy in ((6, True), (7, False), (None, False)):
-            record = {**self.record, "version": "0.3.1", "build": build} if build else {}
+        for version, build, preview, legacy in (("0.3.1", 6, 1, True), ("0.3.1", 7, 2, False),
+                                                ("0.3.2", 7, 1, False), ("0.3.2", None, None, False)):
+            record = {**self.record, "version": version, "build": build, "preview": preview} if build else {}
             item = releases.manual_download(record)
-            with patch.multiple(web, MANUAL=item, RELEASES=[], VERSION="0.3.1", SOURCE_VERSION="0.3.1"):
+            with patch.multiple(web, MANUAL=item, RELEASES=[], VERSION=version, SOURCE_VERSION="0.3.2"):
                 words = web.translations()
-                self.assertEqual(words["en"]["terminalLegacy"] in web.facts(words), legacy)
+                facts = web.facts(words)
+                self.assertEqual(words["en"]["terminalLegacy"] in facts, legacy)
+                self.assertEqual(words["en"]["legacyManualDescription"] in facts, legacy)
                 for lang, t in words.items():
-                    with self.subTest(build=build, lang=lang):
-                        self.assertIn("0.3.1", t["terminalLegacy"])
+                    with self.subTest(version=version, build=build, lang=lang):
+                        self.assertIn(version, t["terminalLegacy"])
                         self.assertIn("Tabby", t["description"])
                         self.assertEqual(t["terminalLegacy"] in t["terminalA"], legacy)
                         home = web.render(lang, t)
                         guide = web.render(lang, t, page="pane")
-                        for html, key in ((home, 'id="shortcuts"'), (guide, 'id="terminal"')):
+                        notes = home.split('<section id="releases"', 1)[1].split("</section>", 1)[0]
+                        visible = unescape(re.sub(r"<[^>]*>", "", notes))
+                        self.assertEqual(t["manualNotes"] in visible, legacy)
+                        self.assertEqual(t["terminalNotes"] in visible, not legacy)
+                        if lang == "ar" and not legacy:
+                            self.assertIn('<bdi dir="ltr">⌥⌘T</bdi>', notes)
+                        if item:
+                            self.check_download_sections(home, t, item)
+                            expected = t["legacyManualDescription" if legacy else "manualDescription"]
+                            self.assertEqual(t["description"], expected)
+                        self.assertEqual(t["paneDescription"] == t["legacyPaneDescription"], legacy)
+                        for html, key, description in ((home, 'id="shortcuts"', t["description"]),
+                                                       (guide, 'id="terminal"', t["paneDescription"])):
                             content = html.split('<section ' + key, 1)[1].split("</section>", 1)[0]
                             self.assertEqual(t["terminalLegacy"] in unescape(content), legacy)
                             schema = re.search(r'<script type="application/ld\+json">(.*?)</script>', html)
-                            product = json.loads(schema[1])["@graph"][1]
-                            self.assertEqual(t["keyTerminal"] in product["featureList"], not legacy)
+                            graph = {row["@type"]: row for row in json.loads(schema[1])["@graph"]}
+                            self.assertEqual(t["keyTerminal"] in graph["SoftwareApplication"]["featureList"], not legacy)
+                            self.assertEqual(Page(html).one("meta", property="og:description")["content"], description)
+                            self.assertEqual(graph["WebPage"]["description"], description)
 
     def test_manual_download_rejects_malformed_records(self):
         invalid = {

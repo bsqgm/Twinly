@@ -1,10 +1,10 @@
 {
-  "version": "0.3.1",
-  "build": 6,
+  "version": "0.3.2",
+  "build": 7,
   "minimum": "13.0",
-  "length": 2261345,
-  "sha256": "48c91b46a77f0452ac36fc68b9dbbb44c64fe7db0d641e6bd9a723da7b1d9777",
-  "date": "2026-12-23",
+  "length": 2350299,
+  "sha256": "14c67bb524bbc637d4cbe0cdd538a14fb180561acaef46a583072e1015b51808",
+  "date": "2026-12-26",
   "preview": 1,
-  "commit": "51a77ea17be8f914acc471c06b6cb293fd38fe6c"
+  "commit": "5633c186e76e98e0790430749984a3f4878390bf"
 }

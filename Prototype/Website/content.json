@@ -12,6 +12,16 @@
       "Como copiar e mover arquivos entre duas pastas no Mac com o Twinly"
     ],
     "paneDescription": [
+      "用 Twinly 在 Mac 的两个文件夹之间整理照片。按 F5 复制、F6 移动，了解遇到同名文件时如何保留原件，再用 Tabby 打开项目目录。",
+      "Copy photos with F5, move them with F6 and handle duplicate names in Twinly on Mac. Open the project folder in a new Tabby tab with ⌥⌘T.",
+      "Copia fotos con F5, muévelas con F6 y resuelve conflictos de nombres en Twinly para Mac. Abre la carpeta del proyecto en una pestaña de Tabby con ⌥⌘T.",
+      "انسخ الصور بمفتاح F5 وانقلها بمفتاح F6 في Twinly على Mac. تعرّف على كيفية التعامل مع تطابق الأسماء وفتح مجلد المشروع في تبويب جديد في Tabby.",
+      "Mac पर Twinly में F5 से फ़ोटो कॉपी करें और F6 से ले जाएँ। जानें कि एक जैसे नाम होने पर क्या करें और प्रोजेक्ट फ़ोल्डर को Tabby के नए टैब में कैसे खोलें।",
+      "Копируйте фото клавишей F5 и перемещайте клавишей F6 в Twinly на Mac. Узнайте, что делать при совпадении имён и как открыть папку проекта в новой вкладке Tabby.",
+      "Dans Twinly sur Mac, copiez vos photos avec F5, déplacez-les avec F6 et gérez les noms identiques. Ouvrez le dossier du projet dans un nouvel onglet de Tabby.",
+      "No Twinly para Mac, copie fotos com F5, mova com F6 e resolva conflitos de nome. Abra a pasta do projeto em uma nova aba do Tabby com ⌥⌘T."
+    ],
+    "legacyPaneDescription": [
       "在 Mac 上用 Twinly 并排打开项目和照片。按 F5 复制、F6 移动，了解遇到同名文件时如何保留原件。也可在源码版中用 Tabby 打开项目目录。",
       "Use Twinly on Mac to copy photos with F5, move them with F6 and handle matching names. Learn how to open the project folder in Tabby from a source build.",
       "Copia fotos con F5, muévelas con F6 y gestiona nombres repetidos en Twinly para Mac. Si compilas el código fuente, también puedes abrir el proyecto en Tabby.",
@@ -392,7 +402,7 @@
       "Janela de demonstração do Twinly com projetos de design à esquerda e fotos de paisagens à direita"
     ],
     "sourceLabel": [
-      "Mac 原生应用截图（当前源码版）",
+      "Mac 原生应用截图",
       "Interactive demo screenshot",
       "Captura de la demo interactiva",
       "لقطة من العرض التفاعلي",
@@ -840,6 +850,16 @@
       "В настройках Twinly на Mac включите двойной щелчок на рабочем столе, разрешите универсальный доступ и нажмите «Проверить снова». Twinly обрабатывает только события левой кнопки мыши в Finder и не читает нажатия клавиш. Пока разрешение не вступит в силу, папки открывает Finder. Веб-демо лишь имитирует выдачу разрешений.",
       "Dans les réglages de Twinly sur Mac, activez le double-clic sur le Bureau, autorisez l’accessibilité et cliquez sur « Vérifier à nouveau ». Twinly traite uniquement les actions du bouton gauche de la souris dans le Finder et ne lit pas les frappes au clavier. Le Finder ouvre les dossiers tant que l’autorisation n’a pas pris effet. La démo web simule les autorisations.",
       "Nos ajustes do Twinly para Mac, ative o clique duplo na Mesa, permita a Acessibilidade e clique em “Verificar de novo”. O Twinly só processa eventos do botão esquerdo do mouse no Finder e não lê as teclas digitadas. O Finder abre as pastas até a permissão entrar em vigor. A demonstração na web apenas simula as permissões."
+    ],
+    "desktopAccess": [
+      "桌面双击只检查「辅助功能」，无需另开「输入监控」。",
+      "Desktop double-click needs Accessibility access. You can leave Input Monitoring off.",
+      "Para el doble clic en el escritorio basta con permitir Accesibilidad. Puedes dejar desactivada la monitorización de entrada.",
+      "للنقر المزدوج على سطح المكتب يكفي السماح بتسهيلات الاستخدام. يمكنك إبقاء مراقبة الإدخال معطّلة.",
+      "डेस्कटॉप पर डबल-क्लिक के लिए सिर्फ़ ऐक्सेसिबिलिटी की अनुमति दें। इनपुट मॉनिटरिंग बंद रख सकते हैं।",
+      "Для двойного щелчка на рабочем столе достаточно разрешить универсальный доступ. Мониторинг ввода можно оставить выключенным.",
+      "Pour le double-clic sur le bureau, autorisez l’accessibilité. Vous pouvez laisser la surveillance de l’entrée désactivée.",
+      "Para o clique duplo na mesa, basta permitir a acessibilidade. O monitoramento de entrada pode ficar desativado."
     ],
     "manualDesktop": [
       "手动安装版仍有「输入监控」按钮。仅在重新检查后仍要求输入监控时才需授权。当前源码版不单独申请此权限。",
@@ -1492,6 +1512,16 @@
       "Um único DMG para Macs com chip Apple ou Intel. Não é preciso ter o Xcode. O app tem assinatura temporária e não foi autenticado pela Apple. Confira o DMG, abra-o e arraste o Twinly para Aplicativos."
     ],
     "manualDescription": [
+      "Twinly 是适用于 macOS {systemVersion} 及以上版本的双栏文件管理器。回车打开文件，F2 改名，⌥⌘T 在 Tabby 或系统终端中打开当前目录。通用 DMG 适配 Apple 芯片和 Intel，未经 Apple 公证。",
+      "Twinly is a dual-pane file manager for macOS {systemVersion}+. Press ⌥⌘T to open a folder in Tabby or Terminal. The universal DMG is not notarized by Apple.",
+      "Twinly gestiona archivos en dos paneles en macOS {systemVersion} o posterior. Abre carpetas en Tabby o Terminal con ⌥⌘T. DMG universal sin notarización de Apple.",
+      "يدير Twinly ملفاتك في لوحتين على macOS {systemVersion} أو أحدث. افتح المجلد الحالي في Tabby أو طرفية Mac. ملف DMG موحّد لإصدار لم توثّقه Apple.",
+      "macOS {systemVersion}+ के लिए Twinly दो पैनल वाला फ़ाइल मैनेजर है। ⌥⌘T से फ़ोल्डर Tabby या Terminal में खोलें। यूनिवर्सल DMG को Apple ने नोटराइज़ नहीं किया है।",
+      "Twinly — двухпанельный файловый менеджер для macOS {systemVersion}+. Нажмите ⌥⌘T, чтобы открыть папку в Tabby или Терминале. Универсальный DMG без нотарификации Apple.",
+      "Twinly gère vos fichiers dans deux volets sous macOS {systemVersion} ou ultérieur. Ouvrez un dossier dans Tabby ou Terminal avec ⌥⌘T. DMG universel sans notarisation Apple.",
+      "O Twinly gerencia arquivos em dois painéis no macOS {systemVersion} ou posterior. Abra pastas no Tabby ou Terminal com ⌥⌘T. DMG universal sem autenticação da Apple."
+    ],
+    "legacyManualDescription": [
       "Twinly 是 macOS {systemVersion} 及以上版本的双栏文件管理器，回车打开文件，F2 改名。当前源码版支持在 Tabby 中打开文件夹。通用 DMG 适配 Apple 芯片和 Intel，未经 Apple 公证。",
       "Twinly is a dual-pane file manager for macOS {systemVersion}+. Enter opens, F2 renames. Source builds can open folders in Tabby. The universal DMG is not notarized by Apple.",
       "Twinly gestiona archivos en dos paneles en macOS {systemVersion} o posterior. Compila el código fuente para abrir carpetas en Tabby. DMG universal sin notarización de Apple.",
@@ -1661,15 +1691,15 @@
       "Dans Twinly, choisissez Rechercher des mises à jour ou activez la vérification quotidienne dans Réglages → Mise à jour logicielle. L’installation demande confirmation sauf si vous optez pour le téléchargement automatique et l’installation à la fermeture. Aucun redémarrage pendant les opérations sur les fichiers.",
       "No menu Twinly, escolha Verificar atualizações ou ative a consulta diária em Ajustes → Atualização de software. Por padrão, você confirma a instalação. Também pode ativar o download automático e a instalação ao sair. Operações de arquivos impedem a reinicialização."
     ],
-    "sourceNews": [
-      "别名和收藏分组名可以原地编辑。右键菜单会随快捷键设置更新。",
-      "Edit aliases and favorite group names in place. Context menus reflect your shortcut settings.",
-      "Edita los alias y los nombres de grupos de favoritos en su sitio. Los menús contextuales muestran los atajos que hayas configurado.",
-      "عدّل الأسماء المستعارة وأسماء مجموعات المفضلة في مكانها. تعرض قوائم النقر بزر الفأرة الأيمن الاختصارات التي اخترتها.",
-      "उपनाम और पसंदीदा समूहों के नाम वहीं बदलें। राइट-क्लिक मेन्यू में आपके चुने हुए शॉर्टकट दिखते हैं।",
-      "Псевдонимы и имена групп избранного можно менять на месте. В контекстных меню отображаются выбранные вами сочетания клавиш.",
-      "Modifiez sur place les alias et les noms des groupes de favoris. Les menus contextuels affichent les raccourcis que vous avez choisis.",
-      "Edite apelidos e nomes de grupos de favoritos no próprio lugar. Os menus de contexto mostram os atalhos que você configurou."
+    "terminalNotes": [
+      "按 ⌥⌘T 在 Tabby 或系统「终端」中打开当前文件夹。点工具栏终端按钮旁的箭头，也可以用 VS Code 等应用打开项目。桌面双击改为只检查「辅助功能」权限。",
+      "Press ⌥⌘T to open the current folder in Tabby or Terminal. Use the arrow beside the terminal button to open a project in VS Code or another app. Desktop double-click now checks only Accessibility access.",
+      "Pulsa ⌥⌘T para abrir la carpeta actual en Tabby o Terminal. Con la flecha junto al botón del terminal puedes abrir el proyecto en VS Code u otra aplicación. El doble clic en el escritorio ahora solo comprueba el permiso de Accesibilidad.",
+      "اضغط على ⌥⌘T لفتح المجلد الحالي في Tabby أو طرفية Mac. استخدم السهم بجوار زر الطرفية لفتح المشروع في VS Code أو تطبيق آخر. يتحقق النقر المزدوج على سطح المكتب الآن من إذن تسهيلات الاستخدام فقط.",
+      "⌥⌘T से मौजूदा फ़ोल्डर Tabby या Terminal में खोलें। टर्मिनल बटन के पास वाले तीर से प्रोजेक्ट को VS Code या किसी और ऐप में खोलें। डेस्कटॉप पर डबल-क्लिक के लिए अब सिर्फ़ ऐक्सेसिबिलिटी की अनुमति जाँची जाती है।",
+      "Нажмите ⌥⌘T, чтобы открыть текущую папку в Tabby или Терминале. Стрелка рядом с кнопкой терминала позволяет открыть проект в VS Code или другом приложении. Для двойного щелчка на рабочем столе теперь проверяется только универсальный доступ.",
+      "Appuyez sur ⌥⌘T pour ouvrir le dossier actuel dans Tabby ou Terminal. La flèche à côté du bouton du terminal permet d’ouvrir le projet dans VS Code ou une autre app. Le double-clic sur le bureau ne vérifie plus que l’autorisation d’accessibilité.",
+      "Pressione ⌥⌘T para abrir a pasta atual no Tabby ou Terminal. Use a seta ao lado do botão do terminal para abrir o projeto no VS Code ou em outro app. O clique duplo na mesa agora verifica apenas a permissão de acessibilidade."
     ]
   }
 }

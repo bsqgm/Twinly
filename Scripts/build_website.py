@@ -119,12 +119,19 @@ def translations() -> dict[str, dict[str, str]]:
             messages[key] = rows[label]
 
     # 分开替换源码和正式包的最低系统，保留各语言的词序和「及以上」写法。
-    for key in ("description", "requires", "requirements", "manualDescription"):
-        minimum = minimum_system() if key in ("requires", "manualDescription") else INFO["LSMinimumSystemVersion"]
+    item = website_download()
+    download_keys = ("requires", "manualDescription", "legacyManualDescription")
+    for key in ("description", "requirements", *download_keys):
+        minimum = minimum_system() if key in download_keys else INFO["LSMinimumSystemVersion"]
         if any(text.count("{systemVersion}") != 1 for text in messages[key]):
             raise ValueError(f"{key} 缺少最低系统版本占位符")
         messages[key] = [text.replace("{systemVersion}", minimum.removesuffix(".0")) for text in messages[key]]
     messages["sourceRequirements"] = messages["requirements"]
+    # 旧包仍可单独回退。问答、搜索摘要和桌面设置说明均跟随实际下载，不依赖开发中的版本号。
+    messages["desktopNote"] = messages["manualDesktop" if checks_input_monitoring(item) else "desktopAccess"]
+    needs_source = terminal_needs_source(item)
+    if needs_source:
+        messages["paneDescription"] = messages["legacyPaneDescription"]
     if RELEASES:
         messages["requirements"] = [f"{os} · {step}" for os, step in zip(messages["requires"], messages["downloadInfo"])]
         messages["updatesA"] = messages["signedUpdates"]
@@ -132,7 +139,7 @@ def translations() -> dict[str, dict[str, str]]:
     elif MANUAL:
         messages["requirements"] = [f"{os} · {step}" for os, step in zip(messages["requires"], messages["manualInfo"])]
         messages["updatesA"] = messages["manualUpdates"]
-        messages["description"] = messages["manualDescription"]
+        messages["description"] = messages["legacyManualDescription" if needs_source else "manualDescription"]
         messages["download"] = messages["manualDownload"]
 
     # 主页问答直接复用对应指南的可见回答，避免改了正文却漏改搜索摘要。
@@ -162,7 +169,7 @@ def translations() -> dict[str, dict[str, str]]:
     for key, slots in replacements.items():
         for placeholder, labels in slots.items():
             messages[key] = [text.replace(placeholder, label) for text, label in zip(messages[key], labels)]
-    if terminal_needs_source(website_download()):
+    if needs_source:
         # 安装限制也出现在问答摘要中，避免搜索结果把源码能力误标为下载包功能。
         messages["terminalA"] = [
             ("" if lang == "zh-Hans" else " ").join((answer, warning))
@@ -315,8 +322,13 @@ def metadata(lang: str, t: dict[str, str], verification: str, *, page: str, cand
 def release_section(lang: str, texts: dict[str, str]) -> str:
     """历史版本直接下载到对应的版本标签。更新说明是纯文本，不能向页面插入 HTML。"""
     if not RELEASES and MANUAL:
-        # 回退到最初的手动包时，更新说明和指南都应反映该包实际的改名方式。
-        notes = texts["manualDialogNotes" if uses_name_dialog(MANUAL) else "manualNotes"]
+        # 最初的预览包使用对话框，之后支持原地改名，构建 7 开始可将文件夹交给终端。
+        if uses_name_dialog(MANUAL):
+            notes = texts["manualDialogNotes"]
+        elif terminal_needs_source(MANUAL):
+            notes = texts["manualNotes"]
+        else:
+            notes = texts["terminalNotes"]
         return (
             f'<p><strong><bdi>Twinly {MANUAL.version}</bdi> · {texts["manualLabel"]}</strong>'
             f' · <time dir="ltr">{MANUAL.date}</time></p>'
@@ -324,7 +336,7 @@ def release_section(lang: str, texts: dict[str, str]) -> str:
         )
     if not RELEASES:
         return (f'<p><strong>{texts["noRelease"]}</strong></p>'
-                f'<p><bdi>Twinly {escape(SOURCE_VERSION)}</bdi> · {texts["sourceNews"]}</p>')
+                f'<p><bdi>Twinly {escape(SOURCE_VERSION)}</bdi> · {texts["terminalNotes"]}</p>')
     rows = []
     for i, item in enumerate(RELEASES):
         label = f'Twinly {item.version} · macOS {item.minimum}+ · {item.length / 1048576:.1f} MB'
@@ -381,7 +393,7 @@ def render(lang: str, t: dict[str, str], verification: str = "", *, page: str = 
         # 文字按阿拉伯语方向阅读，保留版本号、文件名、扩展名和快捷键的物理顺序。
         texts["manualNames"] = re.sub(r"\d+\.\d+\.\d+-preview\.\d+", r'<bdi dir="ltr">\g<0></bdi>', texts["manualNames"])
         for key in ("switchRenameBody", "switchMoveBody", "paneStep1Body", "paneConflictBody", "paneTip",
-                    "terminalA", "terminalExample"):
+                    "terminalA", "terminalExample", "terminalNotes"):
             texts[key] = re.sub(r"Aurora(?: نسخة)?\.jpg|Plan\.(?:draft|final)(?:\.pdf)?|\.pdf|[⇧⌥]*⌘[A-Z]",
                                 r'<bdi dir="ltr">\g<0></bdi>', texts[key])
     root = ROUTES[lang]
@@ -498,7 +510,7 @@ def facts(translated: dict[str, dict[str, str]]) -> str:
         "", en["gestureSettings"], "", f"- [{en['gestureTitle']}]({URLS['en']}#gestures)",
         "", "## Permissions and data", "",
         en["accessIntro"], "", en["filesBody"], "", en["desktopBody"],
-        *([f"Twinly {item.version} · {en['manualDesktop']}"] if checks_input_monitoring(item) else []),
+        f"Twinly {VERSION} · {en['desktopNote']}",
         "", en["finderA"], "", en["privacyA"], "", en["demoA"],
         "", "## Installation and sources", "", en["requirements"], "",
         f"- [Installation]({URLS['en']}#install)",
