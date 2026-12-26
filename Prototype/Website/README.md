@@ -1,6 +1,6 @@
 # Twinly 官网
 
-[官网](https://twinly-mac.pages.dev/) · [从 Windows 换到 Mac](https://twinly-mac.pages.dev/guides/windows-to-mac/) · [双栏复制与移动](https://twinly-mac.pages.dev/guides/dual-pane/) · [触控板手势](https://twinly-mac.pages.dev/#gestures) · [权限说明](https://twinly-mac.pages.dev/#permissions) · [完整演示](https://twinly-mac.pages.dev/demo/?lang=zh-Hans&example=photos)
+[官网](https://twinly-mac.pages.dev/) · [从 Windows 换到 Mac](https://twinly-mac.pages.dev/guides/windows-to-mac/) · [双栏复制与移动](https://twinly-mac.pages.dev/guides/dual-pane/) · [在 Tabby 中打开项目目录](https://twinly-mac.pages.dev/guides/dual-pane/#terminal) · [触控板手势](https://twinly-mac.pages.dev/#gestures) · [权限说明](https://twinly-mac.pages.dev/#permissions) · [完整演示](https://twinly-mac.pages.dev/demo/?lang=zh-Hans&example=photos)
 
 保留仓库目录结构，打开 [index.html](index.html) 可以离线评审中文主页。其他语言链接指向正式官网。首屏可切换深浅色、放大窗口。双栏演示的 F5 和 F6 仅在焦点位于演示区内生效，重名时复制生成副本，移动保留两边的文件。完整原型只操作示例数据。
 
@@ -21,8 +21,8 @@
 
 - 在 [template.html](template.html) 编辑公用结构，在 [content.json](content.json) 编辑八列译文。命令与示例目录名来自应用和原型的词表，源码版本读取应用声明，下载版本取自对应清单。阿拉伯语页面从右向左阅读，两个文件栏的物理位置与原生应用保持一致。
 - 每种语言都有完整静态 HTML，站内可直接切换，无需脚本或地区重定向。每页声明自身的 canonical 和双向 hreflang，默认入口为中文。标题、描述、分享卡片和图片说明均按语言生成。
-- 每种语言提供首页、`guides/windows-to-mac/` 和 `guides/dual-pane/` 三个静态页面。比如英文的文件操作指南位于 [英文双栏指南](https://twinly-mac.pages.dev/en/guides/dual-pane/)。指南直接回答操作问题，链接到具体示例、安装说明与来源。切换语言保留文章主题。首页问答支持 `#faq-windows` 等直达链接，安装命令可用 `#build` 打开。
-- 页面共享 WebSite 和 SoftwareApplication 标识，应用标识来自原生声明。展示下载时，版本和最低系统要求使用发布记录中的实测值。每个 WebPage 有独立网址。首页的 FAQPage 与可见的 13 组问答同源，指南还包含 TechArticle 和 BreadcrumbList。新文章需同步更新 `PAGES`、模板分区、八语内容、统计允许路径和测试。
+- 每种语言提供首页、`guides/windows-to-mac/` 和 `guides/dual-pane/` 三个静态页面。比如英文的文件操作指南位于 [英文双栏指南](https://twinly-mac.pages.dev/en/guides/dual-pane/)。指南直接回答操作问题，链接到具体示例、安装说明与来源。切换语言保留文章主题。首页问答支持 `#faq-windows`、`#faq-terminal` 等直达链接，安装命令可用 `#build` 打开。
+- 页面共享 WebSite 和 SoftwareApplication 标识，应用标识来自原生声明。展示下载时，版本和最低系统要求使用发布记录中的实测值。每个 WebPage 有独立网址。首页的 FAQPage 与可见的 14 组问答同源，指南还包含 TechArticle 和 BreadcrumbList。新文章需同步更新 `PAGES`、模板分区、八语内容、统计允许路径和测试。
 - [robots.txt](https://twinly-mac.pages.dev/robots.txt) 允许公开页面抓取，包括 OAI-SearchBot。[站点地图](https://twinly-mac.pages.dev/sitemap.xml) 只列 24 个规范地址，各主题分别声明语言版本。[llms.txt](https://twinly-mac.pages.dev/llms.txt) 汇总可核对的产品事实和出处。完整原型与 404 页禁止收录。按 [OpenAI 爬虫说明](https://developers.openai.com/api/docs/bots) 核对站点和 CDN 访问策略。搜索引擎自行决定收录、排序和引用。
 - 提供下载时，首屏和安装区链接到同一个通用 DMG。版本信息见 `#releases`。手动安装版可用 `#checksum` 展开 SHA-256 和校验命令。手动安装版标明临时签名和未经 Apple 公证，保留校验方法和安全提醒。源码构建与在线体验仍可使用。操作系统权限的用途、拒绝后的行为、撤回方式、后台退出、文件安全和网站统计均在首页说明。
 
@@ -43,6 +43,8 @@
 ## 随功能更新
 
 每次调整原生功能时核对使用指南、演示、八语速查、问答、截图及搜索信息。完整体验由 `Prototype/Luma.html` 原样生成，首页的照片示例单独维护在 [demo.js](demo.js)。文件操作和系统权限在浏览器中只做模拟。手势速查使用应用词表中的设置名称，在线体验可以试用双指导航和改绑，刷新后恢复默认手势。
+
+首页的终端快捷键、外部应用设置和复制路径命令复用原生词表。双栏指南的 `#terminal` 用项目目录演示 ⌥⌘T 与右键菜单的区别。官网根据实际下载记录标明旧包缺少的功能。0.3.1 手动安装包没有终端入口，在线体验只模拟将目录交给 Tabby 等应用，不会启动本机应用。
 
 ## 本地验证
 

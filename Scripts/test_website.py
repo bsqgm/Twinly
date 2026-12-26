@@ -125,10 +125,46 @@ class WebsiteTests(unittest.TestCase):
                 visible = re.findall(r'<details id="faq-\w+">\s*<summary>(.*?)</summary>\s*<p>(.*?)</p>', html)
                 self.assertEqual(len(visible), len(web.FAQ))
                 self.assertIn(self.words[lang]["switchIntro"], [row["acceptedAnswer"]["text"] for row in answers])
-                self.assertEqual([(unescape(q), unescape(a)) for q, a in visible],
+                # 阿拉伯语正文用 bdi 固定组合键方向，结构化回答只含文字。
+                self.assertEqual([(unescape(q), unescape(a.replace('<bdi dir="ltr">', '').replace('</bdi>', '')))
+                                  for q, a in visible],
                                  [(row["name"], row["acceptedAnswer"]["text"]) for row in answers])
                 for key in ("accessIntro", "filesBody", "desktopBody", "revokeBody"):
                     self.assertIn(self.words[lang][key], unescape(html))
+
+    def test_open_folder_in_terminal(self):
+        facts = self.files["llms.txt"].decode()
+        self.assertIn(web.URLS["en"] + "#faq-terminal", facts)
+        self.assertIn(web.PAGE_URLS["pane"]["en"] + "#terminal", facts)
+        self.assertIn(self.words["en"]["terminalA"], facts)
+        for lang, html in self.pages.items():
+            with self.subTest(lang=lang):
+                t = self.words[lang]
+                shortcuts = html.split('<section id="shortcuts"', 1)[1].split('</section>', 1)[0]
+                self.assertIn(t["keyCopyPath"], unescape(shortcuts))
+                self.assertIn(t["keyTerminal"], unescape(shortcuts))
+                self.assertIn(t["terminalIntro"], unescape(shortcuts))
+                Page(shortcuts).one("a", href="#faq-terminal")
+                row = shortcuts.split('href="#faq-terminal"', 1)[1].split('</div>', 1)[0]
+                self.assertEqual(re.findall(r'<kbd[^>]*>(.*?)</kbd>', row), ["⌥", "⌘", "T"])
+                self.assertIn(t["externalApps"], t["terminalA"])
+                self.assertIn("⌥⌘T", t["terminalA"])
+                self.assertIn("Tabby", t["terminalA"])
+                self.assertIn("VS Code", t["terminalIntro"])
+                self.assertIn("Cursor", t["terminalIntro"])
+                self.assertIn(t["tabbyFolder"], t["terminalTarget"])
+                self.assertIn(t["tabbyContaining"], t["terminalTarget"])
+                Page(html).one("details", id="faq-terminal")
+                path = web.ROUTES[lang] + web.PAGES["pane"]
+                guide = self.files[path.lstrip("/") + "index.html"].decode()
+                self.assertIn("Tabby", Page(guide).one("meta", name="description")["content"])
+                Page(guide).one("a", href="#terminal")
+                Page(guide).one("a", href=web.ROUTES[lang] + "#faq-terminal")
+                section = guide.split('<section id="terminal">', 1)[1].split("</section>", 1)[0]
+                for key in ("terminalTitle", "terminalExample", "terminalTarget"):
+                    self.assertIn(t[key], unescape(re.sub(r"<[^>]+>", "", section)))
+                if lang == "ar":
+                    self.assertIn('<bdi dir="ltr">⌥⌘T</bdi>', section)
 
     def test_sitemap_and_discovery(self):
         pages = ET.fromstring(self.files["sitemap.xml"])
@@ -448,6 +484,28 @@ class ManualDownloadTests(unittest.TestCase):
                             self.assertIn(f"<bdi>Twinly {version}</bdi>", section)
                         link = "https://support.apple.com/guide/mac-help/mchl4cedafb6/mac"
                         self.assertEqual(len(page.all("a", href=link)), int(legacy))
+
+    def test_terminal_notice_matches_the_download(self):
+        # 源码和旧包可以同版本。只在旧包仍提供下载时提示单独构建，不能把新功能写进旧包的功能清单。
+        for build, legacy in ((6, True), (7, False), (None, False)):
+            record = {**self.record, "version": "0.3.1", "build": build} if build else {}
+            item = releases.manual_download(record)
+            with patch.multiple(web, MANUAL=item, RELEASES=[], VERSION="0.3.1", SOURCE_VERSION="0.3.1"):
+                words = web.translations()
+                self.assertEqual(words["en"]["terminalLegacy"] in web.facts(words), legacy)
+                for lang, t in words.items():
+                    with self.subTest(build=build, lang=lang):
+                        self.assertIn("0.3.1", t["terminalLegacy"])
+                        self.assertIn("Tabby", t["description"])
+                        self.assertEqual(t["terminalLegacy"] in t["terminalA"], legacy)
+                        home = web.render(lang, t)
+                        guide = web.render(lang, t, page="pane")
+                        for html, key in ((home, 'id="shortcuts"'), (guide, 'id="terminal"')):
+                            content = html.split('<section ' + key, 1)[1].split("</section>", 1)[0]
+                            self.assertEqual(t["terminalLegacy"] in unescape(content), legacy)
+                            schema = re.search(r'<script type="application/ld\+json">(.*?)</script>', html)
+                            product = json.loads(schema[1])["@graph"][1]
+                            self.assertEqual(t["keyTerminal"] in product["featureList"], not legacy)
 
     def test_manual_download_rejects_malformed_records(self):
         invalid = {

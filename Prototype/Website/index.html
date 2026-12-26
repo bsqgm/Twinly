@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Twinly · Mac 双栏文件管理器，沿用 Windows 快捷键</title>
-  <meta name="description" content="下载 Twinly 双栏文件管理器，适用于 macOS 13 及以上版本。回车打开，F2 改名，F5 复制，F6 移动。通用 DMG 适配 Apple 芯片和 Intel，未经 Apple 公证。">
+  <meta name="description" content="Twinly 是 macOS 13 及以上版本的双栏文件管理器，回车打开文件，F2 改名。当前源码版支持在 Tabby 中打开文件夹。通用 DMG 适配 Apple 芯片和 Intel，未经 Apple 公证。">
   <meta name="robots" content="noindex">
   <link rel="icon" href="../../Resources/Twinly.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
@@ -105,7 +105,7 @@
       <span class="zoom"><svg class="icon" aria-hidden="true"><use href="#expand"/></svg></span>
     </button>
   </div>
-  <p class="caption">Mac 原生应用截图</p>
+  <p class="caption">Mac 原生应用截图（当前源码版）</p>
 
   <main>
     <section id="demo" class="demo content" aria-labelledby="demo-title">
@@ -160,7 +160,12 @@
           <div><dt>在左右两栏间切换</dt><dd><kbd>Tab</kbd></dd></div>
           <div><dt>剪切后粘贴，移动文件</dt><dd dir="ltr"><kbd aria-label="Command">⌘</kbd><kbd>X</kbd><span>再</span><kbd aria-label="Command">⌘</kbd><kbd>V</kbd></dd></div>
           <div><dt>在当前文件夹新建文件</dt><dd dir="ltr"><kbd aria-label="Option">⌥</kbd><kbd aria-label="Command">⌘</kbd><kbd>N</kbd></dd></div>
+          <div><dt>复制完整路径</dt><dd dir="ltr"><kbd aria-label="Shift">⇧</kbd><kbd aria-label="Command">⌘</kbd><kbd>C</kbd></dd></div>
+          <div><dt><a href="#faq-terminal">在终端中打开当前文件夹</a></dt><dd dir="ltr"><kbd aria-label="Option">⌥</kbd><kbd aria-label="Command">⌘</kbd><kbd>T</kbd></dd></div>
         </dl>
+        <p class="terminal-intro">点工具栏的终端按钮，就能在当前栏的目录打开终端。点旁边的箭头可临时选用 Tabby、VS Code 或 Cursor。
+          Twinly 0.3.1 安装包尚未包含此功能，需从当前源码构建。 <a href="#build" data-event="install_click">查看源码安装步骤</a>
+        </p>
         <p class="note">⌘ 是 Command，⌥ 是 Option。部分 Mac 键盘需要同时按住 Fn 才能使用 F 键。在 Twinly 里，用 ⌘R 刷新当前目录。</p>
       </div>
     </section>
@@ -286,6 +291,11 @@
           <summary>能直接在文件夹里新建 Word 和 Excel 吗？</summary>
           <p>可以。右键点空白处，选“从模板新建”，就能创建 Word、Excel 或 PowerPoint 文档。也能从设置导入自己的模板。Twinly 记住模板位置，移动原件后需重新导入。</p>
         </details>
+        <details id="faq-terminal">
+          <summary>怎样从当前文件夹打开 Tabby？</summary>
+          <p>Twinly 默认优先使用已安装的 Tabby，否则使用系统「终端」。选用官方签名的 Tabby 后，按 ⌥⌘T 即可在当前栏的目录新开标签页。在「设置 → 外部应用」可以更换终端、改键、管理常用应用或隐藏工具栏按钮。在线体验只展示示例路径，不会启动本机应用。Twinly 0.3.1 安装包尚未包含此功能，需从当前源码构建。</p>
+          <a href="#build" data-event="install_click">查看源码安装步骤</a>
+        </details>
         <details id="faq-finder">
           <summary>需要替换 Finder 吗？卸载前要做什么？</summary>
           <p>不需要。默认文件查看器设置只影响兼容应用的「在 Finder 中显示」，退出后仍生效。桌面双击要单独开启，并保持 Twinly 运行。卸载前请关闭这两项和登录启动。</p>
@@ -359,7 +369,7 @@ open dist/Twinly-0.3.1-universal.dmg</code></pre>
 
   <dialog id="viewer" aria-label="Twinly 原生窗口，左栏是设计项目，右栏是风景照片缩略图">
     <div class="viewer-bar">
-      <span>Mac 原生应用截图</span>
+      <span>Mac 原生应用截图（当前源码版）</span>
       <button class="icon-button theme-switch" type="button" aria-label="切换到深色外观">
         <svg class="icon day" aria-hidden="true"><use href="#moon"/></svg>
         <svg class="icon night" aria-hidden="true"><use href="#sun"/></svg>

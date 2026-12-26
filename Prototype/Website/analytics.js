@@ -126,7 +126,7 @@
   ]);
   const topics = new Set([
     "windows", "panes", "install", "privacy", "demo", "conflict", "trash", "templates",
-    "finder", "language", "updates", "reinstall", "stats"
+    "terminal", "finder", "language", "updates", "reinstall", "stats"
   ]);
   function event(name, target = "") {
     if (!active || !actions.has(name)) return;

@@ -283,6 +283,9 @@ h2 { font-size: clamp(34px, 3.15vw, 49px); line-height: 1.24; }
 }
 .key-list dd { display: flex; align-items: center; gap: 6px; }
 .key-list dd span { margin: 0 3px; font-size: 14px; color: var(--text); }
+.terminal-intro { margin-bottom: 11px; font-size: 15px; line-height: 1.75; color: var(--text); }
+#shortcuts a { color: var(--accent); text-underline-offset: .2em; }
+#shortcuts a:hover, #shortcuts a:focus-visible { text-decoration: underline; }
 kbd {
   display: inline-grid; place-items: center;
   height: 32px; min-width: 33px; padding-inline: 8px;

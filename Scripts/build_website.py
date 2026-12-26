@@ -36,7 +36,7 @@ PAGE_URLS = {page: {lang: ORIGIN + root + suffix for lang, root in ROUTES.items(
 URLS = PAGE_URLS["home"]
 APPLE_LOCALES = dict(zip(LOCALES, ("zh-cn", "en-us", "es-es", "ar-sa", "hi-in", "ru-ru", "fr-fr", "pt-br")))
 FAQ = ("windows", "panes", "install", "privacy", "demo", "conflict", "trash", "templates",
-       "finder", "language", "updates", "reinstall", "stats")
+       "terminal", "finder", "language", "updates", "reinstall", "stats")
 PHOTOS = ("alpenglow", "aurora", "milky-way", "ocean")
 INFO = plistlib.loads((ROOT / "Resources/Info.plist").read_bytes())
 SOURCE_VERSION = INFO["CFBundleShortVersionString"]
@@ -62,13 +62,19 @@ def checks_input_monitoring(item: releases.Download | None) -> bool:
     }
 
 
+def terminal_needs_source(item: releases.Download | None) -> bool:
+    """下载区的构建号 6 及更早版本没有终端入口。同版本号的当前源码已支持。"""
+    return item is not None and item.build <= 6
+
+
 VERSION = website_download().version if website_download() else SOURCE_VERSION
 TEMPLATE = (WEB / "template.html").read_text(encoding="utf-8")
 PREVIEW = WEB / "index.html"
 SLOT = re.compile(r"{{([a-zA-Z][a-zA-Z0-9]*)}}")
 # 固定分区只处理模板本身，保持译文与模板指令分离。外层先处理，再选择对应的文章。
 BLOCKS = {key: re.compile(r"^ *{{#" + key + r"}}\n(.*?)^ *{{/" + key + r"}}\n", re.M | re.S)
-          for key in ("home", "article", "switch", "pane", "analytics", "manual", "nameDialog", "inputMonitoring")}
+          for key in ("home", "article", "switch", "pane", "analytics", "manual", "nameDialog",
+                      "inputMonitoring", "terminalSource")}
 
 
 def alternates(page: str) -> dict[str, str]:
@@ -96,6 +102,9 @@ def translations() -> dict[str, dict[str, str]]:
             "noRelease": "暂无正式安装包", "updateTitle": "软件更新",
             "gestureTitle": "触控板手势", "gesturePinch": "双指向内捏合",
             "gestureSpread": "双指向外张开", "gestureParent": "返回上级目录",
+            "keyCopyPath": "复制完整路径", "keyTerminal": "在终端中打开当前文件夹",
+            "externalApps": "外部应用", "tabbyFolder": "在 {0} 中打开",
+            "tabbyContaining": "在 {0} 中打开所在文件夹",
         }),
         ("Prototype/Translations.json", {
             "projects": "设计项目", "exports": "交付文件", "references": "参考素材",
@@ -133,19 +142,32 @@ def translations() -> dict[str, dict[str, str]]:
         messages[topic + "Q"] = messages[question]
         messages[topic + "A"] = messages[answer]
 
+    # 命令及设置名称与各国语言的实际界面一致。照片名仍由浏览器在操作时填入。
+    for key in ("tabbyFolder", "tabbyContaining"):
+        if any(text.count("{0}") != 1 for text in messages[key]):
+            raise ValueError(f"{key} 缺少应用名占位符")
+        messages[key] = [text.replace("{0}", "Tabby") for text in messages[key]]
+    replacements = {
+        "gestureSettings": {"{gestures}": messages["gestureTitle"]},
+        "terminalA": {"{apps}": messages["externalApps"]},
+        "terminalLegacy": {"{version}": [VERSION] * len(LOCALES)},
+        "terminalTarget": {"{folder}": messages["tabbyFolder"], "{containing}": messages["tabbyContaining"]},
+    }
     for key, row in messages.items():
         if len(row) != len(LOCALES) or any(not text.strip() for text in row):
             raise ValueError(f"{key} 存在缺失的翻译")
-        expected = ["{file}"] if key in ("selected", "moved", "copied") else []
-        if key == "gestureSettings":
-            expected = ["{gestures}"]
-        if any(re.findall(r"\{[^{}]*\}", text) != expected for text in row):
+        expected = ["{file}"] if key in ("selected", "moved", "copied") else list(replacements.get(key, {}))
+        if any(sorted(re.findall(r"\{[^{}]*\}", text)) != sorted(expected) for text in row):
             raise ValueError(f"{key} 的占位符错误")
-    # 令设置路径里的名称与应用界面一致。照片示例的文件名仍由浏览器在操作时填入。
-    messages["gestureSettings"] = [
-        text.replace("{gestures}", label)
-        for text, label in zip(messages["gestureSettings"], messages["gestureTitle"])
-    ]
+    for key, slots in replacements.items():
+        for placeholder, labels in slots.items():
+            messages[key] = [text.replace(placeholder, label) for text, label in zip(messages[key], labels)]
+    if terminal_needs_source(website_download()):
+        # 安装限制也出现在问答摘要中，避免搜索结果把源码能力误标为下载包功能。
+        messages["terminalA"] = [
+            ("" if lang == "zh-Hans" else " ").join((answer, warning))
+            for lang, answer, warning in zip(LOCALES, messages["terminalA"], messages["terminalLegacy"])
+        ]
     return {
         lang: {key: row[i] for key, row in messages.items()}
         for i, lang in enumerate(LOCALES)
@@ -173,6 +195,8 @@ def questions(texts: dict[str, str], articles: dict[str, str]) -> str:
                    ("install_click", "#build", texts["build"]),
         "updates": ("release_notes", "#releases", texts["releaseNotes"]),
     }
+    if terminal_needs_source(website_download()):
+        related["terminal"] = ("install_click", "#build", texts["build"])
     rows = []
     for key in FAQ:
         body = f'<p>{texts[key + "A"]}</p>'
@@ -216,7 +240,8 @@ def structured_data(lang: str, t: dict[str, str], page: str) -> str:
             "inLanguage": list(LOCALES), "sameAs": REPO,
             "screenshot": image, "image": ORIGIN + "/Twinly.svg",
             "featureList": [t["paneLabel"], t["shortcutTitle"], t["keyRename"], t["keyCut"],
-                            t["keyNew"], t["gestureTitle"], t["updateTitle"]],
+                            t["keyNew"], t["gestureTitle"], t["updateTitle"],
+                            *([] if terminal_needs_source(item) else [t["keyTerminal"]])],
         },
         document,
     ]
@@ -329,6 +354,8 @@ def render(lang: str, t: dict[str, str], verification: str = "", *, page: str = 
         active.add("nameDialog")
     if checks_input_monitoring(item):
         active.add("inputMonitoring")
+    if terminal_needs_source(item):
+        active.add("terminalSource")
     if not is_home:
         active.add("article")
     if tracking:
@@ -353,7 +380,8 @@ def render(lang: str, t: dict[str, str], verification: str = "", *, page: str = 
     if lang == "ar":
         # 文字按阿拉伯语方向阅读，保留版本号、文件名、扩展名和快捷键的物理顺序。
         texts["manualNames"] = re.sub(r"\d+\.\d+\.\d+-preview\.\d+", r'<bdi dir="ltr">\g<0></bdi>', texts["manualNames"])
-        for key in ("switchRenameBody", "switchMoveBody", "paneStep1Body", "paneConflictBody", "paneTip"):
+        for key in ("switchRenameBody", "switchMoveBody", "paneStep1Body", "paneConflictBody", "paneTip",
+                    "terminalA", "terminalExample"):
             texts[key] = re.sub(r"Aurora(?: نسخة)?\.jpg|Plan\.(?:draft|final)(?:\.pdf)?|\.pdf|[⇧⌥]*⌘[A-Z]",
                                 r'<bdi dir="ltr">\g<0></bdi>', texts[key])
     root = ROUTES[lang]
@@ -459,6 +487,9 @@ def facts(translated: dict[str, dict[str, str]]) -> str:
         "", en["paneIntro"], "", en["conflictA"], "", en["trashA"],
         "", f"- [{en['shortcuts']}]({URLS['en']}#shortcuts)",
         f"- [{en['demoLabel']}]({URLS['en']}#demo)",
+        "", f"## {en['terminalQ']}", "", en["terminalA"], "", en["terminalIntro"], "", en["terminalTarget"],
+        "", f"- [{en['terminalTitle']}]({PAGE_URLS['pane']['en']}#terminal)",
+        f"- [{en['keyTerminal']}]({URLS['en']}#faq-terminal)",
         "", f"## {en['gestureTitle']}", "", en["gestureIntro"], "",
         *(f"- {en[action]} — {en[result]}" for action, result in (
             ("gesturePinch", "gestureParent"), ("gestureSpread", "gestureEnter"),

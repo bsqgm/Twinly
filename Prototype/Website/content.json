@@ -12,14 +12,14 @@
       "Como copiar e mover arquivos entre duas pastas no Mac com o Twinly"
     ],
     "paneDescription": [
-      "在 Mac 上用 Twinly 并排打开两个文件夹，右栏预览照片，左栏放项目素材。了解何时按 F5 复制、何时按 F6 移动，以及遇到同名文件时如何保留两份。",
-      "Open two folders side by side in Twinly on Mac. Preview photos, use F5 to copy or F6 to move, and see what happens when file names match.",
-      "Abre dos carpetas lado a lado en Twinly para Mac. Previsualiza fotos, copia con F5 o mueve con F6 y descubre qué pasa si dos archivos se llaman igual.",
-      "افتح مجلدين جنبًا إلى جنب في Twinly على Mac. عاين الصور وانسخها بمفتاح F5 أو انقلها بمفتاح F6، وتعرّف على ما يحدث إذا تطابقت أسماء الملفات.",
-      "Mac पर Twinly में दो फ़ोल्डर साथ खोलें। फ़ोटो का प्रीव्यू देखें, F5 से कॉपी करें या F6 से ले जाएँ। जानें कि एक ही नाम की दो फ़ाइलें होने पर क्या होता है।",
-      "Откройте две папки рядом в Twinly на Mac. Просмотрите фотографии, скопируйте их по F5 или переместите по F6. Узнайте, что делать, если имена совпадают.",
-      "Dans Twinly sur Mac, ouvrez deux dossiers côte à côte, copiez avec F5 ou déplacez avec F6. Découvrez comment gérer les noms de fichiers identiques.",
-      "Abra duas pastas lado a lado no Twinly para Mac. Confira as fotos, copie com F5 ou mova com F6 e veja o que acontece quando os arquivos têm o mesmo nome."
+      "在 Mac 上用 Twinly 并排打开项目和照片。按 F5 复制、F6 移动，了解遇到同名文件时如何保留原件。也可在源码版中用 Tabby 打开项目目录。",
+      "Use Twinly on Mac to copy photos with F5, move them with F6 and handle matching names. Learn how to open the project folder in Tabby from a source build.",
+      "Copia fotos con F5, muévelas con F6 y gestiona nombres repetidos en Twinly para Mac. Si compilas el código fuente, también puedes abrir el proyecto en Tabby.",
+      "انسخ الصور بمفتاح F5 وانقلها بمفتاح F6 في Twinly على Mac وتعرّف على كيفية التعامل مع تطابق الأسماء وفتح مجلد المشروع في Tabby عند بناء التطبيق من المصدر.",
+      "Mac पर Twinly में F5 से फ़ोटो कॉपी करें और F6 से ले जाएँ। जानें कि एक जैसे नाम होने पर क्या करें और सोर्स से बने ऐप में प्रोजेक्ट फ़ोल्डर को Tabby में कैसे खोलें।",
+      "В Twinly на Mac копируйте фото клавишей F5 и перемещайте клавишей F6. Узнайте, как избежать конфликтов имён. В сборке из исходников можно открыть проект в Tabby.",
+      "Dans Twinly sur Mac, copiez vos photos avec F5, déplacez-les avec F6 et gérez les noms identiques. Ouvrez le projet dans Tabby depuis la version compilée à partir des sources.",
+      "No Twinly para Mac, copie fotos com F5, mova com F6 e resolva conflitos de nome. Na versão compilada a partir do código-fonte, abra a pasta do projeto no Tabby."
     ],
     "paneHeading": [
       "如何在 Mac 上把文件复制或移到另一栏？",
@@ -152,14 +152,14 @@
       "Twinly – Gerenciador de arquivos com dois painéis para Mac"
     ],
     "description": [
-      "Twinly 是适用于 macOS {systemVersion} 及以上版本的双栏文件管理器。回车打开，F2 改名，F5 复制，F6 移动。可与 Finder 并用，支持在线演示，目前需用 Xcode 从源码安装。",
-      "Twinly is a dual-pane file manager for macOS {systemVersion}+. Open with Enter, rename with F2, copy with F5 and move with F6. Try the demo or build from source with Xcode.",
-      "Twinly es un gestor de archivos de doble panel para macOS {systemVersion} o posterior. Intro abre, F2 renombra, F5 copia y F6 mueve. Prueba la demo o compílalo con Xcode.",
-      "Twinly مدير ملفات بلوحتين لنظام macOS {systemVersion} أو أحدث. افتح بمفتاح Enter وغيّر الاسم بمفتاح F2 وانسخ بمفتاح F5 وانقل بمفتاح F6. جرّب العرض أو ابنِ التطبيق من المصدر باستخدام Xcode.",
-      "Twinly, macOS {systemVersion} या बाद के लिए दो पैनल वाला फ़ाइल मैनेजर है। Enter से खोलें, F2 से नाम बदलें, F5 से कॉपी करें और F6 से ले जाएँ। डेमो आज़माएँ या Xcode से सोर्स कोड बिल्ड करें।",
-      "Twinly — двухпанельный файловый менеджер для macOS {systemVersion} и новее. Enter открывает файл, F2 меняет имя, F5 копирует, F6 перемещает. Доступны демо и сборка из исходного кода в Xcode.",
-      "Twinly gère les fichiers sur deux volets sous macOS {systemVersion} ou ultérieur. Entrée ouvre, F2 renomme, F5 copie et F6 déplace. Essayez la démo ou compilez les sources avec Xcode.",
-      "O Twinly gerencia arquivos em dois painéis no macOS {systemVersion} ou posterior. Enter abre, F2 renomeia, F5 copia e F6 move. Teste a demonstração ou compile o código-fonte com o Xcode."
+      "Twinly 是适用于 macOS {systemVersion} 及以上版本的双栏文件管理器。按 F2 改名，用 F5 复制、F6 移动，也能在 Tabby 中打开当前目录。可在线体验或用 Xcode 从源码构建。",
+      "Twinly is a dual-pane file manager for macOS {systemVersion}+. Rename with F2, copy with F5, move with F6 or open a folder in Tabby. Try it online or build with Xcode.",
+      "Twinly gestiona archivos en dos paneles en macOS {systemVersion} o posterior. Renombra con F2, copia con F5, mueve con F6 o abre carpetas en Tabby. Prueba la demo o compílalo con Xcode.",
+      "يدير Twinly ملفاتك في لوحتين على macOS {systemVersion} أو أحدث. غيّر الاسم بمفتاح F2 وانسخ بمفتاح F5 وانقل بمفتاح F6، أو افتح المجلد في Tabby. جرّبه عبر الويب أو ابنِ التطبيق باستخدام Xcode.",
+      "macOS {systemVersion}+ के लिए Twinly दो पैनल वाला फ़ाइल मैनेजर है। F2 से नाम बदलें, F5 से कॉपी करें, F6 से ले जाएँ या Tabby में फ़ोल्डर खोलें। ऑनलाइन आज़माएँ या Xcode से बनाएँ।",
+      "Twinly — двухпанельный файловый менеджер для macOS {systemVersion}+. F2 меняет имя, F5 копирует, F6 перемещает. Откройте папку в Tabby. Есть онлайн-демо и сборка в Xcode.",
+      "Twinly gère vos fichiers dans deux volets sous macOS {systemVersion} ou ultérieur. Renommez avec F2, copiez avec F5, déplacez avec F6 ou ouvrez un dossier dans Tabby. Démo et sources Xcode disponibles.",
+      "O Twinly gerencia arquivos em dois painéis no macOS {systemVersion} ou posterior. Renomeie com F2, copie com F5, mova com F6 ou abra uma pasta no Tabby. Teste online ou compile com o Xcode."
     ],
     "skip": [
       "跳到双栏演示",
@@ -392,7 +392,7 @@
       "Janela de demonstração do Twinly com projetos de design à esquerda e fotos de paisagens à direita"
     ],
     "sourceLabel": [
-      "Mac 原生应用截图",
+      "Mac 原生应用截图（当前源码版）",
       "Interactive demo screenshot",
       "Captura de la demo interactiva",
       "لقطة من العرض التفاعلي",
@@ -630,6 +630,76 @@
       "Создать файл в текущей папке",
       "Créer un fichier dans ce dossier",
       "Criar um arquivo nesta pasta"
+    ],
+    "terminalIntro": [
+      "点工具栏的终端按钮，就能在当前栏的目录打开终端。点旁边的箭头可临时选用 Tabby、VS Code 或 Cursor。",
+      "Click the terminal button to open the active pane’s folder. Use the arrow beside it to choose Tabby, VS Code or Cursor just this time.",
+      "Haz clic en el botón del terminal para abrir la carpeta del panel activo. La flecha contigua te permite elegir Tabby, VS Code o Cursor solo esta vez.",
+      "انقر على زر الطرفية لفتح مجلد اللوحة النشطة. استخدم السهم المجاور لاختيار Tabby أو VS Code أو Cursor لهذه المرة فقط.",
+      "सक्रिय पैनल का फ़ोल्डर खोलने के लिए टर्मिनल बटन पर क्लिक करें। पास वाले तीर से सिर्फ़ इस बार के लिए Tabby, VS Code या Cursor चुनें।",
+      "Нажмите кнопку терминала, чтобы открыть папку активной панели. Стрелка рядом позволяет разово выбрать Tabby, VS Code или Cursor.",
+      "Cliquez sur le bouton du terminal pour ouvrir le dossier du volet actif. La flèche à côté vous permet de choisir Tabby, VS Code ou Cursor pour cette fois.",
+      "Clique no botão do terminal para abrir a pasta do painel ativo. Na seta ao lado, escolha Tabby, VS Code ou Cursor só desta vez."
+    ],
+    "terminalLegacy": [
+      "Twinly {version} 安装包尚未包含此功能，需从当前源码构建。",
+      "This feature requires a build from the current source. The Twinly {version} download does not include it yet.",
+      "La descarga de Twinly {version} aún no incluye esta función. Compila el código fuente actual para usarla.",
+      "لا تتوفر هذه الميزة في حزمة Twinly {version} المتاحة للتنزيل. لاستخدامها، ابنِ التطبيق من الشفرة المصدرية الحالية.",
+      "Twinly {version} के डाउनलोड में यह सुविधा नहीं है। इसे इस्तेमाल करने के लिए मौजूदा सोर्स कोड से ऐप बनाएँ।",
+      "В установочном пакете Twinly {version} этой функции ещё нет. Соберите приложение из актуальных исходников.",
+      "Cette fonction est absente du DMG de Twinly {version}. Compilez l’app à partir des sources actuelles pour l’utiliser.",
+      "O instalador do Twinly {version} ainda não inclui esse recurso. Compile o app a partir do código-fonte atual para usá-lo."
+    ],
+    "terminalQ": [
+      "怎样从当前文件夹打开 Tabby？",
+      "How do I open Tabby in the current folder?",
+      "¿Cómo abro Tabby en la carpeta actual?",
+      "كيف أفتح Tabby في المجلد الحالي؟",
+      "मौजूदा फ़ोल्डर में Tabby कैसे खोलें?",
+      "Как открыть Tabby в текущей папке?",
+      "Comment ouvrir Tabby dans le dossier actuel ?",
+      "Como abrir o Tabby na pasta atual?"
+    ],
+    "terminalA": [
+      "Twinly 默认优先使用已安装的 Tabby，否则使用系统「终端」。选用官方签名的 Tabby 后，按 ⌥⌘T 即可在当前栏的目录新开标签页。在「设置 → {apps}」可以更换终端、改键、管理常用应用或隐藏工具栏按钮。在线体验只展示示例路径，不会启动本机应用。",
+      "Twinly defaults to Tabby if installed, or Terminal otherwise. With an officially signed copy of Tabby, press ⌥⌘T to start a new tab in the active pane’s folder. In Settings → {apps}, change the terminal or shortcut, manage favorites or hide the toolbar button. The web demo only shows a sample path.",
+      "Twinly usa Tabby si está instalado y, en su defecto, Terminal. Con la versión de Tabby con firma oficial, pulsa ⌥⌘T para abrir la carpeta del panel activo en una pestaña nueva. En Ajustes → {apps} puedes cambiar el terminal o el atajo, gestionar tus favoritas u ocultar el botón. La demo solo muestra una ruta de ejemplo.",
+      "يختار Twinly تطبيق Tabby إن كان مثبّتًا، وإلّا يستخدم طرفية النظام. مع نسخة Tabby الموقّعة رسميًا، اضغط على ⌥⌘T لفتح مجلد اللوحة النشطة في تبويب جديد. من «الإعدادات ← {apps}» يمكنك تغيير الطرفية أو الاختصار وإدارة التطبيقات المفضلة وإخفاء زر شريط الأدوات. يعرض الإصدار التجريبي على الويب مسارًا نموذجيًا فقط.",
+      "अगर Tabby इंस्टॉल है तो Twinly उसे डिफ़ॉल्ट टर्मिनल चुनता है, वरना Mac का टर्मिनल इस्तेमाल करता है। आधिकारिक हस्ताक्षर वाले Tabby में ⌥⌘T से सक्रिय पैनल का फ़ोल्डर नए टैब में खुलता है। सेटिंग्ज़ → {apps} में टर्मिनल, शॉर्टकट और पसंदीदा ऐप्स बदलें या टूलबार का बटन छिपाएँ। वेब डेमो सिर्फ़ एक उदाहरण पथ दिखाता है।",
+      "По умолчанию Twinly выбирает Tabby, если он установлен, иначе — системный Терминал. Для Tabby нужна официальная цифровая подпись. Нажмите ⌥⌘T, чтобы открыть папку активной панели в новой вкладке Tabby. В разделе «Настройки → {apps}» можно сменить терминал и сочетание клавиш, настроить избранное и скрыть кнопку на панели инструментов. Веб-демо только показывает пример пути.",
+      "Twinly utilise par défaut Tabby s’il est installé, sinon Terminal. Avec la version de Tabby signée par son éditeur, appuyez sur ⌥⌘T pour ouvrir le dossier du volet actif dans un nouvel onglet. Dans Réglages → {apps}, changez de terminal ou de raccourci, gérez vos apps favorites ou masquez le bouton. La démo affiche seulement un exemple de chemin.",
+      "Por padrão, o Twinly usa o Tabby se estiver instalado ou o Terminal do Mac. Com a versão do Tabby com assinatura oficial, pressione ⌥⌘T para abrir a pasta do painel ativo em uma nova aba. Em Ajustes → {apps}, altere o terminal ou o atalho, gerencie apps favoritos ou oculte o botão da barra. A demonstração só exibe um caminho de exemplo."
+    ],
+    "terminalTitle": [
+      "在 Tabby 中打开项目目录",
+      "Open the project folder in Tabby",
+      "Abrir la carpeta del proyecto en Tabby",
+      "فتح مجلد المشروع في Tabby",
+      "प्रोजेक्ट फ़ोल्डर को Tabby में खोलें",
+      "Как открыть папку проекта в Tabby",
+      "Ouvrir le dossier du projet dans Tabby",
+      "Abrir a pasta do projeto no Tabby"
+    ],
+    "terminalExample": [
+      "复制照片后，点左栏空白处，按 ⌥⌘T。若默认终端是 Tabby，项目目录就会在新标签页中打开。即使选中了子文件夹，快捷键仍使用地址栏显示的目录。",
+      "After copying the photo, click an empty area in the left pane and press ⌥⌘T. With Tabby as your default terminal, the project folder opens in a new tab. The shortcut uses the path in the address bar even if you select a subfolder.",
+      "Tras copiar la foto, haz clic en un espacio vacío del panel izquierdo y pulsa ⌥⌘T. Si Tabby es el terminal predeterminado, se abrirá una pestaña nueva en la carpeta del proyecto que muestra la barra de direcciones, aunque selecciones una subcarpeta.",
+      "بعد نسخ الصورة، انقر في مساحة فارغة من اللوحة اليسرى واضغط على ⌥⌘T. إذا كانت Tabby طرفيتك الافتراضية، فسيُفتح تبويب جديد في مجلد المشروع الظاهر في شريط العنوان، حتى لو حددت مجلدًا فرعيًا.",
+      "फ़ोटो कॉपी करने के बाद बाएँ पैनल में खाली जगह पर क्लिक करें और ⌥⌘T दबाएँ। अगर Tabby डिफ़ॉल्ट टर्मिनल है, तो नया टैब पता बार में दिख रहे प्रोजेक्ट फ़ोल्डर में खुलेगा। सबफ़ोल्डर चुनने पर भी शॉर्टकट प्रोजेक्ट फ़ोल्डर ही खोलता है।",
+      "Скопировав фото, щёлкните по пустому месту в левой панели и нажмите ⌥⌘T. Если Tabby выбран терминалом по умолчанию, новая вкладка откроется в папке проекта из адресной строки. Даже если выделить подпапку, сочетание клавиш откроет папку проекта.",
+      "Après avoir copié la photo, cliquez dans un espace vide du volet gauche et appuyez sur ⌥⌘T. Si Tabby est le terminal par défaut, un nouvel onglet s’ouvre dans le dossier du projet affiché dans la barre d’adresse, même si vous sélectionnez un sous-dossier.",
+      "Depois de copiar a foto, clique em um espaço vazio no painel esquerdo e pressione ⌥⌘T. Se o Tabby for o terminal padrão, uma nova aba se abrirá na pasta do projeto exibida na barra de endereço, mesmo que você selecione uma subpasta."
+    ],
+    "terminalTarget": [
+      "要从子文件夹开始，右键点它，选「{folder}」。右键点照片时，选「{containing}」。Twinly 只传递目录路径，不会执行选中的文件。",
+      "To start in a subfolder, right-click it and choose “{folder}”. For a photo, choose “{containing}”. Twinly passes the folder path without running the file.",
+      "Para empezar en una subcarpeta, haz clic derecho en ella y elige «{folder}». Para una foto, elige «{containing}». Twinly pasa la ruta de la carpeta sin ejecutar el archivo.",
+      "للبدء في مجلد فرعي، انقر عليه بزر الفأرة الأيمن واختر «{folder}». للصورة اختر «{containing}». يمرّر Twinly مسار المجلد دون تشغيل الملف.",
+      "सबफ़ोल्डर से शुरू करने के लिए उस पर राइट-क्लिक करें और “{folder}” चुनें। फ़ोटो के लिए “{containing}” चुनें। Twinly सिर्फ़ फ़ोल्डर का पथ भेजता है और फ़ाइल नहीं चलाता।",
+      "Чтобы начать в подпапке, щёлкните по ней правой кнопкой и выберите «{folder}». Для фото выберите «{containing}». Twinly передаёт путь к папке, не запуская файл.",
+      "Pour démarrer dans un sous-dossier, faites un clic droit dessus et choisissez « {folder} ». Pour une photo, choisissez « {containing} ». Twinly transmet le chemin du dossier sans exécuter le fichier.",
+      "Para começar em uma subpasta, clique nela com o botão direito e escolha “{folder}”. Para uma foto, escolha “{containing}”. O Twinly envia o caminho da pasta sem executar o arquivo."
     ],
     "note": [
       "⌘ 是 Command，⌥ 是 Option。部分 Mac 键盘需要同时按住 Fn 才能使用 F 键。在 Twinly 里，用 ⌘R 刷新当前目录。",
@@ -1422,14 +1492,14 @@
       "Um único DMG para Macs com chip Apple ou Intel. Não é preciso ter o Xcode. O app tem assinatura temporária e não foi autenticado pela Apple. Confira o DMG, abra-o e arraste o Twinly para Aplicativos."
     ],
     "manualDescription": [
-      "下载 Twinly 双栏文件管理器，适用于 macOS {systemVersion} 及以上版本。回车打开，F2 改名，F5 复制，F6 移动。通用 DMG 适配 Apple 芯片和 Intel，未经 Apple 公证。",
-      "Twinly is a dual-pane file manager for macOS {systemVersion}+. Enter opens, F2 renames, F5 copies and F6 moves. Universal DMG without Apple notarization.",
-      "Twinly, gestor de archivos de doble panel para macOS {systemVersion} o posterior. Intro abre, F2 renombra, F5 copia y F6 mueve. DMG universal sin notarización de Apple.",
-      "Twinly مدير ملفات بلوحتين لنظام macOS {systemVersion} أو أحدث. اضغط على Enter للفتح وF2 لتغيير الاسم وF5 للنسخ وF6 للنقل. ملف DMG موحّد لإصدار لم توثّقه Apple.",
-      "macOS {systemVersion}+ के लिए Twinly दो पैनल वाला फ़ाइल मैनेजर है। Enter से खोलें, F2 से नाम बदलें, F5 से कॉपी और F6 से मूव करें। यूनिवर्सल DMG बिना Apple नोटराइज़ेशन के।",
-      "Twinly — двухпанельный файловый менеджер для macOS {systemVersion}+. Enter открывает, F2 меняет имя, F5 копирует, F6 перемещает. Универсальный DMG без нотарификации Apple.",
-      "Twinly gère vos fichiers sur deux volets sous macOS {systemVersion} ou ultérieur. Entrée ouvre, F2 renomme, F5 copie et F6 déplace. DMG universel sans notarisation Apple.",
-      "O Twinly gerencia arquivos em dois painéis no macOS {systemVersion} ou posterior. Enter abre, F2 renomeia, F5 copia e F6 move. DMG universal sem autenticação da Apple."
+      "Twinly 是 macOS {systemVersion} 及以上版本的双栏文件管理器，回车打开文件，F2 改名。当前源码版支持在 Tabby 中打开文件夹。通用 DMG 适配 Apple 芯片和 Intel，未经 Apple 公证。",
+      "Twinly is a dual-pane file manager for macOS {systemVersion}+. Enter opens, F2 renames. Source builds can open folders in Tabby. The universal DMG is not notarized by Apple.",
+      "Twinly gestiona archivos en dos paneles en macOS {systemVersion} o posterior. Compila el código fuente para abrir carpetas en Tabby. DMG universal sin notarización de Apple.",
+      "يدير Twinly ملفاتك في لوحتين على macOS {systemVersion} أو أحدث. تتيح النسخة المبنية من المصدر فتح المجلدات في Tabby. ملف DMG موحّد لإصدار لم توثّقه Apple.",
+      "macOS {systemVersion}+ के लिए Twinly दो पैनल वाला फ़ाइल मैनेजर है। सोर्स से बने ऐप में फ़ोल्डर Tabby में खोलें। यूनिवर्सल DMG को Apple ने नोटराइज़ नहीं किया है।",
+      "Twinly — двухпанельный файловый менеджер для macOS {systemVersion}+. Сборка из исходников открывает папки в Tabby. Универсальный DMG без нотарификации Apple.",
+      "Twinly gère vos fichiers dans deux volets sous macOS {systemVersion} ou ultérieur. La version compilée depuis les sources ouvre les dossiers dans Tabby. DMG universel sans notarisation Apple.",
+      "O Twinly gerencia arquivos em dois painéis no macOS {systemVersion} ou posterior. Compile o código-fonte para abrir pastas no Tabby. DMG universal sem autenticação da Apple."
     ],
     "manualUpdates": [
       "Twinly 菜单中的“检查更新…”只查询正式版。此版本不会自动安装更新，请从官网下载后手动安装。在线演示仅模拟更新。",

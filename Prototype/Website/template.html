@@ -162,7 +162,14 @@
           <div><dt>{{keyPane}}</dt><dd><kbd>Tab</kbd></dd></div>
           <div><dt>{{keyCut}}</dt><dd dir="ltr"><kbd aria-label="Command">⌘</kbd><kbd>X</kbd><span>{{then}}</span><kbd aria-label="Command">⌘</kbd><kbd>V</kbd></dd></div>
           <div><dt>{{keyNew}}</dt><dd dir="ltr"><kbd aria-label="Option">⌥</kbd><kbd aria-label="Command">⌘</kbd><kbd>N</kbd></dd></div>
+          <div><dt>{{keyCopyPath}}</dt><dd dir="ltr"><kbd aria-label="Shift">⇧</kbd><kbd aria-label="Command">⌘</kbd><kbd>C</kbd></dd></div>
+          <div><dt><a href="#faq-terminal">{{keyTerminal}}</a></dt><dd dir="ltr"><kbd aria-label="Option">⌥</kbd><kbd aria-label="Command">⌘</kbd><kbd>T</kbd></dd></div>
         </dl>
+        <p class="terminal-intro">{{terminalIntro}}
+          {{#terminalSource}}
+          {{terminalLegacy}} <a href="#build" data-event="install_click">{{build}}</a>
+          {{/terminalSource}}
+        </p>
         <p class="note">{{note}}</p>
       </div>
     </section>
@@ -332,6 +339,7 @@ open dist/Twinly-{{sourceVersion}}-universal.dmg</code></pre>
           <a href="#step-2">{{paneStep2Title}}</a>
           <a href="#step-3">{{paneStep3Title}}</a>
           <a href="#conflicts">{{paneConflictTitle}}</a>
+          <a href="#terminal">{{terminalTitle}}</a>
           <a href="#practice">{{guidePractice}}</a>
           {{/pane}}
         </nav>
@@ -374,6 +382,20 @@ open dist/Twinly-{{sourceVersion}}-universal.dmg</code></pre>
           <section id="step-2" class="step"><h2>{{paneStep2Title}}</h2><p>{{paneStep2Body}}</p></section>
           <section id="step-3" class="step"><h2>{{paneStep3Title}}</h2><p>{{paneStep3Body}}</p></section>
           <section id="conflicts"><h2>{{paneConflictTitle}}</h2><p>{{paneConflictBody}}</p></section>
+          <section id="terminal">
+            <h2>{{terminalTitle}}</h2>
+            <p>{{terminalExample}}</p>
+            <p>{{terminalTarget}}</p>
+            {{#terminalSource}}
+            <p class="note">{{terminalLegacy}}</p>
+            {{/terminalSource}}
+            <div class="support">
+              <a href="{{homePath}}#faq-terminal">{{terminalQ}}</a>
+              {{#terminalSource}}
+              <a href="{{homePath}}#build" data-event="install_click">{{build}}</a>
+              {{/terminalSource}}
+            </div>
+          </section>
           <section id="practice" class="practice">
             <img src="/images/aurora.jpg" alt="" width="108" height="84" loading="lazy">
             <h2>{{guidePractice}}</h2><p>{{paneTip}}</p>
