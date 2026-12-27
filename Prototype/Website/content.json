@@ -1571,6 +1571,16 @@
       "Un seul DMG pour les Mac à puce Apple ou Intel. Pas besoin de Xcode. L’app porte une signature ad hoc et Apple ne l’a pas notariée. Vérifiez le DMG, ouvrez-le et glissez Twinly dans Applications.",
       "Um único DMG para Macs com chip Apple ou Intel. Não é preciso ter o Xcode. O app tem assinatura temporária e não foi autenticado pela Apple. Confira o DMG, abra-o e arraste o Twinly para Aplicativos."
     ],
+    "sizesDescription": [
+      "Twinly 是适用于 macOS {systemVersion} 及以上版本的双栏文件管理器。默认在后台统计子文件夹大小，按 ⌥⌘T 可在 Tabby 或系统终端中打开当前目录。通用 DMG 适配 Apple 芯片和 Intel，未经 Apple 公证。",
+      "Twinly is a dual-pane file manager for macOS {systemVersion}+. It shows folder sizes by default. Press ⌥⌘T for Tabby or Terminal. Apple has not notarized the universal DMG.",
+      "Twinly para macOS {systemVersion}+ muestra el tamaño de las carpetas en dos paneles de forma automática. Abre Tabby o Terminal con ⌥⌘T. DMG universal sin notarización de Apple.",
+      "يعرض Twinly أحجام المجلدات تلقائيًا في لوحتين على macOS {systemVersion} أو أحدث. افتح المجلد الحالي في Tabby أو طرفية Mac. ملف DMG موحّد لإصدار لم توثّقه Apple.",
+      "macOS {systemVersion}+ के लिए Twinly दो पैनल में फ़ोल्डर का आकार अपने आप दिखाता है। ⌥⌘T से Tabby या Terminal खोलें। यूनिवर्सल DMG को Apple ने नोटराइज़ नहीं किया है।",
+      "Twinly для macOS {systemVersion}+ автоматически показывает размеры папок в двух панелях. По ⌥⌘T открывается Tabby или Терминал. Универсальный DMG без нотарификации Apple.",
+      "Twinly pour macOS {systemVersion} ou ultérieur affiche par défaut la taille des dossiers dans deux volets. Ouvrez Tabby ou Terminal avec ⌥⌘T. DMG universel sans notarisation Apple.",
+      "O Twinly para macOS {systemVersion} ou posterior mostra o tamanho das pastas automaticamente em dois painéis. Abra o Tabby ou o Terminal com ⌥⌘T. DMG universal sem autenticação da Apple."
+    ],
     "manualDescription": [
       "Twinly 是适用于 macOS {systemVersion} 及以上版本的双栏文件管理器。回车打开文件，F2 改名，⌥⌘T 在 Tabby 或系统终端中打开当前目录。通用 DMG 适配 Apple 芯片和 Intel，未经 Apple 公证。",
       "Twinly is a dual-pane file manager for macOS {systemVersion}+. Press ⌥⌘T to open a folder in Tabby or Terminal. The universal DMG is not notarized by Apple.",
@@ -1750,6 +1760,16 @@
       "Выберите «Проверить обновления» в меню Twinly или включите ежедневную проверку в разделе «Настройки → Обновление ПО». Обычно установка требует подтверждения. Можно включить автозагрузку и установку при выходе. При работе с файлами перезапуска не будет.",
       "Dans Twinly, choisissez Rechercher des mises à jour ou activez la vérification quotidienne dans Réglages → Mise à jour logicielle. L’installation demande confirmation sauf si vous optez pour le téléchargement automatique et l’installation à la fermeture. Aucun redémarrage pendant les opérations sur les fichiers.",
       "No menu Twinly, escolha Verificar atualizações ou ative a consulta diária em Ajustes → Atualização de software. Por padrão, você confirma a instalação. Também pode ativar o download automático e a instalação ao sair. Operações de arquivos impedem a reinicialização."
+    ],
+    "sizesNotes": [
+      "打开目录后，Twinly 先显示列表，默认在后台统计子文件夹大小。菜单图标和文字分列对齐，∑ 所在行的右侧显示「{on}」或「{off}」。再次点按已展开的「{settings}」不会更改任何选项。",
+      "Twinly shows the file list first and calculates subfolder sizes in the background by default. Menu icons and labels line up in separate columns. The ∑ row shows “{on}” or “{off}” on the right. Clicking “{settings}” again while its submenu is open leaves your settings unchanged.",
+      "Twinly muestra primero la lista y calcula por defecto el tamaño de las subcarpetas en segundo plano. Los iconos y los nombres del menú se alinean en columnas. La fila ∑ indica «{on}» o «{off}» a la derecha. Volver a pulsar «{settings}» con el submenú abierto no cambia ninguna opción.",
+      "يعرض Twinly قائمة الملفات أولًا ويحسب أحجام المجلدات الفرعية تلقائيًا في الخلفية. تصطف رموز القائمة وتسمياتها في عمودين، ويعرض صف ∑ الحالة «{on}» أو «{off}». لا تتغيّر الخيارات عند النقر مجددًا على «{settings}» والقائمة الفرعية مفتوحة.",
+      "Twinly पहले फ़ाइलों की सूची दिखाता है और बैकग्राउंड में सबफ़ोल्डर का आकार अपने आप गिनता है। मेनू में आइकन और नाम अलग-अलग कॉलम में दिखते हैं। ∑ वाली पंक्ति में दाईं ओर “{on}” या “{off}” दिखता है। सबमेनू खुला हो तो “{settings}” पर दोबारा क्लिक करने से कोई सेटिंग नहीं बदलती।",
+      "Twinly сначала показывает список файлов и по умолчанию вычисляет размеры вложенных папок в фоновом режиме. Значки и подписи в меню выровнены по столбцам. Справа в строке ∑ указано «{on}» или «{off}». Повторное нажатие на «{settings}» при открытом подменю не меняет настройки.",
+      "Twinly affiche d’abord la liste des fichiers et calcule par défaut la taille des sous-dossiers en arrière-plan. Les icônes et les libellés des menus sont alignés sur deux colonnes. La ligne ∑ indique « {on} » ou « {off} » à droite. Cliquer à nouveau sur « {settings} » quand le sous-menu est ouvert ne modifie aucun réglage.",
+      "O Twinly mostra primeiro a lista de arquivos e, por padrão, calcula o tamanho das subpastas em segundo plano. Ícones e nomes dos menus ficam alinhados em colunas. A linha ∑ mostra “{on}” ou “{off}” à direita. Clicar novamente em “{settings}” com o submenu aberto não altera as opções."
     ],
     "terminalNotes": [
       "按 ⌥⌘T 在 Tabby 或系统「终端」中打开当前文件夹。点工具栏终端按钮旁的箭头，也可以用 VS Code 等应用打开项目。桌面双击改为只检查「辅助功能」权限。",

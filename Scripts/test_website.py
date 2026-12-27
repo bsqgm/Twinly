@@ -522,20 +522,35 @@ class ManualDownloadTests(unittest.TestCase):
                         self.assertEqual(len(page.all("a", href=link)), int(legacy))
 
     def test_folder_size_defaults_match_the_download(self):
-        # 让下载包与源码同版本，检查旧安装包、后续构建和仅源码三种状态。
-        for version, build, manual in (("0.3.1", 6, True), ("0.3.2", 7, True),
-                                       ("0.3.2", 8, False), ("0.3.2", None, False)):
+        # 旧安装包与源码可有相同版本号。默认开关、下载摘要和更新日志都以实际构建为准。
+        for version, build, manual in (("0.3.1", 6, True), ("0.3.2", 7, True), ("0.3.2", 8, False),
+                                       ("0.3.3", 8, False), ("0.3.3", None, False)):
             record = {**self.record, "version": version, "build": build} if build else {}
-            with patch.multiple(web, MANUAL=releases.manual_download(record), RELEASES=[], VERSION=version):
+            item = releases.manual_download(record)
+            with patch.multiple(web, MANUAL=item, RELEASES=[], VERSION=version, SOURCE_VERSION="0.3.3"):
                 words = web.translations()
                 facts = web.facts(words)
                 self.assertIn(words["en"]["sizesA"], facts)
+                self.assertEqual(words["en"]["sizesNotes"] in facts, not manual)
                 for lang, t in words.items():
                     with self.subTest(version=version, build=build, lang=lang):
                         self.assertIn(version, t["sizesManual"])
                         self.assertEqual(t["sizesA"], t["sizesManual" if manual else "sizesAuto"])
-                        for page in ("home", "pane"):
-                            html = web.render(lang, t, page=page)
+                        home = web.render(lang, t)
+                        notes = home.split('<section id="releases"', 1)[1].split("</section>", 1)[0]
+                        visible = unescape(re.sub(r"<[^>]*>", "", notes))
+                        self.assertIn("Twinly " + version, visible)
+                        self.assertEqual(t["sizesNotes"] in visible, not manual)
+                        self.assertEqual(t["terminalNotes"] in visible, build == 7)
+                        if not manual:
+                            for label in ("∑", t["statusOn"], t["statusOff"], t["viewSettings"]):
+                                self.assertIn(label, visible)
+                        if item:
+                            self.check_download_sections(home, t, item)
+                            self.assertEqual(t["description"] == t["sizesDescription"], not manual)
+                            self.assertEqual(Page(home).one("meta", property="og:description")["content"], t["description"])
+                            self.assertIn(t["manualUpdates"], visible)
+                        for html in (home, web.render(lang, t, page="pane")):
                             body = unescape(re.sub(r"<[^>]+>", "", html.split("<body", 1)[1]))
                             self.assertEqual(t["sizesManual"] in body, manual)
                             self.assertEqual(t["sizesAuto"] in body, not manual)
@@ -545,10 +560,11 @@ class ManualDownloadTests(unittest.TestCase):
     def test_terminal_notice_matches_the_download(self):
         # 源码和旧包可以同版本。只在旧包仍提供下载时提示单独构建，不能把新功能写进旧包的功能清单。
         for version, build, preview, legacy in (("0.3.1", 6, 1, True), ("0.3.1", 7, 2, False),
-                                                ("0.3.2", 7, 1, False), ("0.3.2", None, None, False)):
+                                                ("0.3.2", 7, 1, False), ("0.3.3", 8, 1, False),
+                                                ("0.3.3", None, None, False)):
             record = {**self.record, "version": version, "build": build, "preview": preview} if build else {}
             item = releases.manual_download(record)
-            with patch.multiple(web, MANUAL=item, RELEASES=[], VERSION=version, SOURCE_VERSION="0.3.2"):
+            with patch.multiple(web, MANUAL=item, RELEASES=[], VERSION=version, SOURCE_VERSION="0.3.3"):
                 words = web.translations()
                 facts = web.facts(words)
                 self.assertEqual(words["en"]["terminalLegacy"] in facts, legacy)
@@ -563,13 +579,13 @@ class ManualDownloadTests(unittest.TestCase):
                         notes = home.split('<section id="releases"', 1)[1].split("</section>", 1)[0]
                         visible = unescape(re.sub(r"<[^>]*>", "", notes))
                         self.assertEqual(t["manualNotes"] in visible, legacy)
-                        self.assertEqual(t["terminalNotes"] in visible, not legacy)
-                        if lang == "ar" and not legacy:
+                        self.assertEqual(t["terminalNotes"] in visible, build == 7)
+                        if lang == "ar" and build == 7:
                             self.assertIn('<bdi dir="ltr">⌥⌘T</bdi>', notes)
                         if item:
                             self.check_download_sections(home, t, item)
-                            expected = t["legacyManualDescription" if legacy else "manualDescription"]
-                            self.assertEqual(t["description"], expected)
+                            expected = {6: "legacyManualDescription", 7: "manualDescription", 8: "sizesDescription"}
+                            self.assertEqual(t["description"], t[expected[build]])
                         self.assertEqual(t["paneDescription"] == t["legacyPaneDescription"], legacy)
                         for html, key, description in ((home, 'id="shortcuts"', t["description"]),
                                                        (guide, 'id="terminal"', t["paneDescription"])):

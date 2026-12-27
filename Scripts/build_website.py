@@ -67,6 +67,11 @@ def terminal_needs_source(item: releases.Download | None) -> bool:
     return item is not None and item.build <= 6
 
 
+def automatic_folder_sizes(item: releases.Download | None) -> bool:
+    """构建 8 起默认统计。仅提供源码时，说明当前代码的行为。"""
+    return item is None or item.build >= 8
+
+
 VERSION = website_download().version if website_download() else SOURCE_VERSION
 TEMPLATE = (WEB / "template.html").read_text(encoding="utf-8")
 PREVIEW = WEB / "index.html"
@@ -107,6 +112,7 @@ def translations() -> dict[str, dict[str, str]]:
             "tabbyContaining": "在 {0} 中打开所在文件夹",
             "sizeColumn": "大小", "moreActions": "更多操作",
             "measure": "统计文件夹大小", "measureHere": "统计此目录下的文件夹大小",
+            "statusOn": "已开启", "statusOff": "已关闭", "viewSettings": "显示与设置",
         }),
         ("Prototype/Translations.json", {
             "projects": "设计项目", "exports": "交付文件", "references": "参考素材",
@@ -122,7 +128,7 @@ def translations() -> dict[str, dict[str, str]]:
 
     # 分开替换源码和正式包的最低系统，保留各语言的词序和「及以上」写法。
     item = website_download()
-    download_keys = ("requires", "manualDescription", "legacyManualDescription")
+    download_keys = ("requires", "sizesDescription", "manualDescription", "legacyManualDescription")
     for key in ("description", "requirements", *download_keys):
         minimum = minimum_system() if key in download_keys else INFO["LSMinimumSystemVersion"]
         if any(text.count("{systemVersion}") != 1 for text in messages[key]):
@@ -141,7 +147,10 @@ def translations() -> dict[str, dict[str, str]]:
     elif MANUAL:
         messages["requirements"] = [f"{os} · {step}" for os, step in zip(messages["requires"], messages["manualInfo"])]
         messages["updatesA"] = messages["manualUpdates"]
-        messages["description"] = messages["legacyManualDescription" if needs_source else "manualDescription"]
+        if automatic_folder_sizes(item):
+            messages["description"] = messages["sizesDescription"]
+        else:
+            messages["description"] = messages["legacyManualDescription" if needs_source else "manualDescription"]
         messages["download"] = messages["manualDownload"]
 
     # 主页问答直接复用对应指南的可见回答，避免改了正文却漏改搜索摘要。
@@ -160,6 +169,8 @@ def translations() -> dict[str, dict[str, str]]:
         "gestureSettings": {"{gestures}": messages["gestureTitle"]},
         "sizesManual": {"{version}": [VERSION] * len(LOCALES), "{measure}": messages["measure"]},
         "sizesAuto": {"{measure}": messages["measure"]},
+        "sizesNotes": {"{on}": messages["statusOn"], "{off}": messages["statusOff"],
+                       "{settings}": messages["viewSettings"]},
         "sizesExample": {"{projects}": messages["projects"], "{branding}": messages["branding"],
                          "{size}": messages["sizeColumn"], "{more}": messages["moreActions"],
                          "{here}": messages["measureHere"]},
@@ -176,8 +187,7 @@ def translations() -> dict[str, dict[str, str]]:
     for key, slots in replacements.items():
         for placeholder, labels in slots.items():
             messages[key] = [text.replace(placeholder, label) for text, label in zip(messages[key], labels)]
-    # 构建 7 的安装包与开发中的源码同为 0.3.2，只有安装包仍需手动开启统计。
-    messages["sizesA"] = messages["sizesManual" if item and item.build <= 7 else "sizesAuto"]
+    messages["sizesA"] = messages["sizesAuto" if automatic_folder_sizes(item) else "sizesManual"]
     if needs_source:
         # 安装限制也出现在问答摘要中，避免搜索结果把源码能力误标为下载包功能。
         messages["terminalA"] = [
@@ -332,11 +342,13 @@ def metadata(lang: str, t: dict[str, str], verification: str, *, page: str, cand
 def release_section(lang: str, texts: dict[str, str]) -> str:
     """历史版本直接下载到对应的版本标签。更新说明是纯文本，不能向页面插入 HTML。"""
     if not RELEASES and MANUAL:
-        # 最初的预览包使用对话框，之后支持原地改名，构建 7 开始可将文件夹交给终端。
+        # 下载记录回退时，保留各批次实际提供的功能说明。
         if uses_name_dialog(MANUAL):
             notes = texts["manualDialogNotes"]
         elif terminal_needs_source(MANUAL):
             notes = texts["manualNotes"]
+        elif automatic_folder_sizes(MANUAL):
+            notes = texts["sizesNotes"]
         else:
             notes = texts["terminalNotes"]
         return (
@@ -346,7 +358,7 @@ def release_section(lang: str, texts: dict[str, str]) -> str:
         )
     if not RELEASES:
         return (f'<p><strong>{texts["noRelease"]}</strong></p>'
-                f'<p><bdi>Twinly {escape(SOURCE_VERSION)}</bdi> · {texts["terminalNotes"]}</p>')
+                f'<p><bdi>Twinly {escape(SOURCE_VERSION)}</bdi> · {texts["sizesNotes"]}</p>')
     rows = []
     for i, item in enumerate(RELEASES):
         label = f'Twinly {item.version} · macOS {item.minimum}+ · {item.length / 1048576:.1f} MB'
@@ -529,6 +541,7 @@ def facts(translated: dict[str, dict[str, str]]) -> str:
         "", "## Installation and sources", "", en["requirements"], "",
         f"- [Installation]({URLS['en']}#install)",
         "", en["updatesA"], "", en["reinstallA"], "",
+        *([f"Twinly {VERSION} · {en['sizesNotes']}", ""] if not RELEASES and automatic_folder_sizes(item) else []),
         f"- [Release notes]({URLS['en']}#releases)",
         *([f"- [Download Twinly {VERSION}]({item.url})"] if item else []),
         *([f"- SHA-256: {item.sha256}", en["manualSafety"]] if isinstance(item, releases.ManualDownload) else []),
