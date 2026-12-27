@@ -30,7 +30,7 @@
 - **在当前文件夹新建文件。** 右键点空白处，选「新建文件」或「从模板新建」。可以直接建 Word、Excel、PowerPoint 文档，也能[导入自己的合同或周报模板](Docs/Guide.md#新建文件和模板)。
 - **改名时保留扩展名。** 选中 `报告.pdf` 后按 F2，默认只选中「报告」。也可以选中后稍等一下，再点文件名。
 - **直接粘贴路径。** 双击地址栏或按 F4，粘贴目录路径就能跳转。粘贴文件路径会打开所在目录并选中文件。单击当前目录名即可复制路径。
-- **查看文件夹大小。** 当前源码版和[在线体验](https://twinly-mac.pages.dev/demo/?lang=zh-Hans&example=photos)默认显示子文件夹大小。点「更多操作」里 ∑ 所在的行，可[关闭或重新开启当前目录的统计](Docs/Guide.md#文件夹大小)。0.3.2 手动安装版需要先在排序菜单里开启。
+- **查看文件夹大小。** 从 0.3.3 起，Twinly 和[在线体验](https://twinly-mac.pages.dev/demo/?lang=zh-Hans&example=photos)默认显示子文件夹大小。点「更多操作」里 ∑ 所在的行，可[关闭或重新开启当前目录的统计](Docs/Guide.md#文件夹大小)。
 - **在项目目录打开 Tabby。** 点一下项目所在的栏，按 ⌥⌘T 或点工具栏的终端按钮。默认优先使用 Tabby，未安装时使用系统「终端」。点旁边的箭头可临时用 VS Code、Cursor 等应用打开该目录。
 - **双击标题栏最大化。** 窗口铺满可用桌面，菜单栏和程序坞仍可用。再双击一次，回到原来的大小和位置。
 - **下次打开，接着上次整理。** 左栏用列表看文稿，右栏用大图标挑照片。Twinly 会分别记住每个标签页的目录、视图、排序和图标大小，重新启动时恢复窗口布局。
@@ -65,15 +65,15 @@
 
 ## 安装
 
-[从官网下载 Twinly](https://twinly-mac.pages.dev/#install) · [GitHub 上的 0.3.2 手动安装版](https://github.com/bsqgm/Twinly/releases/tag/v0.3.2-preview.1)
+[从官网下载 Twinly](https://twinly-mac.pages.dev/#install) · [GitHub 上的 0.3.3 手动安装版](https://github.com/bsqgm/Twinly/releases/tag/v0.3.3-preview.1)
 
-Twinly 0.3.2（构建号 7）支持 **macOS 13 及以上版本**。Apple 芯片和 Intel 电脑使用同一个 DMG，无需安装 Xcode。此手动安装版使用临时签名，**未经 Apple 公证**。
+Twinly 0.3.3（构建号 8）支持 **macOS 13 及以上版本**。Apple 芯片和 Intel 电脑使用同一个 DMG，无需安装 Xcode。此手动安装版使用临时签名，**未经 Apple 公证**。
 
-1. 下载 `Twinly-0.3.2-universal.dmg`，按[使用指南](Docs/Guide.md#下载与安装)核对官网列出的 SHA-256。结果不符时请勿打开。
+1. 下载 `Twinly-0.3.3-universal.dmg`，按[使用指南](Docs/Guide.md#下载与安装)核对官网列出的 SHA-256。结果不符时请勿打开。
 2. 如果已在使用 Twinly，等文件操作完成后按 ⌘Q 退出。打开 DMG，把 **Twinly** 拖到「应用程序」，再从那里启动。
 3. 如果 macOS 提示无法验证开发者，请先核实来源并阅读 [Apple 的说明](https://support.apple.com/zh-cn/guide/mac-help/mh40616/mac)。遇到损坏或恶意软件警告时，请停止安装。
 
-从 0.3.1 升级到 0.3.2 也请按上面的步骤手动安装。「Twinly → 检查更新…」仅查询正式版本，不会自动下载安装。详见[软件更新与重装](Docs/Guide.md#软件更新与重装)。
+从 0.3.2 或更早版本升级到 0.3.3 也请按上面的步骤手动安装。「Twinly → 检查更新…」仅查询正式版本，不会自动下载安装。详见[软件更新与重装](Docs/Guide.md#软件更新与重装)。
 
 ### 从源码构建
 
@@ -85,7 +85,7 @@ Twinly 0.3.2（构建号 7）支持 **macOS 13 及以上版本**。Apple 芯片�
 git clone https://github.com/bsqgm/Twinly.git &&
 cd Twinly &&
 bash Scripts/package.sh &&
-open dist/Twinly-0.3.2-universal.dmg
+open dist/Twinly-0.3.3-universal.dmg
 ```
 
 本地构建完成后同样将 **Twinly** 拖到「应用程序」并从那里启动。没有配置开发证书时默认使用临时签名，未经 Apple 公证。重新编译临时签名版或更换签名身份时，系统可能再次询问文件夹权限。
@@ -106,7 +106,7 @@ open dist/Twinly-0.3.2-universal.dmg
 
 首次打开时，左栏是「个人」，右栏是「文稿」。点左下角的齿轮可打开设置，调整窗口恢复或选择是否启用桌面文件夹双击、默认文件查看器和登录启动。日常整理文件无需启用这些系统选项。
 
-想直接双击桌面文件夹进入 Twinly，请单独开启「双击桌面文件夹时使用 Twinly」，允许辅助功能并确认「已连接 Finder」。0.3.2 无需单独允许输入监控，首次访问桌面时可能需要允许文件夹访问。系统已允许但更新后仍打开 Finder 时，参见[重新核对当前版本的授权](Docs/Guide.md#双击桌面文件夹仍然打开-finder)。
+想直接双击桌面文件夹进入 Twinly，请单独开启「双击桌面文件夹时使用 Twinly」，允许辅助功能并确认「已连接 Finder」。从 0.3.2 起无需单独允许输入监控，首次访问桌面时可能需要允许文件夹访问。系统已允许但更新后仍打开 Finder 时，参见[重新核对当前版本的授权](Docs/Guide.md#双击桌面文件夹仍然打开-finder)。
 
 - **拖到地址栏只定位，拖到另一栏的文件区默认复制。** 在 Twinly 内拖动时，按住 Shift 松手可移动文件。
 - **遇到同名文件不会覆盖。** 复制会自动取副本名，移动或改名会跳过冲突项并提示。删除需确认，文件会进入系统废纸篓。
