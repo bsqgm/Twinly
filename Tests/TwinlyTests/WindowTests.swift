@@ -5,6 +5,38 @@ import XCTest
 /// 直接创建应用自己的窗口并渲染内容视图。既不抓取桌面，也不需要系统录屏和辅助功能权限。
 final class WindowTests: XCTestCase {
     @MainActor
+    func testNarrowListKeepsSizeAndNameColumnsAligned() throws {
+        _ = NSApplication.shared
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: false)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let pane = BrowserPane(start: root, mode: .list)
+        let entry = Entry(url: root.appendingPathComponent("项目"), name: "项目", folder: true,
+                          symbolic: false, modified: nil, bytes: 4096, tag: 0)
+        pane.board.display([entry], at: root, mode: .list, selection: [], offset: 0)
+        let name = try XCTUnwrap(pane.sortHeaders.first { $0.key == .name })
+        let modified = try XCTUnwrap(pane.sortHeaders.first { $0.key == .modified })
+        let size = try XCTUnwrap(pane.sortHeaders.first { $0.key == .size })
+        for w: CGFloat in [600, 405, 404, 340, 310, 309, 250, 225, 224, 560] {
+            pane.place(0, 0, w, 480)
+            pane.layoutSubtreeIfNeeded()
+            let width = pane.board.width
+            XCTAssertEqual(modified.isHidden, width < 310)
+            XCTAssertEqual(size.isHidden, width < 225)
+            XCTAssertLessThan(pane.board.nameRect(pane.board.cell(0)).maxX, name.frame.maxX)
+            for header in pane.sortHeaders where !header.isHidden {
+                XCTAssertLessThanOrEqual(header.down.frame.maxX, header.bounds.maxX)
+            }
+            if !size.isHidden {
+                XCTAssertEqual(size.frame.maxX, width)
+                XCTAssertGreaterThanOrEqual(size.bounds.width, 82)
+                XCTAssertEqual(name.frame.maxX, modified.isHidden ? size.frame.minX : modified.frame.minX)
+                XCTAssertFalse(pane.board.hitsName(NSPoint(x: size.frame.midX, y: pane.board.cell(0).midY), at: 0))
+            }
+        }
+    }
+
+    @MainActor
     func testAddressBarFollowsAppearanceChanges() throws {
         _ = NSApplication.shared
         for theme in [NSAppearance.Name.aqua, .darkAqua, .aqua] {
@@ -194,8 +226,9 @@ final class WindowTests: XCTestCase {
         XCTAssertNil(settingsMenu.item(withTitle: L("查看废纸篓")))
         // 使用同一份应用菜单，覆盖窗口真正启动时的命令绑定。
         let previousMenu = NSApp.windowsMenu
-        let menu = TwinlyApp().makeMenu(host)
-        defer { NSApp.windowsMenu = previousMenu }
+        let app = TwinlyApp()
+        let menu = app.makeMenu(host)
+        defer { NSApp.windowsMenu = previousMenu; withExtendedLifetime(app) {} }
         XCTAssertTrue(menu.items.contains { $0.submenu?.item(withTitle: L("编辑路径"))?.keyEquivalent == "l" })
         host.start()
         try await waitFor { host.left.board.items.count == 15 && host.right.board.items.count == 12 }
@@ -259,6 +292,9 @@ final class WindowTests: XCTestCase {
         try draw(host.root)
         try await Task.sleep(nanoseconds: 650_000_000)
         try draw(host.root, name: "Twinly-Light")
+        window.appearance = NSAppearance(named: .darkAqua)
+        try draw(host.root, name: "Twinly-Dark")
+        window.appearance = NSAppearance(named: .aqua)
         // 仅渲染窗口内容视图的编辑状态，图片不包含用户文件和实际访达窗口。
         host.renameSelection()
         XCTAssertTrue(host.inlineName.board === host.left.board)
@@ -306,7 +342,7 @@ final class WindowTests: XCTestCase {
         XCTAssertEqual(host.left.parents.last?.selectedItem?.name, "设计项目")
         window.appearance = NSAppearance(named: .darkAqua)
         host.root.layoutSubtreeIfNeeded()
-        try draw(host.root, name: "Twinly-Dark")
+        try draw(host.root, name: "Twinly-Columns-Dark")
         host.left.changeMode(.list)
         host.root.layoutSubtreeIfNeeded()
 

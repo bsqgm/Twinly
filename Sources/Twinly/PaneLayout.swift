@@ -1,5 +1,16 @@
 import AppKit
 
+/// 表头、行内文字和重命名编辑框共享分界线。窄栏优先给大小留位，再决定能否同时显示日期。
+struct ListColumns {
+    let modified: CGFloat
+    let size: CGFloat
+
+    init(width: CGFloat) {
+        size = width >= 225 ? min(floor(width * 0.82), width - 82) : width
+        modified = width >= 310 ? min(floor(width * 0.56), size - 96) : size
+    }
+}
+
 /// 三个列头共用同一套按钮，标题和两个方向各自拥有焦点、提示和点击区域。
 final class SortHeader: Surface {
     weak var pane: BrowserPane?
@@ -15,6 +26,7 @@ final class SortHeader: Surface {
         super.init(frame: .zero)
         install(label, up, down)
         label.isBordered = false
+        label.cell?.lineBreakMode = .byTruncatingTail
         label.bezelStyle = .regularSquare
         label.title = order.title
         label.alignment = .left
@@ -59,7 +71,8 @@ final class SortHeader: Surface {
         // 窄列先缩小间距和箭头，给“修改时间”保留完整文字宽度。
         let padding: CGFloat = bounds.width < 110 ? 4 : 10
         let arrow: CGFloat = bounds.width < 110 ? 17 : 20
-        let titleWidth: CGFloat = key == .modified ? 52 : 29
+        let natural = ceil(label.attributedTitle.size().width) + 6
+        let titleWidth = min(max(0, bounds.width - 2 * (padding + arrow)), natural)
         let x = key == .size ? max(padding, bounds.width - padding - titleWidth - 2 * arrow) : padding
         label.place(x, 2, titleWidth, 25)
         up.place(x + titleWidth, 3, arrow, 22)
@@ -137,9 +150,8 @@ extension BrowserPane: NSTextFieldDelegate {
         if board.scroll.scrollerStyle == .legacy, let scroller = board.scroll.verticalScroller, !scroller.isHidden {
             w = max(0, w - scroller.frame.width)
         }
-        let modified = w >= 310 ? floor(w * 0.56) : w
-        let size = w >= 405 ? floor(w * 0.82) : w
-        let edges: [CGFloat] = [0, modified, size, w]
+        let columns = ListColumns(width: w)
+        let edges: [CGFloat] = [0, columns.modified, columns.size, w]
         for (i, header) in sortHeaders.enumerated() {
             header.isHidden = tab.view != .list || edges[i] == edges[i + 1]
             header.place(edges[i], headingY, edges[i + 1] - edges[i], 29)

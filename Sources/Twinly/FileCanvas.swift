@@ -88,7 +88,6 @@ final class FileCanvas: Surface, NSDraggingSource {
             "↗".paint(iconRect.offsetBy(dx: -3, dy: 6), font: .boldSystemFont(ofSize: 11), color: .secondaryLabelColor)
         }
         let slot = board.nameRect(frame)
-        let badges = column || board.width < 310
         let nameEnd = slot.maxX + 9
         if board.pane?.windowHost?.inlineName.paintEditor(for: entry, in: board) != true {
             entry.name.paint(slot, font: board.nameFont, highlight: quickText)
@@ -99,29 +98,30 @@ final class FileCanvas: Surface, NSDraggingSource {
                          font: .systemFont(ofSize: 10.5), color: .secondaryLabelColor)
         }
         paintTag(entry, x: nameEnd, y: frame.midY)
-        if badges {
-            if column && entry.folder {
+        if column {
+            if entry.folder {
                 "›".paint(NSRect(x: frame.maxX - 13, y: frame.minY, width: 12, height: frame.height),
                           font: .systemFont(ofSize: 17), color: .secondaryLabelColor)
             }
             return
         }
-        let age = entry.age()
-        let color = board.pane?.windowHost?.ageColors == true ? Palette.folderAge[age.band] : .secondaryLabelColor
-        let x = floor(board.width * 0.56) + 10
-        let showSize = board.width >= 405
-        let end = showSize ? board.width * 0.82 : frame.maxX
+        let columns = ListColumns(width: board.width)
         let font = NSFont.systemFont(ofSize: 12)
-        let tinted = board.pane?.windowHost?.ageColors == true
-        let padding: CGFloat = tinted ? 6 : 0
-        let width = min(end - x - 4, ceil((age.text as NSString).size(withAttributes: [.font: font]).width) + 2 * padding)
-        let badge = NSRect(x: x, y: frame.midY - 10, width: width, height: 20)
-        if tinted { badge.paint(color.withAlphaComponent(0.12), radius: 5) }
-        age.text.paint(badge.insetBy(dx: padding, dy: 0), font: font, color: color)
-        if showSize {
+        if columns.modified < columns.size {
+            let age = entry.age()
+            let tinted = board.pane?.windowHost?.ageColors == true
+            let color = tinted ? Palette.folderAge[age.band] : .secondaryLabelColor
+            let x = columns.modified + (columns.size - columns.modified < 110 ? 4 : 10)
+            let padding: CGFloat = tinted ? 6 : 0
+            let width = min(columns.size - x - 4, ceil((age.text as NSString).size(withAttributes: [.font: font]).width) + 2 * padding)
+            let badge = NSRect(x: x, y: frame.midY - 10, width: width, height: 20)
+            if tinted { badge.paint(color.withAlphaComponent(0.12), radius: 5) }
+            age.text.paint(badge.insetBy(dx: padding, dy: 0), font: font, color: color)
+        }
+        if columns.size < board.width {
             let size = board.isMeasuring(entry) ? "…" : entry.sizeText
-            size.paint(NSRect(x: end, y: frame.minY, width: frame.maxX - end - 9, height: frame.height),
-                       font: .systemFont(ofSize: 12), color: .secondaryLabelColor, align: .right)
+            size.paint(NSRect(x: columns.size, y: frame.minY, width: frame.maxX - columns.size - 9, height: frame.height),
+                       font: font, color: .secondaryLabelColor, align: .right)
         }
     }
 

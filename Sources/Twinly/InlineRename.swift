@@ -30,7 +30,8 @@ extension FileBoard {
         }
         let column = mode == .columns
         let start = cell.minX + (column || compact ? 38 : 43)
-        let end = column || width < 310 ? cell.maxX - 17 : floor(width * 0.56) - 9
+        let boundary = ListColumns(width: width).modified
+        let end = column || boundary >= width ? cell.maxX - 17 : boundary - 9
         return NSRect(x: start, y: cell.minY, width: max(0, end - start - 9),
                       height: cell.height - (showsParent ? 14 : 0))
     }
