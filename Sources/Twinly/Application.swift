@@ -133,9 +133,11 @@ final class TwinlyApp: NSObject, NSApplicationDelegate {
         func command(_ action: @escaping (TwinlyWindow) -> Void) -> () -> Void {
             { if let host = front() { action(host) } }
         }
-        func key(_ menu: NSMenu, _ title: String, _ id: ShortcutAction) {
-            let item = menu.add(title, action: command { $0.performShortcut(id) })
+        @discardableResult
+        func key(_ menu: NSMenu, _ title: String, _ id: ShortcutAction) -> NSMenuItem {
+            let item = menu.add(title, icon: id.menuIcon, action: command { $0.performShortcut(id) })
             shortcuts.bind(id, to: item)
+            return item
         }
         let app = group("Twinly")
         app.addItem(withTitle: L("关于 Twinly"), action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
@@ -147,31 +149,24 @@ final class TwinlyApp: NSObject, NSApplicationDelegate {
         app.addItem(withTitle: L("退出 Twinly"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
 
         let file = group(L("文件"))
-        shortcuts.bind(.newWindow, to: file.add(L("新建窗口")) { [weak self] in self?.browsers.create() })
+        shortcuts.bind(.newWindow, to: file.add(L("新建窗口"), icon: ShortcutAction.newWindow.menuIcon) { [weak self] in self?.browsers.create() })
         key(file, L("新建标签页"), .newTab)
-        shortcuts.bind(.closeTab, to: file.add(L("关闭预览或标签页")) { [weak self, weak initial] in
+        shortcuts.bind(.closeTab, to: file.add(L("关闭预览或标签页"), icon: ShortcutAction.closeTab.menuIcon) { [weak self, weak initial] in
             if let panel = NSApp.keyWindow as? LookPanel { panel.close(); return }
             if let key = NSApp.keyWindow, key === self?.settings?.window { key.performClose(nil); return }
             guard let host = initial ?? self?.browsers.front, NSApp.keyWindow === host.window,
                   host.window?.attachedSheet == nil else { return }
             host.performShortcut(.closeTab)
         })
-        key(file, L("恢复关闭的标签页"), .reopen)
+        let reopen = key(file, L("恢复关闭的标签页"), .reopen)
         file.divider()
         key(file, L("新建文件夹"), .newFolder)
         key(file, L("新建文件"), .newFile)
-        file.add(L("从模板新建")) {}.submenu = TemplateMenu { [weak self, weak initial] in
+        file.add(L("从模板新建"), icon: "doc.on.doc") {}.submenu = TemplateMenu { [weak self, weak initial] in
             initial ?? self?.browsers.front
         }
         key(file, L("打开"), .open)
-        let terminal = file.add(L("在终端中打开当前文件夹"), action: command { $0.performShortcut(.terminal) })
-        shortcuts.bind(.terminal, to: terminal)
-        file.delegate = root
-        root.updateFileMenu = { [weak terminal] in
-            let folder = front()?.active.tab.currentFolder
-            terminal?.isEnabled = folder != nil
-            terminal?.toolTip = folder?.path
-        }
+        let terminal = key(file, L("在终端中打开当前文件夹"), .terminal)
         key(file, L("重命名"), .rename)
         key(file, L("复制完整路径"), .copyPath)
         key(file, L("快速查看"), .preview)
@@ -191,8 +186,21 @@ final class TwinlyApp: NSObject, NSApplicationDelegate {
         key(view, L("切换双栏"), .dual)
         key(view, L("显示或隐藏简介"), .info)
         key(view, L("切换隐藏文件显示"), .hidden)
-        view.add(L("切换文件夹大小统计"), action: command { host in host.active.toggleMeasurement() })
+        let measurement = view.add(L("切换文件夹大小统计"), icon: "sum", action: command { host in host.active.toggleMeasurement() })
         key(view, L("刷新"), .reload)
+        // 主菜单跨窗口常驻。展开时再读取当前栏，避免沿用另一栏的历史和统计开关。
+        file.delegate = root
+        view.delegate = root
+        root.updateWindowCommands = { [weak terminal, weak reopen, weak measurement] in
+            let pane = front()?.active
+            let folder = pane?.tab.currentFolder
+            terminal?.isEnabled = folder != nil
+            terminal?.toolTip = folder?.path
+            reopen?.isEnabled = pane?.book.lastClosed != nil
+            measurement?.updateMeasurement(for: pane?.tab)
+        }
+        root.updateWindowCommands?()
+
         let go = group(L("前往"))
         key(go, L("后退"), .back)
         key(go, L("前进"), .forward)
@@ -200,18 +208,18 @@ final class TwinlyApp: NSObject, NSApplicationDelegate {
         key(go, L("搜索当前目录"), .search)
         key(go, L("筛选与子目录搜索…"), .filter)
         key(go, L("切换收藏"), .favorite)
-        go.add(L("最近使用的文件"), action: command { host in host.active.showCollection(.recent) })
-        go.add(L("废纸篓"), action: command { host in host.active.showCollection(.trash) })
-        go.add(L("还原选中项目到原位置"), action: command { host in host.restoreSelected() })
-        go.add(L("还原选中项目到…"), action: command { host in host.chooseRestoreFolder() })
+        go.add(L("最近使用的文件"), icon: "clock", action: command { host in host.active.showCollection(.recent) })
+        go.add(L("废纸篓"), icon: "trash", action: command { host in host.active.showCollection(.trash) })
+        go.add(L("还原选中项目到原位置"), icon: "arrow.uturn.backward", action: command { host in host.restoreSelected() })
+        go.add(L("还原选中项目到…"), icon: "folder", action: command { host in host.chooseRestoreFolder() })
         go.divider()
-        for (name, _, url) in Directory.shortcuts { go.add(name, action: command { host in host.active.go(url) }) }
+        for (name, icon, url) in Directory.shortcuts { go.add(name, icon: icon, action: command { host in host.active.go(url) }) }
         let window = group(L("窗口"))
         window.addItem(withTitle: L("最小化"), action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m")
         window.addItem(withTitle: L("缩放"), action: #selector(NSWindow.performZoom(_:)), keyEquivalent: "")
         NSApp.windowsMenu = window
         let help = group(L("帮助"))
-        help.add(L("常用操作与快捷键"), action: command { host in host.help() })
+        help.add(L("常用操作与快捷键"), icon: "keyboard", action: command { host in host.help() })
         return root
     }
 }
@@ -219,10 +227,9 @@ final class TwinlyApp: NSObject, NSApplicationDelegate {
 /// 字段编辑时始终保留系统文本快捷键，不把自定义文件操作转交给背景窗口。
 private final class ShortcutMenu: NSMenu, NSMenuDelegate {
     weak var shortcuts: ShortcutSettings?
-    var updateFileMenu: (() -> Void)?
+    var updateWindowCommands: (() -> Void)?
 
-    // 文件菜单长期存在。集合页没有可传给终端的工作目录，回到真实目录后再启用。
-    func menuNeedsUpdate(_ menu: NSMenu) { updateFileMenu?() }
+    func menuNeedsUpdate(_ menu: NSMenu) { updateWindowCommands?() }
 
     static let editActions: [(String, ShortcutAction, String)] = [
         (L("撤销"), .undo, "undo:"), (L("剪切"), .cut, "cut:"), (L("复制"), .copy, "copy:"),

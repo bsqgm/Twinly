@@ -1,5 +1,52 @@
 import AppKit
 
+/// 主菜单、工具栏弹出菜单和右键菜单共用命令图标，改绑快捷键或切换语言时保持不变。
+extension ShortcutAction {
+    var menuIcon: String {
+        switch self {
+        case .up: return "arrow.up"
+        case .enter: return "arrow.down"
+        case .back: return "chevron.left"
+        case .forward: return "chevron.right"
+        case .open: return "arrow.up.right.square"
+        case .path: return "text.cursor"
+        case .reload: return "arrow.clockwise"
+        case .terminal: return "terminal"
+        case .newFolder: return "folder.badge.plus"
+        case .newFile: return "doc.badge.plus"
+        case .rename: return "pencil"
+        case .selectAll: return "checkmark.square"
+        case .trash: return "trash"
+        case .undo: return "arrow.uturn.backward"
+        case .copyPath: return "link"
+        case .copy: return "doc.on.doc"
+        case .cut: return "scissors"
+        case .paste: return "doc.on.clipboard"
+        case .moveHere: return "arrow.down.to.line"
+        case .copyAcross: return "rectangle.on.rectangle"
+        case .moveAcross: return "arrow.right.arrow.left"
+        case .preview: return "eye"
+        case .dual: return "rectangle.split.2x1"
+        case .sidebar: return "sidebar.left"
+        case .list: return ViewMode.list.symbol
+        case .grid: return ViewMode.grid.symbol
+        case .columns: return ViewMode.columns.symbol
+        case .info: return "sidebar.right"
+        case .hidden: return "eye.slash"
+        case .search: return "magnifyingglass"
+        case .filter: return "line.3.horizontal.decrease.circle"
+        case .clear: return "xmark.circle"
+        case .pane: return "arrow.left.and.right"
+        case .newTab: return "plus.square"
+        case .closeTab: return "xmark"
+        case .reopen: return "arrow.counterclockwise"
+        case .newWindow: return "rectangle.badge.plus"
+        case .favorite: return "star"
+        case .settings: return "gearshape"
+        }
+    }
+}
+
 extension TwinlyWindow {
     /// 同时只提交一个文件操作，避免用户连续点击、两次修改同一目标。读取始终可以继续。
     func run(_ job: FileJob, undoing: Bool = false, completion: ((JobResult) -> Void)? = nil) {
@@ -59,14 +106,14 @@ extension TwinlyWindow {
     }
 
     /// 右键菜单和主菜单共用快捷键偏好。操作对象取自打开菜单的位置。
-    func addCommand(_ command: ShortcutAction, to menu: NSMenu, _ title: String, icon: String? = nil,
-                    enabled: Bool = true, checked: Bool = false, action: @escaping () -> Void) {
-        let item = menu.add(title, icon: icon, enabled: enabled, checked: checked, action: action)
+    func addCommand(_ command: ShortcutAction, to menu: NSMenu, _ title: String,
+                    enabled: Bool = true, toggle: Bool? = nil, action: @escaping () -> Void) {
+        let item = menu.add(title, icon: command.menuIcon, enabled: enabled, toggle: toggle, action: action)
         shortcuts.bind(command, to: item, contextual: true)
     }
 
     func addAliasItem(to menu: NSMenu, for target: RenameTarget) {
-        addCommand(.rename, to: menu, L("修改别名"), icon: "pencil") { [weak self] in self?.editName(target) }
+        addCommand(.rename, to: menu, L("修改别名")) { [weak self] in self?.editName(target) }
     }
 
     func renameSelection() {
@@ -192,7 +239,7 @@ extension TwinlyWindow {
             guard let self else { return }
             self.saveFavorite(self.active.tab.location, group: id)
         }
-        addCommand(.rename, to: menu, L("重命名分组"), icon: "pencil") { [weak self] in self?.editGroup(id) }
+        addCommand(.rename, to: menu, L("重命名分组")) { [weak self] in self?.editGroup(id) }
         menu.add(L("移除分组，保留收藏"), icon: "folder.badge.minus") { [weak self] in
             self?.favorites.ungroup(id)
             self?.saveFavorites()
@@ -201,24 +248,29 @@ extension TwinlyWindow {
     }
 
     private func locationActions(_ menu: NSMenu, url: URL) {
-        let newTab = menu.add(L("在新标签页打开"), icon: "plus.square") { [weak self] in self?.active.addTab(url) }
+        let newTab = menu.add(L("在新标签页打开"), icon: ShortcutAction.newTab.menuIcon) { [weak self] in self?.active.addTab(url) }
         menu.add(L("在另一栏打开"), icon: "rectangle.split.2x1") { [weak self] in
             guard let self else { return }
             if !self.dual { self.toggleDual() }
             self.other.go(url)
         }
         addFolderActions(to: menu, folder: url)
-        let pinned = favorites.contains(url)
-        let favorite = menu.add(pinned ? L("取消收藏") : L("加入收藏夹"), icon: pinned ? "star.fill" : "star") { [weak self] in self?.toggleFavorite(url) }
+        let link = favorites.links.first { $0.url.path == url.path }
+        let pinned = link != nil
+        let favorite = menu.add(pinned ? L("取消收藏") : L("加入收藏夹"), icon: pinned ? "star.fill" : ShortcutAction.favorite.menuIcon) { [weak self] in
+            self?.toggleFavorite(url)
+        }
         // 新标签页和切换收藏的键盘操作针对当前目录，右键其他目录时不能给出误导性提示。
         if active.tab.scope == nil && active.tab.location.path == url.path {
             shortcuts.bind(.newTab, to: newTab, contextual: true)
             shortcuts.bind(.favorite, to: favorite, contextual: true)
         }
         let groups = NSMenu()
-        groups.add(L("未分组")) { [weak self] in self?.saveFavorite(url, group: nil) }
+        groups.add(L("未分组"), icon: "tray", checked: pinned && link?.group == nil) { [weak self] in
+            self?.saveFavorite(url, group: nil)
+        }
         for group in favorites.groups {
-            groups.add(group.title, checked: favorites.links.contains { $0.url.path == url.path && $0.group == group.id }) { [weak self] in
+            groups.add(group.title, icon: "folder", checked: link?.group == group.id) { [weak self] in
                 self?.saveFavorite(url, group: group.id)
             }
         }
@@ -242,9 +294,9 @@ extension TwinlyWindow {
             }
         }
         menu.divider()
-        menu.add(L("复制路径"), icon: "doc.on.doc") { [weak self] in self?.copyPaths([url]) }
-        menu.add(L("复制名称")) { [weak self] in self?.copyPaths([url], namesOnly: true) }
-        menu.add(L("在 Finder 中显示")) { NSWorkspace.shared.activateFileViewerSelecting([url]) }
+        menu.add(L("复制路径"), icon: ShortcutAction.copyPath.menuIcon) { [weak self] in self?.copyPaths([url]) }
+        menu.add(L("复制名称"), icon: "textformat") { [weak self] in self?.copyPaths([url], namesOnly: true) }
+        menu.add(L("在 Finder 中显示"), icon: "magnifyingglass") { NSWorkspace.shared.activateFileViewerSelecting([url]) }
         return menu
     }
 
@@ -257,47 +309,47 @@ extension TwinlyWindow {
             }
         }
         if files.count == 1, let first = files.first {
-            addCommand(.open, to: menu, L("打开"), icon: "arrow.up.right.square") { [weak self] in
+            addCommand(.open, to: menu, L("打开")) { [weak self] in
                 if first.hasDirectoryPath { self?.active.go(first) }
                 else if NSWorkspace.shared.open(first) { self?.recentFiles.record(first) }
             }
             if first.hasDirectoryPath { locationActions(menu, url: first) }
             else {
-                addCommand(.preview, to: menu, L("快速查看"), icon: "eye") { [weak self] in self?.quickLook(first) }
+                addCommand(.preview, to: menu, L("快速查看")) { [weak self] in self?.quickLook(first) }
                 // 搜索结果可来自任意子目录。即便是脚本或应用包也只传它的父目录。
                 addFolderActions(to: menu, folder: first.deletingLastPathComponent(), containing: true)
             }
-            addCommand(.rename, to: menu, L("重命名"), icon: "pencil") { [weak self] in self?.rename(first) }
+            addCommand(.rename, to: menu, L("重命名")) { [weak self] in self?.rename(first) }
             menu.divider()
         }
         if !files.isEmpty {
             menu.add(L("设置标签"), icon: "tag") {}.submenu = labelMenu(files)
-            addCommand(.copyPath, to: menu, L("复制完整路径"), icon: "link") { [weak self] in self?.copyPaths(files) }
-            menu.add(L("复制名称")) { [weak self] in self?.copyPaths(files, namesOnly: true) }
-            addCommand(.copy, to: menu, L("复制"), icon: "doc.on.doc") { [weak self] in self?.copySelection(files, cut: false) }
-            addCommand(.cut, to: menu, L("剪切"), icon: "scissors") { [weak self] in self?.copySelection(files, cut: true) }
+            addCommand(.copyPath, to: menu, L("复制完整路径")) { [weak self] in self?.copyPaths(files) }
+            menu.add(L("复制名称"), icon: "textformat") { [weak self] in self?.copyPaths(files, namesOnly: true) }
+            addCommand(.copy, to: menu, L("复制")) { [weak self] in self?.copySelection(files, cut: false) }
+            addCommand(.cut, to: menu, L("剪切")) { [weak self] in self?.copySelection(files, cut: true) }
         } else {
             if active.tab.currentFolder != nil {
                 addFolderActions(to: menu, folder: parent)
                 menu.divider()
             }
             addCreationItems(to: menu, in: parent)
-            addCommand(.filter, to: menu, L("筛选与子目录搜索…"), icon: "line.3.horizontal.decrease.circle") { [weak self] in self?.showFilters() }
-            addCommand(.copyPath, to: menu, L("复制当前目录路径"), icon: "link", enabled: active.tab.scope == nil) { [weak self] in self?.copyPaths([parent]) }
+            addCommand(.filter, to: menu, L("筛选与子目录搜索…")) { [weak self] in self?.showFilters() }
+            addCommand(.copyPath, to: menu, L("复制当前目录路径"), enabled: active.tab.scope == nil) { [weak self] in self?.copyPaths([parent]) }
         }
-        addCommand(.paste, to: menu, L("粘贴"), icon: "doc.on.clipboard", enabled: active.canWriteHere && pasteboard.canReadObject(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true])) { [weak self] in
+        addCommand(.paste, to: menu, L("粘贴"), enabled: active.canWriteHere && pasteboard.canReadObject(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true])) { [weak self] in
             self?.paste(into: parent)
         }
         if dual && !files.isEmpty && other.canWriteHere {
             let target = other.tab.location
             menu.divider()
-            addCommand(.copyAcross, to: menu, L("复制到另一栏"), icon: "rectangle.on.rectangle") { [weak self] in self?.run(.transfer(files, to: target, move: false)) }
-            addCommand(.moveAcross, to: menu, L("移到另一栏"), icon: "arrow.right.arrow.left") { [weak self] in self?.run(.transfer(files, to: target, move: true)) }
+            addCommand(.copyAcross, to: menu, L("复制到另一栏")) { [weak self] in self?.run(.transfer(files, to: target, move: false)) }
+            addCommand(.moveAcross, to: menu, L("移到另一栏")) { [weak self] in self?.run(.transfer(files, to: target, move: true)) }
         }
         if !files.isEmpty {
             menu.divider()
-            menu.add(L("在 Finder 中显示")) { NSWorkspace.shared.activateFileViewerSelecting(files) }
-            addCommand(.trash, to: menu, L("移到废纸篓…"), icon: "trash") { [weak self] in self?.trashSelected(files) }
+            menu.add(L("在 Finder 中显示"), icon: "magnifyingglass") { NSWorkspace.shared.activateFileViewerSelecting(files) }
+            addCommand(.trash, to: menu, L("移到废纸篓…")) { [weak self] in self?.trashSelected(files) }
         }
         menu.divider()
         addHistoryItems(to: menu)
@@ -306,13 +358,13 @@ extension TwinlyWindow {
 
     func historyMenu() -> NSMenu {
         let menu = NSMenu()
-        menu.heading(L("最近访问的文件夹"))
+        menu.heading(L("最近访问的文件夹"), icon: "clock.arrow.circlepath")
         for url in visits.urls {
             let name = Directory.title(url) + "   " + (url.deletingLastPathComponent().path as NSString).abbreviatingWithTildeInPath
             menu.add(name, icon: "folder", checked: url.path == active.tab.currentFolder?.path) { [weak self] in self?.active.go(url) }
         }
         menu.divider()
-        menu.add(L("清空访问记录")) { [weak self] in self?.visits = Visits() }
+        menu.add(L("清空访问记录"), icon: "xmark.circle") { [weak self] in self?.visits = Visits() }
         return menu
     }
 
@@ -326,18 +378,21 @@ extension TwinlyWindow {
         addCommand(.reopen, to: menu, L("恢复关闭的标签页"), enabled: active.book.lastClosed != nil) { [weak self] in self?.active.reopen() }
         addHistoryItems(to: menu)
         menu.divider()
-        addCommand(.filter, to: menu, L("筛选与子目录搜索…"), icon: "line.3.horizontal.decrease.circle") { [weak self] in self?.showFilters() }
-        if active.tab.filter.enabled { menu.add(L("清除筛选")) { [weak self] in self?.active.applyFilter(SearchFilter()) } }
-        menu.add(L("统计此目录下的文件夹大小"), enabled: active.tab.scope == nil, checked: active.tab.measureSizes) { [weak self] in self?.active.toggleMeasurement() }
+        addCommand(.filter, to: menu, L("筛选与子目录搜索…")) { [weak self] in self?.showFilters() }
+        if active.tab.filter.enabled {
+            menu.add(L("清除筛选"), icon: ShortcutAction.clear.menuIcon) { [weak self] in self?.active.applyFilter(SearchFilter()) }
+        }
+        menu.add(L("统计此目录下的文件夹大小"), icon: "sum") { [weak self] in self?.active.toggleMeasurement() }
+            .updateMeasurement(for: active.tab)
         menu.add(L("最近使用的文件"), icon: "clock") { [weak self] in self?.active.showCollection(.recent) }
         menu.add(L("查看废纸篓"), icon: "trash") { [weak self] in self?.active.showCollection(.trash) }
         if active.inTrash {
-            menu.add(L("还原到原位置"), enabled: !active.board.selected.isEmpty) { [weak self] in self?.restoreSelected() }
-            menu.add(L("还原到…"), enabled: !active.board.selected.isEmpty) { [weak self] in self?.chooseRestoreFolder() }
-            menu.add(L("在 Finder 打开废纸篓")) { [weak self] in self?.openTrashInFinder() }
+            menu.add(L("还原到原位置"), icon: "arrow.uturn.backward", enabled: !active.board.selected.isEmpty) { [weak self] in self?.restoreSelected() }
+            menu.add(L("还原到…"), icon: "folder", enabled: !active.board.selected.isEmpty) { [weak self] in self?.chooseRestoreFolder() }
+            menu.add(L("在 Finder 打开废纸篓"), icon: "trash") { [weak self] in self?.openTrashInFinder() }
         }
         menu.divider()
-        addCommand(.reload, to: menu, L("刷新"), icon: "arrow.clockwise") { [weak self] in self?.active.reload() }
+        addCommand(.reload, to: menu, L("刷新")) { [weak self] in self?.active.reload() }
         menu.add(L("显示与设置"), icon: "gearshape") {}.submenu = preferencesMenu()
         menu.add(L("快捷键"), icon: "keyboard") { [weak self] in self?.help() }
         return menu
@@ -346,16 +401,16 @@ extension TwinlyWindow {
     /// 顶部“更多”中的显示偏好保持固定顺序，不随选中项、文件操作记录或废纸篓状态变化。
     func preferencesMenu() -> NSMenu {
         let menu = NSMenu()
-        addCommand(.settings, to: menu, L("Twinly 设置…"), icon: "gearshape") { (NSApp.delegate as? TwinlyApp)?.showSettings() }
+        addCommand(.settings, to: menu, L("Twinly 设置…")) { (NSApp.delegate as? TwinlyApp)?.showSettings() }
         menu.divider()
-        addCommand(.hidden, to: menu, L("显示隐藏文件"), checked: hiddenFiles) { [weak self] in self?.toggleHidden() }
-        menu.add(L("按修改时间着色"), checked: ageColors) { [weak self] in
+        addCommand(.hidden, to: menu, L("显示隐藏文件"), toggle: hiddenFiles) { [weak self] in self?.toggleHidden() }
+        menu.add(L("按修改时间着色"), icon: "paintpalette", toggle: ageColors) { [weak self] in
             guard let self else { return }
             self.ageColors.toggle()
             self.defaults.set(!self.ageColors, forKey: "plainTime")
             self.updateChrome()
         }
-        menu.add(L("紧凑列表"), checked: compact) { [weak self] in
+        menu.add(L("紧凑列表"), icon: "arrow.up.and.down.text.horizontal", toggle: compact) { [weak self] in
             guard let self else { return }
             self.compact.toggle()
             self.defaults.set(self.compact, forKey: "compact")
@@ -363,7 +418,7 @@ extension TwinlyWindow {
             self.right.showRows()
         }
         menu.divider()
-        menu.add(L("跟随系统外观"), checked: window?.appearance == nil) { [weak self] in
+        menu.add(L("跟随系统外观"), icon: "circle.lefthalf.filled", toggle: window?.appearance == nil) { [weak self] in
             guard let self, let window = self.window else { return }
             if window.appearance == nil {
                 // 退出自动切换时保留当前配色，避免勾选状态变化导致界面突然反色。

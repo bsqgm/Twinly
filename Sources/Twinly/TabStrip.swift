@@ -127,12 +127,12 @@ final class TabStrip: Surface, NSDraggingSource {
         }
         if let folder = tab.currentFolder {
             if tabIndex != nil { pane.windowHost?.addFolderActions(to: menu, folder: folder) }
-            menu.add(L("复制路径"), icon: "doc.on.doc") { [weak pane] in pane?.windowHost?.copyPaths([folder]) }
+            menu.add(L("复制路径"), icon: ShortcutAction.copyPath.menuIcon) { [weak pane] in pane?.windowHost?.copyPaths([folder]) }
         }
         menu.divider()
-        let close = menu.add(L("关闭标签页"), enabled: !tab.pinned) { [weak pane] in pane?.closeTab(index) }
+        let close = menu.add(L("关闭标签页"), icon: ShortcutAction.closeTab.menuIcon, enabled: !tab.pinned) { [weak pane] in pane?.closeTab(index) }
         let name = book.lastClosed.map { L("恢复「{0}」", pane.title(for: $0)) } ?? L("恢复关闭的标签页")
-        let reopen = menu.add(name, icon: "arrow.counterclockwise", enabled: book.lastClosed != nil) { [weak pane] in pane?.reopen() }
+        let reopen = menu.add(name, icon: ShortcutAction.reopen.menuIcon, enabled: book.lastClosed != nil) { [weak pane] in pane?.reopen() }
         if index == book.selected { pane.windowHost?.shortcuts.bind(.closeTab, to: close, contextual: true) }
         pane.windowHost?.shortcuts.bind(.reopen, to: reopen, contextual: true)
         return menu

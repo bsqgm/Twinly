@@ -31,10 +31,10 @@ extension TwinlyWindow {
 
     func addCreationItems(to menu: NSMenu, in parent: URL, expanded: Bool = false) {
         let allowed = !running && active.canWriteHere
-        let folder = menu.add(L("新建文件夹"), icon: "folder.badge.plus", enabled: allowed) { [weak self] in
+        let folder = menu.add(L("新建文件夹"), icon: ShortcutAction.newFolder.menuIcon, enabled: allowed) { [weak self] in
             self?.newFolder(in: parent)
         }
-        let file = menu.add(L("新建文件"), icon: "doc.badge.plus", enabled: allowed) { [weak self] in
+        let file = menu.add(L("新建文件"), icon: ShortcutAction.newFile.menuIcon, enabled: allowed) { [weak self] in
             self?.newFile(in: parent)
         }
         shortcuts.bind(.newFolder, to: folder, contextual: true)

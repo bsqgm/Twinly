@@ -29,7 +29,7 @@ extension TwinlyWindow {
     /// 二级菜单、系统选择面板均捕获点到的目录。切换焦点后仍由启动服务复查原目录。
     func addFolderActions(to menu: NSMenu, folder: URL, containing: Bool = false) {
         let terminal = folderApps.defaultTerminal
-        let direct = menu.add(terminal.openTitle(containing: containing), icon: "terminal") { [weak self] in
+        let direct = menu.add(terminal.openTitle(containing: containing), icon: ShortcutAction.terminal.menuIcon) { [weak self] in
             self?.openFolder(folder, with: terminal)
         }
         direct.toolTip = folder.path
@@ -42,13 +42,14 @@ extension TwinlyWindow {
 
     func applicationMenu(for folder: URL, includeDefault: Bool = true) -> NSMenu {
         let menu = NSMenu()
-        menu.heading(L("打开「{0}」", Directory.title(folder)))
+        menu.heading(L("打开「{0}」", Directory.title(folder)), icon: "folder")
         func choice(_ app: FolderApplication) {
             let preferred = app.id == folderApps.defaultTerminal.id
             let item = menu.add(app.menuName, enabled: app.isAvailable, checked: preferred) { [weak self] in
                 self?.openFolder(folder, with: app)
             }
-            item.image = app.icon
+            // 已卸载的常用应用仍保留一行，按终端或其他应用显示相应的系统图标。
+            item.image = app.icon ?? menuIcon(app.isTerminal ? "terminal" : "macwindow")
             item.toolTip = preferred ? L("默认终端") : app.url?.path
         }
         let terminals = folderApps.terminals.filter { includeDefault || $0.id != folderApps.defaultTerminal.id }

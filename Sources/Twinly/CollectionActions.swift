@@ -44,15 +44,15 @@ extension TwinlyWindow {
 
     func addHistoryItems(to menu: NSMenu) {
         let title = undoSteps.latest.map { L("撤销{0}", $0.title) } ?? L("撤销")
-        addCommand(.undo, to: menu, title, icon: "arrow.uturn.backward", enabled: undoSteps.latest != nil && !running) { [weak self] in self?.undoMove() }
+        addCommand(.undo, to: menu, title, enabled: undoSteps.latest != nil && !running) { [weak self] in self?.undoMove() }
         guard let latest = undoSteps.latest else { return }
         let history = NSMenu()
-        history.heading(L("从最近一步开始撤销"))
+        history.heading(L("从最近一步开始撤销"), icon: "clock.arrow.circlepath")
         for (index, step) in undoSteps.steps.reversed().enumerated() {
-            history.add("\(index + 1)　\(step.title)", enabled: index == 0 && !running) { [weak self] in self?.undoMove() }
+            history.add("\(index + 1)　\(step.title)", icon: ShortcutAction.undo.menuIcon, enabled: index == 0 && !running) { [weak self] in self?.undoMove() }
         }
         history.divider()
-        history.add(L("放弃最近一步的撤销记录…"), enabled: !running) { [weak self] in
+        history.add(L("放弃最近一步的撤销记录…"), icon: "xmark.circle", enabled: !running) { [weak self] in
             guard let self, let window = self.window, window.attachedSheet == nil else { return }
             let alert = NSAlert()
             alert.messageText = L("放弃「{0}」的撤销记录？", latest.title)
@@ -74,9 +74,8 @@ extension TwinlyWindow {
         let enabled = !files.isEmpty && !running && !active.inTrash
         for value in Labels.order {
             let item = menu.add(favorites.labelTitle(value), enabled: enabled) { [weak self] in self?.run(.color(files, value)) }
-            let style = NSImage.SymbolConfiguration(paletteColors: [Palette.tags[value]])
-            item.image = symbol("circle.fill", size: 12)?.withSymbolConfiguration(style)
-            if colors.contains(value) { item.state = colors.count == 1 ? .on : .mixed }
+            item.image = menuIcon("circle.fill", color: Palette.tags[value])
+            if colors.contains(value) { item.markSelected(mixed: colors.count > 1) }
         }
         menu.divider()
         menu.add(L("移除颜色标签"), icon: "tag.slash", enabled: enabled) { [weak self] in self?.run(.color(files, 0)) }
@@ -89,14 +88,14 @@ extension TwinlyWindow {
             let recorded = files.allSatisfy { trashIndex.original(for: $0) != nil }
             menu.add(L("还原到原位置"), icon: "arrow.uturn.backward", enabled: recorded && !running) { [weak self] in self?.restoreSelected(files) }
             menu.add(L("还原到…"), icon: "folder", enabled: !running) { [weak self] in self?.chooseRestoreFolder(files) }
-            if !recorded { menu.heading(L("部分项目没有原位置记录，请选择还原目录")) }
+            if !recorded { menu.heading(L("部分项目没有原位置记录，请选择还原目录"), icon: "exclamationmark.triangle") }
             menu.divider()
-            menu.add(L("复制名称")) { [weak self] in self?.copyPaths(files, namesOnly: true) }
-            menu.add(L("在 Finder 中显示")) { NSWorkspace.shared.activateFileViewerSelecting(files) }
+            menu.add(L("复制名称"), icon: "textformat") { [weak self] in self?.copyPaths(files, namesOnly: true) }
+            menu.add(L("在 Finder 中显示"), icon: "magnifyingglass") { NSWorkspace.shared.activateFileViewerSelecting(files) }
             menu.divider()
         }
         menu.add(L("在 Finder 中打开废纸篓"), icon: "trash") { [weak self] in self?.openTrashInFinder() }
-        addCommand(.reload, to: menu, L("刷新"), icon: "arrow.clockwise") { [weak self] in self?.active.reload() }
+        addCommand(.reload, to: menu, L("刷新")) { [weak self] in self?.active.reload() }
         addHistoryItems(to: menu)
         return menu
     }

@@ -111,31 +111,94 @@ extension NSView {
 /// 菜单项自己保留操作闭包，菜单关闭后随菜单项一起释放。
 final class CommandItem: NSMenuItem {
     private let command: () -> Void
-    init(_ text: String, image: String? = nil, enabled: Bool = true, action: @escaping () -> Void) {
+    init(_ text: String, action: @escaping () -> Void) {
         self.command = action
         super.init(title: text, action: nil, keyEquivalent: "")
         target = self
         self.action = #selector(performCommand)
-        if let image { self.image = symbol(image, size: 13) }
-        isEnabled = enabled
     }
     required init(coder: NSCoder) { fatalError("仅使用代码创建") }
     @objc private func performCommand() { command() }
 }
 
+/// 不同系统符号的固有宽高不同。按原比例居中放进同一个图标栏，保留模板着色和高分辨率绘制。
+func menuIcon(_ name: String, color: NSColor? = nil) -> NSImage? {
+    var style = NSImage.SymbolConfiguration(pointSize: color == nil ? 13 : 12, weight: .regular)
+    if let color { style = style.applying(.init(paletteColors: [color])) }
+    guard let source = NSImage(systemSymbolName: name, accessibilityDescription: nil)?
+        .withSymbolConfiguration(style) else { return nil }
+    let side: CGFloat = 16
+    let size = source.size
+    let scale = min(1, side / max(size.width, size.height))
+    let width = size.width * scale, height = size.height * scale
+    let image = NSImage(size: NSSize(width: side, height: side), flipped: false) { rect in
+        let target = NSRect(x: rect.midX - width / 2, y: rect.midY - height / 2, width: width, height: height)
+        source.draw(in: target, from: .zero, operation: .sourceOver, fraction: 1)
+        return true
+    }
+    image.isTemplate = color == nil
+    return image
+}
+
 extension NSMenu {
+    private func append(_ item: NSMenuItem, icon: String?, enabled: Bool) {
+        autoenablesItems = false
+        if let icon { item.image = menuIcon(icon) }
+        item.isEnabled = enabled
+        addItem(item)
+    }
+
     @discardableResult
     func add(_ title: String, icon: String? = nil, enabled: Bool = true, checked: Bool = false,
-             action: @escaping () -> Void) -> NSMenuItem {
-        autoenablesItems = false
-        let item = CommandItem(title, image: icon, enabled: enabled, action: action)
-        if checked { item.state = .on }
-        addItem(item)
+             toggle: Bool? = nil, action: @escaping () -> Void) -> NSMenuItem {
+        let item = CommandItem(title, action: action)
+        append(item, icon: icon, enabled: enabled)
+        if let toggle { item.updateToggle(toggle) }
+        else if checked { item.markSelected() }
         return item
     }
 
     func divider() { addItem(.separator()) }
-    func heading(_ text: String) { add(text, enabled: false) {} }
+
+    func heading(_ text: String, icon: String = "info.circle") {
+        append(NSMenuItem(title: text, action: nil, keyEquivalent: ""), icon: icon, enabled: false)
+    }
+}
+
+extension NSMenuItem {
+    /// 原生菜单默认把勾选和命令图标都放在标题左侧。保留状态语义，单独隐藏左侧状态图，
+    /// 让右侧状态与快捷键各占一列，继续由系统处理整行点击、键盘导航和深浅色。
+    private func showStatus(_ text: String, state value: NSControl.StateValue) {
+        // 零宽占位图仍会让个别行向右缩进，须移除状态图本身。
+        menu?.showsStateColumn = false
+        onStateImage = nil
+        mixedStateImage = nil
+        state = value
+        if #available(macOS 14.0, *) {
+            badge = NSMenuItemBadge(string: text)
+        } else {
+            // macOS 13 没有菜单徽标。赋富文本时 AppKit 会改写 title，恢复原名供键盘选项和查找使用。
+            let original = title
+            let display = NSMutableAttributedString(string: original)
+            display.append(NSAttributedString(string: "　" + text, attributes: [.font: NSFont.menuFont(ofSize: 11)]))
+            attributedTitle = display
+            title = original
+            setAccessibilityValue(text)
+        }
+    }
+
+    func markSelected(mixed: Bool = false) {
+        showStatus(mixed ? "−" : "✓", state: mixed ? .mixed : .on)
+    }
+
+    fileprivate func updateToggle(_ on: Bool) {
+        showStatus(on ? L("已开启") : L("已关闭"), state: on ? .on : .off)
+    }
+
+    func updateMeasurement(for tab: BrowserTab?) {
+        isEnabled = tab?.currentFolder != nil
+        updateToggle(isEnabled && tab?.measureSizes == true)
+    }
 }
 
 /// 使用真实 NSButton，保留系统可访问性、工具提示和键盘行为；背景仅在悬停或选中时出现。

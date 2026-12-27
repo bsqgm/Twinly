@@ -1,5 +1,16 @@
 import AppKit
 
+private extension Order {
+    var menuIcon: String {
+        switch self {
+        case .name: return "textformat"
+        case .modified: return "calendar"
+        case .size: return "chart.bar"
+        case .original: return "list.number"
+        }
+    }
+}
+
 /// 组合系统文件夹和向上箭头，兼容没有专用置顶符号的 macOS 版本。
 final class FolderOrderButton: ToolButton {
     override func draw(_ dirtyRect: NSRect) {
@@ -107,7 +118,8 @@ final class PathBar: Surface, NSTextFieldDelegate, NSDraggingSource {
         let gap: CGFloat = compact ? 4 : 7
         let step: CGFloat = w <= 365 ? 25 : 30
         sort.place(w - margin - 24, y - 14, 24, 28)
-        sort.selected = pane?.tab.measureSizes == true || (compact && filterButton.selected)
+        // 仅在窄栏替代被收起的筛选按钮。统计开关的状态由菜单勾选和简介按钮显示。
+        sort.selected = compact && filterButton.selected
         sort.toolTip = compact ? L("筛选、排序与文件夹大小") : L("排序方式与文件夹大小")
         sort.setAccessibilityLabel(sort.toolTip)
         let groupWidth = CGFloat(modes.count) * step + 3
@@ -413,24 +425,25 @@ final class PathBar: Surface, NSTextFieldDelegate, NSDraggingSource {
         let menu = NSMenu()
         guard let pane else { return menu }
         pane.activate()
-        let filter = menu.add(L("筛选与子目录搜索…"), icon: "line.3.horizontal.decrease.circle", checked: pane.tab.filter.enabled) { [weak pane] in
+        let filter = menu.add(L("筛选与子目录搜索…"), icon: ShortcutAction.filter.menuIcon, checked: pane.tab.filter.enabled) { [weak pane] in
             pane?.windowHost?.showFilters()
         }
         pane.windowHost?.shortcuts.bind(.filter, to: filter, contextual: true)
         if pane.tab.filter.enabled {
-            menu.add(L("清除筛选")) { [weak pane] in pane?.applyFilter(SearchFilter()) }
+            menu.add(L("清除筛选"), icon: ShortcutAction.clear.menuIcon) { [weak pane] in pane?.applyFilter(SearchFilter()) }
         }
-        menu.add(L("文件夹置顶"), checked: pane.tab.foldersFirst) { [weak pane] in pane?.toggleFoldersFirst() }
-        menu.add(L("统计文件夹大小"), enabled: pane.tab.scope == nil, checked: pane.tab.measureSizes) { [weak pane] in pane?.toggleMeasurement() }
+        menu.add(L("文件夹置顶"), icon: "folder", toggle: pane.tab.foldersFirst) { [weak pane] in pane?.toggleFoldersFirst() }
+        menu.add(L("统计文件夹大小"), icon: "sum") { [weak pane] in pane?.toggleMeasurement() }
+            .updateMeasurement(for: pane.tab)
         menu.divider()
         for key in Order.allCases {
-            menu.add(key.title, checked: pane.tab.order == key) { [weak pane] in pane?.sort(key) }
+            menu.add(key.title, icon: key.menuIcon, checked: pane.tab.order == key) { [weak pane] in pane?.sort(key) }
         }
         menu.divider()
-        menu.add(L("升序"), checked: pane.tab.ascending) { [weak pane] in pane?.setAscending(true) }
-        menu.add(L("降序"), checked: !pane.tab.ascending) { [weak pane] in pane?.setAscending(false) }
+        menu.add(L("升序"), icon: "arrow.up", checked: pane.tab.ascending) { [weak pane] in pane?.setAscending(true) }
+        menu.add(L("降序"), icon: "arrow.down", checked: !pane.tab.ascending) { [weak pane] in pane?.setAscending(false) }
         menu.divider()
-        let hidden = menu.add(L("显示隐藏文件"), checked: pane.windowHost?.hiddenFiles == true) { [weak pane] in pane?.windowHost?.toggleHidden() }
+        let hidden = menu.add(L("显示隐藏文件"), icon: ShortcutAction.hidden.menuIcon, toggle: pane.windowHost?.hiddenFiles == true) { [weak pane] in pane?.windowHost?.toggleHidden() }
         pane.windowHost?.shortcuts.bind(.hidden, to: hidden, contextual: true)
         return menu
     }
