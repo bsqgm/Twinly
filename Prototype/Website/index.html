@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Twinly · Mac 双栏文件管理器，沿用 Windows 快捷键</title>
-  <meta name="description" content="Twinly 是适用于 macOS 13 及以上版本的双栏文件管理器。回车打开文件，F2 改名，⌥⌘T 在 Tabby 或系统终端中打开当前目录。通用 DMG 适配 Apple 芯片和 Intel，未经 Apple 公证。">
+  <meta name="description" content="Twinly 是适用于 macOS 13 及以上版本的双栏文件管理器。默认在后台统计子文件夹大小，按 ⌥⌘T 可在 Tabby 或系统终端中打开当前目录。通用 DMG 适配 Apple 芯片和 Intel，未经 Apple 公证。">
   <meta name="robots" content="noindex">
   <link rel="icon" href="../../Resources/Twinly.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
@@ -84,12 +84,12 @@
       <h1>换了 Mac<span>，</span><span class="phrase">习惯不用换<span>。</span></span></h1>
       <p>Twinly 是一款 Mac 双栏文件管理器。<span class="phrase">像在 Windows 一样，回车打开，F2 改名。</span></p>
       <div class="actions">
-        <a class="button primary" href="https://github.com/bsqgm/Twinly/releases/download/v0.3.2-preview.1/Twinly-0.3.2-universal.dmg" data-event="download_click" data-version="0.3.2" aria-describedby="manual-warning"><svg class="icon" aria-hidden="true"><use href="#apple"/></svg>下载 DMG</a>
+        <a class="button primary" href="https://github.com/bsqgm/Twinly/releases/download/v0.3.3-preview.1/Twinly-0.3.3-universal.dmg" data-event="download_click" data-version="0.3.3" aria-describedby="manual-warning"><svg class="icon" aria-hidden="true"><use href="#apple"/></svg>下载 DMG</a>
         <a class="button secondary" href="../Luma.html?lang=zh-Hans&amp;example=photos" data-event="demo_launch" target="_blank" rel="noopener noreferrer">
           <svg class="icon" aria-hidden="true"><use href="#play"/></svg>在线体验
         </a>
       </div>
-      <small><bdi>v0.3.2</bdi><span aria-hidden="true">·</span><bdi>macOS 13 及以上</bdi><span aria-hidden="true">·</span><bdi>Apple 芯片与 Intel</bdi>
+      <small><bdi>v0.3.3</bdi><span aria-hidden="true">·</span><bdi>macOS 13 及以上</bdi><span aria-hidden="true">·</span><bdi>Apple 芯片与 Intel</bdi>
         <span aria-hidden="true">·</span><a class="release-link" href="#releases" data-event="release_notes">查看更新日志</a></small>
       <small class="manual-notice"><bdi id="manual-warning">临时签名 · 未经 Apple 公证</bdi>
         <span aria-hidden="true">·</span><a class="release-link" href="#install" data-event="install_click">安装指南</a></small>
@@ -240,7 +240,7 @@
         <p>首次打开桌面、文稿、下载、移动硬盘或网络卷时，macOS 可能会询问。拒绝后，Twinly 无法读取受限位置，你仍可打开已获准的目录。</p>
         <h3>可选的桌面双击</h3>
         <p>在 Mac 版设置中开启「双击桌面文件夹时使用 Twinly」，允许「辅助功能」，再点「重新检查」。Twinly 只处理 Finder 的鼠标左键事件，不读取键盘输入。授权生效前，文件夹仍由 Finder 打开。网页演示只模拟授权。</p>
-        <p class="note"><bdi>Twinly 0.3.2</bdi> · 桌面双击只检查「辅助功能」，无需另开「输入监控」。</p>
+        <p class="note"><bdi>Twinly 0.3.3</bdi> · 桌面双击只检查「辅助功能」，无需另开「输入监控」。</p>
         <h3>如何撤销权限？</h3>
         <p>先在 Twinly 设置里关闭桌面双击，再到 Mac 的“系统设置 → 隐私与安全性”撤销对应授权。关闭窗口后桌面功能仍可在后台运行，按 ⌘Q 可退出。</p>
         <div class="support">
@@ -291,7 +291,7 @@
         </details>
         <details id="faq-sizes">
           <summary>文件夹大小会自动显示吗？</summary>
-          <p>Twinly 0.3.2 安装版需要先在排序菜单里开启「统计文件夹大小」。当前源码版默认在后台统计子文件夹大小。在线体验也默认开启，只统计示例文件。</p>
+          <p>Twinly 默认在后台统计子文件夹大小。可在排序菜单中切换「统计文件夹大小」。在线体验只统计示例文件。</p>
           <a href="https://twinly-mac.pages.dev/guides/dual-pane/#sizes" data-event="article_click">查看项目中各文件夹的大小</a>
         </details>
         <details id="faq-terminal">
@@ -327,21 +327,21 @@
         <img class="app-icon" src="../../Resources/Twinly.svg" width="88" height="88" alt="" loading="lazy">
         <h2 id="install-title">在 Mac 上使用 Twinly</h2>
         <p class="description">macOS 13 及以上 · Apple 芯片和 Intel 机型共用一个安装包，无需 Xcode。此版本采用临时签名，未经 Apple 公证。核对文件后，打开 DMG，将 Twinly 拖到“应用程序”。</p>
-        <a class="button primary" href="https://github.com/bsqgm/Twinly/releases/download/v0.3.2-preview.1/Twinly-0.3.2-universal.dmg" data-event="download_click" data-version="0.3.2" aria-describedby="manual-warning"><svg class="icon" aria-hidden="true"><use href="#apple"/></svg>下载 DMG</a>
+        <a class="button primary" href="https://github.com/bsqgm/Twinly/releases/download/v0.3.3-preview.1/Twinly-0.3.3-universal.dmg" data-event="download_click" data-version="0.3.3" aria-describedby="manual-warning"><svg class="icon" aria-hidden="true"><use href="#apple"/></svg>下载 DMG</a>
         <div class="manual-guide">
-          <p class="file-meta" dir="ltr">Twinly-0.3.2-universal.dmg · 2.4 MB</p>
+          <p class="file-meta" dir="ltr">Twinly-0.3.3-universal.dmg · 2.4 MB</p>
           <p>macOS 可能提示无法验证开发者。确认来源可信且校验值一致后，再考虑打开。如果系统提示应用已损坏或含有恶意软件，请停止安装。 <a href="https://support.apple.com/zh-cn/102445" target="_blank" rel="noopener noreferrer">查看 Apple 的安全打开说明</a></p>
           <details id="checksum">
             <summary><bdi>SHA-256</bdi></summary>
             <p>核对“下载”文件夹中 DMG 的 SHA-256。若与本页所列值不一致，请勿打开。</p>
-            <code dir="ltr">shasum -a 256 ~/Downloads/Twinly-0.3.2-universal.dmg</code>
-            <code dir="ltr" class="digest">14c67bb524bbc637d4cbe0cdd538a14fb180561acaef46a583072e1015b51808</code>
-            <a href="https://github.com/bsqgm/Twinly/releases/download/v0.3.2-preview.1/Twinly-0.3.2-universal.dmg.sha256" dir="ltr">Twinly-0.3.2-universal.dmg.sha256</a>
+            <code dir="ltr">shasum -a 256 ~/Downloads/Twinly-0.3.3-universal.dmg</code>
+            <code dir="ltr" class="digest">104fdccdbcd8332b15c34313752a82f8ecf133a334b21ab0181a856701c70e5f</code>
+            <a href="https://github.com/bsqgm/Twinly/releases/download/v0.3.3-preview.1/Twinly-0.3.3-universal.dmg.sha256" dir="ltr">Twinly-0.3.3-universal.dmg.sha256</a>
           </details>
         </div>
         <section id="releases" aria-labelledby="release-heading">
           <h3 id="release-heading">更新日志与历史版本</h3>
-          <p><strong><bdi>Twinly 0.3.2</bdi> · 手动安装版</strong> · <time dir="ltr">2026-12-26</time></p><p>按 ⌥⌘T 在 Tabby 或系统「终端」中打开当前文件夹。点工具栏终端按钮旁的箭头，也可以用 VS Code 等应用打开项目。桌面双击改为只检查「辅助功能」权限。</p>
+          <p><strong><bdi>Twinly 0.3.3</bdi> · 手动安装版</strong> · <time dir="ltr">2026-12-27</time></p><p>打开目录后，Twinly 先显示列表，默认在后台统计子文件夹大小。菜单图标和文字分列对齐，∑ 所在行的右侧显示「已开启」或「已关闭」。再次点按已展开的「显示与设置」不会更改任何选项。</p>
           <p>Twinly 菜单中的“检查更新…”只查询正式版。此版本不会自动安装更新，请从官网下载后手动安装。在线演示仅模拟更新。</p>
         </section>
         <details id="build">
