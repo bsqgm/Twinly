@@ -21,7 +21,9 @@ final class MenuPresentationTests: XCTestCase {
             defaults.removePersistentDomain(forName: id)
             try? FileManager.default.removeItem(at: root)
         }
-        try body(host, TwinlyApp().makeMenu(host))
+        try withExtendedLifetime(TwinlyApp()) { app in
+            try body(host, app.makeMenu(host))
+        }
     }
 
     @MainActor
@@ -120,9 +122,7 @@ final class MenuPresentationTests: XCTestCase {
                          host.itemMenu([file], in: folder), host.itemMenu([], in: folder), host.trashMenu([file]),
                          host.applicationMenu(for: folder)]
             for menu in menus { try checkIcons(menu) }
-            for title in [L("文件"), L("显示"), L("前往")] {
-                try checkIcons(try XCTUnwrap(main.items.compactMap(\.submenu).first { $0.title == title }))
-            }
+            for menu in main.items.compactMap(\.submenu) { try checkIcons(menu) }
             checkStatus(try XCTUnwrap(order.item(withTitle: Order.name.title)), "✓", .on)
             checkStatus(try XCTUnwrap(order.item(withTitle: L("升序"))), "✓", .on)
             checkStatus(try XCTUnwrap(order.item(withTitle: L("文件夹置顶"))), L("已开启"), .on)

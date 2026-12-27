@@ -140,13 +140,14 @@ final class TwinlyApp: NSObject, NSApplicationDelegate {
             return item
         }
         let app = group("Twinly")
-        app.addItem(withTitle: L("关于 Twinly"), action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
-        app.add(L("检查更新…")) { [weak self] in self?.updates.check() }
+        app.addItem(withTitle: L("关于 Twinly"), action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)),
+                    keyEquivalent: "").image = menuIcon("info.circle")
+        app.add(L("检查更新…"), icon: "arrow.triangle.2.circlepath") { [weak self] in self?.updates.check() }
         app.divider()
-        shortcuts.bind(.settings, to: app.add(L("设置…")) { [weak self] in self?.showSettings() })
+        shortcuts.bind(.settings, to: app.add(L("设置…"), icon: ShortcutAction.settings.menuIcon) { [weak self] in self?.showSettings() })
         app.divider()
-        app.addItem(withTitle: L("隐藏 Twinly"), action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
-        app.addItem(withTitle: L("退出 Twinly"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        app.addItem(withTitle: L("隐藏 Twinly"), action: #selector(NSApplication.hide(_:)), keyEquivalent: "h").image = menuIcon("eye.slash")
+        app.addItem(withTitle: L("退出 Twinly"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q").image = menuIcon("power")
 
         let file = group(L("文件"))
         shortcuts.bind(.newWindow, to: file.add(L("新建窗口"), icon: ShortcutAction.newWindow.menuIcon) { [weak self] in self?.browsers.create() })
@@ -174,6 +175,7 @@ final class TwinlyApp: NSObject, NSApplicationDelegate {
         let edit = group(L("编辑"))
         for (name, id, selector) in ShortcutMenu.editActions {
             let item = edit.addItem(withTitle: name, action: NSSelectorFromString(selector), keyEquivalent: "")
+            item.image = menuIcon(id.menuIcon)
             shortcuts.bind(id, to: item)
         }
         let view = group(L("显示"))
@@ -214,8 +216,8 @@ final class TwinlyApp: NSObject, NSApplicationDelegate {
         go.divider()
         for (name, icon, url) in Directory.shortcuts { go.add(name, icon: icon, action: command { host in host.active.go(url) }) }
         let window = group(L("窗口"))
-        window.addItem(withTitle: L("最小化"), action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m")
-        window.addItem(withTitle: L("缩放"), action: #selector(NSWindow.performZoom(_:)), keyEquivalent: "")
+        window.addItem(withTitle: L("最小化"), action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m").image = menuIcon("minus.circle")
+        window.addItem(withTitle: L("缩放"), action: #selector(NSWindow.performZoom(_:)), keyEquivalent: "").image = menuIcon("arrow.up.left.and.arrow.down.right")
         NSApp.windowsMenu = window
         let help = group(L("帮助"))
         help.add(L("常用操作与快捷键"), icon: "keyboard", action: command { host in host.help() })
