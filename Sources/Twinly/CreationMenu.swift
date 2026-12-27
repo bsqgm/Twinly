@@ -45,7 +45,7 @@ extension TwinlyWindow {
         } else {
             let templates = NSMenu()
             addTemplates(to: templates, in: parent)
-            menu.add(L("从模板新建"), icon: "doc.on.doc", enabled: allowed) {}.submenu = templates
+            menu.addSubmenu(L("从模板新建"), icon: "doc.on.doc", enabled: allowed, submenu: templates)
             menu.divider()
         }
     }

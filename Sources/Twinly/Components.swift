@@ -158,6 +158,14 @@ extension NSMenu {
         return item
     }
 
+    /// 先给无动作的父项设置子菜单，AppKit 才能接管展开、重复点按和键盘导航。
+    /// 若复用带空闭包的命令项，AppKit 会保留原来的动作并在点按父项时执行它。
+    func addSubmenu(_ title: String, icon: String, enabled: Bool = true, submenu: NSMenu) {
+        let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+        item.submenu = submenu
+        append(item, icon: icon, enabled: enabled)
+    }
+
     func divider() { addItem(.separator()) }
 
     func heading(_ text: String, icon: String = "info.circle") {

@@ -63,7 +63,7 @@ extension TwinlyWindow {
                 if response == .alertFirstButtonReturn { self?.undoSteps.discardLast() }
             }
         }
-        menu.add(L("撤销历史（{0}）", undoSteps.steps.count), icon: "clock.arrow.circlepath") {}.submenu = history
+        menu.addSubmenu(L("撤销历史（{0}）", undoSteps.steps.count), icon: "clock.arrow.circlepath", submenu: history)
     }
 
     /// 支持直接从顶栏和文件右键菜单修改 Finder 颜色，混合选择用短横线标明。

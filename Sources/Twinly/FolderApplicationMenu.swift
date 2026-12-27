@@ -37,7 +37,7 @@ extension TwinlyWindow {
             shortcuts.bind(.terminal, to: direct, contextual: true)
         }
         let title = containing ? L("用其他应用打开所在文件夹") : L("用其他应用打开文件夹")
-        menu.add(title, icon: "macwindow") {}.submenu = applicationMenu(for: folder, includeDefault: false)
+        menu.addSubmenu(title, icon: "macwindow", submenu: applicationMenu(for: folder, includeDefault: false))
     }
 
     func applicationMenu(for folder: URL, includeDefault: Bool = true) -> NSMenu {

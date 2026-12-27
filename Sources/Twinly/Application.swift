@@ -162,9 +162,8 @@ final class TwinlyApp: NSObject, NSApplicationDelegate {
         file.divider()
         key(file, L("新建文件夹"), .newFolder)
         key(file, L("新建文件"), .newFile)
-        file.add(L("从模板新建"), icon: "doc.on.doc") {}.submenu = TemplateMenu { [weak self, weak initial] in
-            initial ?? self?.browsers.front
-        }
+        let templates = TemplateMenu { [weak self, weak initial] in initial ?? self?.browsers.front }
+        file.addSubmenu(L("从模板新建"), icon: "doc.on.doc", submenu: templates)
         key(file, L("打开"), .open)
         let terminal = key(file, L("在终端中打开当前文件夹"), .terminal)
         key(file, L("重命名"), .rename)

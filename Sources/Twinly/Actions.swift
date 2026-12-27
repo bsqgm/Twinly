@@ -276,7 +276,7 @@ extension TwinlyWindow {
         }
         groups.divider()
         groups.add(L("新建分组…"), icon: "folder.badge.plus") { [weak self] in self?.editGroup(nil, thenPin: url) }
-        menu.add(pinned ? L("移至分组") : L("收藏到分组"), icon: "folder") {}.submenu = groups
+        menu.addSubmenu(pinned ? L("移至分组") : L("收藏到分组"), icon: "folder", submenu: groups)
     }
 
     func locationMenu(_ url: URL, favorite: Bool = false) -> NSMenu {
@@ -323,7 +323,7 @@ extension TwinlyWindow {
             menu.divider()
         }
         if !files.isEmpty {
-            menu.add(L("设置标签"), icon: "tag") {}.submenu = labelMenu(files)
+            menu.addSubmenu(L("设置标签"), icon: "tag", submenu: labelMenu(files))
             addCommand(.copyPath, to: menu, L("复制完整路径")) { [weak self] in self?.copyPaths(files) }
             menu.add(L("复制名称"), icon: "textformat") { [weak self] in self?.copyPaths(files, namesOnly: true) }
             addCommand(.copy, to: menu, L("复制")) { [weak self] in self?.copySelection(files, cut: false) }
@@ -393,7 +393,7 @@ extension TwinlyWindow {
         }
         menu.divider()
         addCommand(.reload, to: menu, L("刷新")) { [weak self] in self?.active.reload() }
-        menu.add(L("显示与设置"), icon: "gearshape") {}.submenu = preferencesMenu()
+        menu.addSubmenu(L("显示与设置"), icon: "gearshape", submenu: preferencesMenu())
         menu.add(L("快捷键"), icon: "keyboard") { [weak self] in self?.help() }
         return menu
     }

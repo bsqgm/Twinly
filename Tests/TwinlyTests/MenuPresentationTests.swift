@@ -47,6 +47,10 @@ final class MenuPresentationTests: XCTestCase {
             let image = try XCTUnwrap(item.image, item.title)
             XCTAssertEqual(image.size, NSSize(width: 16, height: 16), item.title)
             if let child = item.submenu {
+                // 子菜单由 AppKit 跟踪，不能顺带触发一条空的业务命令。
+                XCTAssertFalse(item is CommandItem, item.title)
+                XCTAssertTrue(child.supermenu === menu, item.title)
+                XCTAssertFalse(item.target === item, item.title)
                 try checkIcons(child)
             }
         }
@@ -127,6 +131,22 @@ final class MenuPresentationTests: XCTestCase {
             XCTAssertEqual(hidden.keyEquivalent, ".")
             let groups = try XCTUnwrap(host.locationMenu(folder).item(withTitle: L("移至分组"))?.submenu)
             checkStatus(try XCTUnwrap(groups.item(withTitle: L("未分组"))), "✓", .on)
+        }
+    }
+
+    @MainActor
+    func testRepeatedParentSelectionDoesNotRunACommand() async throws {
+        try withWindow { host, _ in
+            let more = host.optionsMenu()
+            let settings = try XCTUnwrap(more.item(withTitle: L("显示与设置")))
+            let child = try XCTUnwrap(settings.submenu)
+            let old = host.ageColors
+            for _ in 0..<2 { more.performActionForItem(at: more.index(of: settings)) }
+            XCTAssertTrue(settings.submenu === child)
+            XCTAssertEqual(host.ageColors, old)
+            let toggle = try XCTUnwrap(child.item(withTitle: L("按修改时间着色")))
+            child.performActionForItem(at: child.index(of: toggle))
+            XCTAssertEqual(host.ageColors, !old)
         }
     }
 
