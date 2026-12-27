@@ -123,6 +123,11 @@ final class MenuPresentationTests: XCTestCase {
                          host.applicationMenu(for: folder)]
             for menu in menus { try checkIcons(menu) }
             for menu in main.items.compactMap(\.submenu) { try checkIcons(menu) }
+            for menu in [more, order] {
+                let filter = try XCTUnwrap(menu.item(withTitle: L("筛选与子目录搜索…")))
+                XCTAssertEqual(filter.state, .off)
+                XCTAssertNotNil(menu.item(withTitle: L("清除筛选")))
+            }
             checkStatus(try XCTUnwrap(order.item(withTitle: Order.name.title)), "✓", .on)
             checkStatus(try XCTUnwrap(order.item(withTitle: L("升序"))), "✓", .on)
             checkStatus(try XCTUnwrap(order.item(withTitle: L("文件夹置顶"))), L("已开启"), .on)

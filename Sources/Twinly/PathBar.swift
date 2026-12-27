@@ -425,7 +425,7 @@ final class PathBar: Surface, NSTextFieldDelegate, NSDraggingSource {
         let menu = NSMenu()
         guard let pane else { return menu }
         pane.activate()
-        let filter = menu.add(L("筛选与子目录搜索…"), icon: ShortcutAction.filter.menuIcon, checked: pane.tab.filter.enabled) { [weak pane] in
+        let filter = menu.add(L("筛选与子目录搜索…"), icon: ShortcutAction.filter.menuIcon) { [weak pane] in
             pane?.windowHost?.showFilters()
         }
         pane.windowHost?.shortcuts.bind(.filter, to: filter, contextual: true)
