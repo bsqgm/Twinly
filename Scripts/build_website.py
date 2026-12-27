@@ -36,7 +36,7 @@ PAGE_URLS = {page: {lang: ORIGIN + root + suffix for lang, root in ROUTES.items(
 URLS = PAGE_URLS["home"]
 APPLE_LOCALES = dict(zip(LOCALES, ("zh-cn", "en-us", "es-es", "ar-sa", "hi-in", "ru-ru", "fr-fr", "pt-br")))
 FAQ = ("windows", "panes", "install", "privacy", "demo", "conflict", "trash", "templates",
-       "terminal", "finder", "language", "updates", "reinstall", "stats")
+       "sizes", "terminal", "finder", "language", "updates", "reinstall", "stats")
 PHOTOS = ("alpenglow", "aurora", "milky-way", "ocean")
 INFO = plistlib.loads((ROOT / "Resources/Info.plist").read_bytes())
 SOURCE_VERSION = INFO["CFBundleShortVersionString"]
@@ -105,6 +105,8 @@ def translations() -> dict[str, dict[str, str]]:
             "keyCopyPath": "复制完整路径", "keyTerminal": "在终端中打开当前文件夹",
             "externalApps": "外部应用", "tabbyFolder": "在 {0} 中打开",
             "tabbyContaining": "在 {0} 中打开所在文件夹",
+            "sizeColumn": "大小", "moreActions": "更多操作",
+            "measure": "统计文件夹大小", "measureHere": "统计此目录下的文件夹大小",
         }),
         ("Prototype/Translations.json", {
             "projects": "设计项目", "exports": "交付文件", "references": "参考素材",
@@ -156,6 +158,11 @@ def translations() -> dict[str, dict[str, str]]:
         messages[key] = [text.replace("{0}", "Tabby") for text in messages[key]]
     replacements = {
         "gestureSettings": {"{gestures}": messages["gestureTitle"]},
+        "sizesManual": {"{version}": [VERSION] * len(LOCALES), "{measure}": messages["measure"]},
+        "sizesAuto": {"{measure}": messages["measure"]},
+        "sizesExample": {"{projects}": messages["projects"], "{branding}": messages["branding"],
+                         "{size}": messages["sizeColumn"], "{more}": messages["moreActions"],
+                         "{here}": messages["measureHere"]},
         "terminalA": {"{apps}": messages["externalApps"]},
         "terminalLegacy": {"{version}": [VERSION] * len(LOCALES)},
         "terminalTarget": {"{folder}": messages["tabbyFolder"], "{containing}": messages["tabbyContaining"]},
@@ -169,6 +176,8 @@ def translations() -> dict[str, dict[str, str]]:
     for key, slots in replacements.items():
         for placeholder, labels in slots.items():
             messages[key] = [text.replace(placeholder, label) for text, label in zip(messages[key], labels)]
+    # 构建 7 的安装包与开发中的源码同为 0.3.2，只有安装包仍需手动开启统计。
+    messages["sizesA"] = messages["sizesManual" if item and item.build <= 7 else "sizesAuto"]
     if needs_source:
         # 安装限制也出现在问答摘要中，避免搜索结果把源码能力误标为下载包功能。
         messages["terminalA"] = [
@@ -198,6 +207,7 @@ def questions(texts: dict[str, str], articles: dict[str, str]) -> str:
     related = {
         "windows": ("article_click", articles["switch"], texts["switchLabel"]),
         "panes": ("article_click", articles["pane"], texts["paneLabel"]),
+        "sizes": ("article_click", articles["pane"] + "#sizes", texts["sizesTitle"]),
         "install": ("install_click", "#install", texts["install"]) if website_download() else
                    ("install_click", "#build", texts["build"]),
         "updates": ("release_notes", "#releases", texts["releaseNotes"]),
@@ -247,7 +257,7 @@ def structured_data(lang: str, t: dict[str, str], page: str) -> str:
             "inLanguage": list(LOCALES), "sameAs": REPO,
             "screenshot": image, "image": ORIGIN + "/Twinly.svg",
             "featureList": [t["paneLabel"], t["shortcutTitle"], t["keyRename"], t["keyCut"],
-                            t["keyNew"], t["gestureTitle"], t["updateTitle"],
+                            t["keyNew"], t["measure"], t["gestureTitle"], t["updateTitle"],
                             *([] if terminal_needs_source(item) else [t["keyTerminal"]])],
         },
         document,
@@ -391,6 +401,7 @@ def render(lang: str, t: dict[str, str], verification: str = "", *, page: str = 
     texts = {key: escape(value) for key, value in t.items()}
     if lang == "ar":
         # 文字按阿拉伯语方向阅读，保留版本号、文件名、扩展名和快捷键的物理顺序。
+        texts["sizesA"] = re.sub(r"Twinly \d+\.\d+\.\d+", r'<bdi dir="ltr">\g<0></bdi>', texts["sizesA"])
         texts["manualNames"] = re.sub(r"\d+\.\d+\.\d+-preview\.\d+", r'<bdi dir="ltr">\g<0></bdi>', texts["manualNames"])
         for key in ("switchRenameBody", "switchMoveBody", "paneStep1Body", "paneConflictBody", "paneTip",
                     "terminalA", "terminalExample", "terminalNotes"):
@@ -499,6 +510,9 @@ def facts(translated: dict[str, dict[str, str]]) -> str:
         "", en["paneIntro"], "", en["conflictA"], "", en["trashA"],
         "", f"- [{en['shortcuts']}]({URLS['en']}#shortcuts)",
         f"- [{en['demoLabel']}]({URLS['en']}#demo)",
+        "", f"## {en['sizesQ']}", "", en["sizesA"], "", en["sizesExample"], "", en["sizesScope"],
+        "", f"- [{en['sizesTitle']}]({PAGE_URLS['pane']['en']}#sizes)",
+        f"- [{en['measure']}]({URLS['en']}#faq-sizes)",
         "", f"## {en['terminalQ']}", "", en["terminalA"], "", en["terminalIntro"], "", en["terminalTarget"],
         "", f"- [{en['terminalTitle']}]({PAGE_URLS['pane']['en']}#terminal)",
         f"- [{en['keyTerminal']}]({URLS['en']}#faq-terminal)",

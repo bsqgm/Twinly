@@ -13,7 +13,7 @@ import xml.etree.ElementTree as ET
 import zipfile
 from html import unescape
 from html.parser import HTMLParser
-from urllib.parse import urljoin, urlparse
+from urllib.parse import urldefrag, urljoin, urlparse
 from urllib.robotparser import RobotFileParser
 
 import releases
@@ -132,6 +132,37 @@ class WebsiteTests(unittest.TestCase):
                 for key in ("accessIntro", "filesBody", "desktopBody", "revokeBody"):
                     self.assertIn(self.words[lang][key], unescape(html))
 
+    def test_folder_size_menu_and_example(self):
+        facts = self.files["llms.txt"].decode()
+        self.assertIn(web.PAGE_URLS["pane"]["en"] + "#sizes", facts)
+        self.assertIn(web.URLS["en"] + "#faq-sizes", facts)
+        for key in ("sizesA", "sizesExample", "sizesScope"):
+            self.assertIn(self.words["en"][key], facts)
+        for lang, html in self.pages.items():
+            with self.subTest(lang=lang):
+                t = self.words[lang]
+                path = web.ROUTES[lang] + web.PAGES["pane"]
+                question = html.split('<details id="faq-sizes">', 1)[1].split("</details>", 1)[0]
+                Page(question).one("a", href=path + "#sizes")
+                self.assertIn(t["measure"], t["sizesA"])
+                self.assertIn(t["sizesQ"], unescape(question))
+                self.assertIn(t["sizesA"], unescape(re.sub(r"<[^>]+>", "", question)))
+                data = re.search(r'<script type="application/ld\+json">(.*?)</script>', html)
+                entities = {item["@type"]: item for item in json.loads(data[1])["@graph"]}
+                self.assertIn(t["measure"], entities["SoftwareApplication"]["featureList"])
+                guide = self.files[path.lstrip("/") + "index.html"].decode()
+                Page(guide).one("a", href="#sizes")
+                section = guide.split('<section id="sizes">', 1)[1].split("</section>", 1)[0]
+                example = Page(section).one("a", **{"data-event": "demo_launch"})
+                self.assertEqual(example["href"], f"/demo/?lang={lang}&example=photos")
+                body = unescape(re.sub(r"<[^>]+>", "", section))
+                for key in ("sizesTitle", "sizesA", "sizesExample", "sizesScope"):
+                    self.assertIn(t[key], body)
+                for key in ("projects", "branding", "sizeColumn", "moreActions", "measureHere"):
+                    self.assertIn(t[key], t["sizesExample"])
+                self.assertIn("∑", t["sizesExample"])
+                self.assertIn("—", t["sizesScope"])
+
     def test_open_folder_in_terminal(self):
         facts = self.files["llms.txt"].decode()
         self.assertIn(web.URLS["en"] + "#faq-terminal", facts)
@@ -224,8 +255,10 @@ class WebsiteTests(unittest.TestCase):
                     self.assertEqual(graph["WebPage"]["description"], description)
                     if page == "home":
                         self.assertNotIn("TechArticle", graph)
+                        # 同一篇文章可从问答直达特定章节。结构化关联只列出文章的规范地址。
+                        articles = doc.all("a", **{"data-event": "article_click"})
                         self.assertEqual(set(graph["WebPage"]["relatedLink"]),
-                                         {web.ORIGIN + item["href"] for item in doc.all("a", **{"data-event": "article_click"})})
+                                         {web.ORIGIN + urldefrag(item["href"]).url for item in articles})
                         continue
                     self.assertNotIn("FAQPage", graph)
                     self.assertNotIn("google-site-verification", html)
@@ -487,6 +520,27 @@ class ManualDownloadTests(unittest.TestCase):
                             self.assertIn(f"<bdi>Twinly {version}</bdi>", section)
                         link = "https://support.apple.com/guide/mac-help/mchl4cedafb6/mac"
                         self.assertEqual(len(page.all("a", href=link)), int(legacy))
+
+    def test_folder_size_defaults_match_the_download(self):
+        # 让下载包与源码同版本，检查旧安装包、后续构建和仅源码三种状态。
+        for version, build, manual in (("0.3.1", 6, True), ("0.3.2", 7, True),
+                                       ("0.3.2", 8, False), ("0.3.2", None, False)):
+            record = {**self.record, "version": version, "build": build} if build else {}
+            with patch.multiple(web, MANUAL=releases.manual_download(record), RELEASES=[], VERSION=version):
+                words = web.translations()
+                facts = web.facts(words)
+                self.assertIn(words["en"]["sizesA"], facts)
+                for lang, t in words.items():
+                    with self.subTest(version=version, build=build, lang=lang):
+                        self.assertIn(version, t["sizesManual"])
+                        self.assertEqual(t["sizesA"], t["sizesManual" if manual else "sizesAuto"])
+                        for page in ("home", "pane"):
+                            html = web.render(lang, t, page=page)
+                            body = unescape(re.sub(r"<[^>]+>", "", html.split("<body", 1)[1]))
+                            self.assertEqual(t["sizesManual"] in body, manual)
+                            self.assertEqual(t["sizesAuto"] in body, not manual)
+                            if lang == "ar" and manual:
+                                self.assertIn(f'<bdi dir="ltr">Twinly {version}</bdi>', html)
 
     def test_terminal_notice_matches_the_download(self):
         # 源码和旧包可以同版本。只在旧包仍提供下载时提示单独构建，不能把新功能写进旧包的功能清单。

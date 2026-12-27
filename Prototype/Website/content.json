@@ -12,14 +12,14 @@
       "Como copiar e mover arquivos entre duas pastas no Mac com o Twinly"
     ],
     "paneDescription": [
-      "用 Twinly 在 Mac 的两个文件夹之间整理照片。按 F5 复制、F6 移动，了解遇到同名文件时如何保留原件，再用 Tabby 打开项目目录。",
-      "Copy photos with F5, move them with F6 and handle duplicate names in Twinly on Mac. Open the project folder in a new Tabby tab with ⌥⌘T.",
-      "Copia fotos con F5, muévelas con F6 y resuelve conflictos de nombres en Twinly para Mac. Abre la carpeta del proyecto en una pestaña de Tabby con ⌥⌘T.",
-      "انسخ الصور بمفتاح F5 وانقلها بمفتاح F6 في Twinly على Mac. تعرّف على كيفية التعامل مع تطابق الأسماء وفتح مجلد المشروع في تبويب جديد في Tabby.",
-      "Mac पर Twinly में F5 से फ़ोटो कॉपी करें और F6 से ले जाएँ। जानें कि एक जैसे नाम होने पर क्या करें और प्रोजेक्ट फ़ोल्डर को Tabby के नए टैब में कैसे खोलें।",
-      "Копируйте фото клавишей F5 и перемещайте клавишей F6 в Twinly на Mac. Узнайте, что делать при совпадении имён и как открыть папку проекта в новой вкладке Tabby.",
-      "Dans Twinly sur Mac, copiez vos photos avec F5, déplacez-les avec F6 et gérez les noms identiques. Ouvrez le dossier du projet dans un nouvel onglet de Tabby.",
-      "No Twinly para Mac, copie fotos com F5, mova com F6 e resolva conflitos de nome. Abra a pasta do projeto em uma nova aba do Tabby com ⌥⌘T."
+      "在 Mac 上用 Twinly 查看子文件夹大小，按 F5 复制、F6 移动照片。了解如何处理同名文件，再按 ⌥⌘T 在 Tabby 中打开项目目录。",
+      "Check folder sizes in Twinly on Mac, copy photos with F5 and move them with F6. Handle duplicate names and open the project in Tabby with ⌥⌘T.",
+      "Consulta tamaños de carpetas en Twinly para Mac, copia fotos con F5 y muévelas con F6. Resuelve conflictos de nombres y abre el proyecto en Tabby con ⌥⌘T.",
+      "اعرض أحجام المجلدات في Twinly على Mac، وانسخ الصور بمفتاح F5 وانقلها بمفتاح F6. تعلّم كيف تتعامل مع تطابق الأسماء وتفتح المشروع في Tabby.",
+      "Mac पर Twinly में फ़ोल्डर का आकार देखें। F5 से फ़ोटो कॉपी करें और F6 से ले जाएँ। जानें कि नाम एक जैसे हों तो क्या करें और प्रोजेक्ट Tabby में कैसे खोलें।",
+      "В Twinly на Mac смотрите размеры папок, копируйте фото клавишей F5 и перемещайте их клавишей F6. Узнайте, что делать при совпадении имён и как открыть проект в Tabby.",
+      "Sur Mac, vérifiez la taille des dossiers dans Twinly, copiez vos photos avec F5 et déplacez-les avec F6. Gérez les noms identiques et ouvrez le projet dans Tabby.",
+      "Veja o tamanho das pastas no Twinly para Mac, copie fotos com F5 e mova com F6. Resolva conflitos de nome e abra o projeto no Tabby com ⌥⌘T."
     ],
     "legacyPaneDescription": [
       "在 Mac 上用 Twinly 并排打开项目和照片。按 F5 复制、F6 移动，了解遇到同名文件时如何保留原件。也可在源码版中用 Tabby 打开项目目录。",
@@ -140,6 +140,66 @@
       "Если слева уже есть Aurora.jpg, по F5 появится файл «Aurora копия.jpg», при необходимости с номером. По F6 Twinly пропустит этот снимок и сообщит о совпадении имён. Оба файла останутся на своих местах. Остальные снимки могли уже попасть в папку. Прочтите сообщение, устраните конфликт и повторите операцию только для файлов, с которыми возникла ошибка.",
       "Si Aurora.jpg existe déjà à gauche, F5 crée « Aurora copie.jpg » et ajoute un numéro si nécessaire. Avec F6, Twinly ignore cette photo, signale le conflit et laisse les deux fichiers en place. Les autres photos ont peut-être déjà été transférées. Lisez le message, résolvez le conflit et réessayez uniquement pour les fichiers en échec.",
       "Se Aurora.jpg já estiver à esquerda, F5 cria “Aurora cópia.jpg” e acrescenta um número se necessário. Com F6, o Twinly pula essa foto, avisa sobre o conflito e mantém os dois arquivos onde estão. As outras fotos podem já ter sido transferidas. Confira o aviso, resolva o conflito e tente de novo só com os arquivos que falharam."
+    ],
+    "sizesTitle": [
+      "查看项目中各文件夹的大小",
+      "Check folder sizes in a project",
+      "Ver el tamaño de las carpetas del proyecto",
+      "عرض أحجام مجلدات المشروع",
+      "प्रोजेक्ट के फ़ोल्डर का आकार देखें",
+      "Как узнать размеры папок проекта",
+      "Voir la taille des dossiers du projet",
+      "Ver o tamanho das pastas do projeto"
+    ],
+    "sizesQ": [
+      "文件夹大小会自动显示吗？",
+      "Does Twinly show folder sizes automatically?",
+      "¿Se muestra automáticamente el tamaño de las carpetas?",
+      "هل يعرض Twinly أحجام المجلدات تلقائيًا؟",
+      "क्या Twinly फ़ोल्डर का आकार अपने आप दिखाता है?",
+      "Показывает ли Twinly размеры папок автоматически?",
+      "Twinly affiche-t-il automatiquement la taille des dossiers ?",
+      "O Twinly mostra o tamanho das pastas automaticamente?"
+    ],
+    "sizesManual": [
+      "Twinly {version} 安装版需要先在排序菜单里开启「{measure}」。当前源码版默认在后台统计子文件夹大小。在线体验也默认开启，只统计示例文件。",
+      "In the Twinly {version} download, turn on “{measure}” in the sort menu. The current source build calculates subfolder sizes in the background by default. The online demo does the same with sample files only.",
+      "Si descargaste Twinly {version}, activa «{measure}» en el menú de ordenación. La versión compilada a partir del código fuente actual calcula el tamaño de las subcarpetas en segundo plano por defecto. La demo lo hace solo con archivos de ejemplo.",
+      "في نسخة Twinly {version} المتاحة للتنزيل، فعّل «{measure}» من قائمة الترتيب. تحسب النسخة المبنية من الشفرة المصدرية الحالية أحجام المجلدات الفرعية تلقائيًا في الخلفية. ويقتصر هذا الحساب في العرض التجريبي على ملفات الأمثلة.",
+      "डाउनलोड किए गए Twinly {version} में सॉर्ट मेनू से “{measure}” चालू करें। मौजूदा सोर्स कोड से बना ऐप बैकग्राउंड में सबफ़ोल्डर का आकार अपने आप गिनता है। ऑनलाइन डेमो में यह सुविधा सिर्फ़ नमूना फ़ाइलों के लिए चालू रहती है।",
+      "В скачанной версии Twinly {version} включите «{measure}» в меню сортировки. В сборке из текущих исходников размеры вложенных папок по умолчанию вычисляются в фоновом режиме. В онлайн-демонстрации расчёт выполняется только на примерах.",
+      "Dans la version téléchargée de Twinly {version}, activez « {measure} » dans le menu de tri. La version compilée à partir du code source actuel calcule par défaut la taille des sous-dossiers en arrière-plan. La démo en ligne fait de même uniquement avec des fichiers d’exemple.",
+      "Na versão do Twinly {version} disponível para download, ative “{measure}” no menu de ordenação. A versão compilada com o código-fonte atual calcula o tamanho das subpastas em segundo plano por padrão. A demonstração online faz o mesmo só com arquivos de exemplo."
+    ],
+    "sizesAuto": [
+      "Twinly 默认在后台统计子文件夹大小。可在排序菜单中切换「{measure}」。在线体验只统计示例文件。",
+      "Twinly calculates subfolder sizes in the background by default. Toggle “{measure}” in the sort menu. The online demo uses only sample files.",
+      "Twinly calcula el tamaño de las subcarpetas en segundo plano por defecto. Puedes activar o desactivar «{measure}» en el menú de ordenación. La demo solo usa archivos de ejemplo.",
+      "يحسب Twinly أحجام المجلدات الفرعية تلقائيًا في الخلفية. يمكنك تفعيل «{measure}» أو إيقافه من قائمة الترتيب. يستخدم العرض التجريبي ملفات الأمثلة فقط.",
+      "Twinly बैकग्राउंड में सबफ़ोल्डर का आकार अपने आप गिनता है। सॉर्ट मेनू से “{measure}” चालू या बंद करें। ऑनलाइन डेमो सिर्फ़ नमूना फ़ाइलों का इस्तेमाल करता है।",
+      "По умолчанию Twinly вычисляет размеры вложенных папок в фоновом режиме. В меню сортировки можно включить или отключить «{measure}». В онлайн-демонстрации используются только примеры файлов.",
+      "Par défaut, Twinly calcule la taille des sous-dossiers en arrière-plan. Activez ou désactivez « {measure} » dans le menu de tri. La démo en ligne utilise uniquement des fichiers d’exemple.",
+      "Por padrão, o Twinly calcula o tamanho das subpastas em segundo plano. Ative ou desative “{measure}” no menu de ordenação. A demonstração online usa apenas arquivos de exemplo."
+    ],
+    "sizesExample": [
+      "在完整在线体验中，打开「{projects}」的列表视图，查看「{branding}」的「{size}」列。点工具栏的「{more}」（…），∑「{here}」右侧会显示当前状态。点这一行即可关闭或重新开启统计。",
+      "In the full demo, open “{projects}” in list view. Check the “{size}” column for “{branding}”. Open “{more}” (…) in the toolbar. The status appears to the right of ∑ “{here}”. Click that row to turn the calculation off or back on.",
+      "En la demo completa, abre «{projects}» en vista de lista. Mira la columna «{size}» de «{branding}». Abre «{more}» (…) en la barra de herramientas. A la derecha de ∑ «{here}» verás el estado actual. Haz clic en esa fila para desactivar o volver a activar el cálculo.",
+      "في العرض التجريبي الكامل، افتح «{projects}» في عرض القائمة. ابحث عن «{branding}» وانظر إلى عمود «{size}». افتح «{more}» (…) من شريط الأدوات. تظهر الحالة بجوار ∑ «{here}». انقر على هذا الصف لإيقاف الحساب أو تشغيله مجددًا.",
+      "पूरे ऑनलाइन डेमो में “{projects}” को सूची के रूप में खोलें। “{branding}” की पंक्ति में “{size}” कॉलम देखें। टूलबार में “{more}” (…) खोलें। ∑ “{here}” के दाईं ओर इसकी स्थिति दिखती है। गणना बंद करने या फिर चालू करने के लिए उसी पंक्ति पर क्लिक करें।",
+      "В полной онлайн-демонстрации откройте «{projects}» в виде списка. Найдите строку «{branding}» и посмотрите значение в столбце «{size}». На панели инструментов откройте «{more}» (…). Справа от ∑ «{here}» видно, включён ли расчёт. Нажмите на эту строку, чтобы отключить или снова включить его.",
+      "Dans la démo complète, ouvrez « {projects} » en mode liste. Repérez « {branding} » et regardez la colonne « {size} ». Dans la barre d’outils, ouvrez « {more} » (…). L’état du calcul apparaît à droite de ∑ « {here} ». Cliquez sur cette ligne pour le désactiver ou le réactiver.",
+      "Na demonstração completa, abra “{projects}” em lista. Encontre “{branding}” e confira a coluna “{size}”. Na barra de ferramentas, abra “{more}” (…). À direita de ∑ “{here}”, veja se o cálculo está ativo. Clique nessa linha para desativar ou reativar o cálculo."
+    ],
+    "sizesScope": [
+      "关闭统计只影响当前标签页里的这个目录。进入其他普通目录后恢复默认。「最近使用」、标签和废纸篓不自动统计。若没有读取权限，大小显示为「—」。",
+      "Turning it off only affects this folder in this tab. Opening a different folder restores the default. Recents, tag views and Trash skip automatic calculation. A dash (—) appears if Twinly can’t read a folder.",
+      "Al desactivar el cálculo, solo cambia la carpeta actual de esta pestaña. Al abrir otra carpeta se recupera el ajuste predeterminado. No hay cálculo automático en Recientes, las etiquetas ni la Papelera. Si falta permiso de lectura, aparece una raya (—).",
+      "يقتصر إيقاف الحساب على المجلد الحالي في علامة التبويب هذه. عند فتح مجلد آخر يعود الإعداد الافتراضي. لا تُحسب الأحجام تلقائيًا في الملفات الأخيرة أو عرض الوسوم أو سلة المهملات. تظهر شرطة (—) إذا تعذّرت قراءة المجلد.",
+      "इसे बंद करने का असर इसी टैब के मौजूदा फ़ोल्डर पर पड़ता है। दूसरा फ़ोल्डर खोलने पर डिफ़ॉल्ट सेटिंग लौट आती है। हाल की फ़ाइलों, टैग और ट्रैश में अपने आप गणना नहीं होती। फ़ोल्डर पढ़ने की अनुमति न हो तो डैश (—) दिखता है।",
+      "Отключение действует только для текущей папки в этой вкладке. При открытии другой папки возвращается настройка по умолчанию. В недавних файлах, при просмотре по тегам и в Корзине автоматического расчёта нет. При отсутствии доступа к папке отображается прочерк (—).",
+      "La désactivation concerne uniquement le dossier ouvert dans cet onglet. Un autre dossier retrouve le réglage par défaut. Le calcul automatique ne s’applique pas aux éléments récents, aux vues par étiquette ni à la corbeille. Un tiret (—) indique que Twinly n’a pas pu lire un dossier.",
+      "Desativar o cálculo afeta só a pasta atual nesta aba. Ao abrir outra pasta, a opção volta ao padrão. Não há cálculo automático em Recentes, nas visualizações por etiqueta ou no Lixo. Sem permissão de leitura, aparece um traço (—)."
     ],
     "paneTip": [
       "可以先在首页的双栏演示中选中 Aurora.jpg，点两次「复制」，再点「移动」，观察副本名称和重名提示。网页只操作示例照片，不会读写 Mac 上的文件。",
