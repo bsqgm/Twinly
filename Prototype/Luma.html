@@ -177,7 +177,7 @@ input[type=range]::-webkit-slider-thumb{appearance:none;width:13px;height:13px;b
 .details{margin:16px 0 0;font-size:13px;line-height:1.6}
 .details div{display:flex;justify-content:space-between;gap:10px;padding:5px 0;text-align:right;overflow-wrap:anywhere}
 .details span:first-child{color:var(--muted);white-space:nowrap}
-#popup,.submenu{position:fixed;z-index:11;min-width:190px;max-width:90vw;max-height:90vh;overflow:auto;background:var(--over);border-radius:11px;padding:5px;border:1px solid var(--line);box-shadow:0 12px 42px #0918412b,0 3px 8px #151b2f15}
+#popup,.submenu{position:fixed;z-index:11;width:max-content;min-width:min(190px,96vw);max-width:min(340px,96vw);max-height:90vh;overflow:auto;overscroll-behavior:contain;background:var(--over);border-radius:11px;padding:5px;border:1px solid var(--line);box-shadow:0 12px 42px #0918412b,0 3px 8px #151b2f15}
 #popup button{display:flex;justify-content:flex-start;text-align:start;width:100%;padding:5px 10px;font-size:13px;gap:9px;min-height:27px}
 #popup button>:is(.ico,.fileicon,.pic):first-child{width:16px;height:16px}
 #popup button>.dot:first-child{margin-inline:3px}
@@ -188,7 +188,7 @@ input[type=range]::-webkit-slider-thumb{appearance:none;width:13px;height:13px;b
 #popup button:hover:not(:disabled) .menuState{color:inherit;background:#ffffff30}
 #popup button:disabled{opacity:.45}
 @media(pointer:coarse){#popup button{min-height:36px}}
-#popup button:hover:not(:disabled){background:#2479fb;color:white}
+#popup:not(.crossing) button:hover:not(:disabled),#popup button[aria-expanded="true"]{background:#2479fb;color:white}
 #popup button:hover kbd{color:inherit}#popup button kbd{margin-inline-start:12px}
 hr{border:none;border-top:1px solid var(--line);margin:5px}
 dialog{color:var(--ink);width:min(400px,94vw);border-radius:16px;background:var(--over);box-shadow:0 20px 100px #080b1240;border:1px solid var(--line);padding:20px}
@@ -321,7 +321,6 @@ nav .addpin .ico{opacity:1}
 .location.editing .resolve{display:flex;color:var(--accent)}
 .location.editing.copied .pathDone{display:flex;align-items:center;gap:3px;color:var(--fresh);font-size:12px;white-space:nowrap}
 .location.editing.invalid{border-color:#e35246}
-#popup{max-width:min(340px,96vw)}
 #popup button .fill{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 header .optional{display:inline-flex}
 @container (max-width:650px){header .optional{display:none}}
@@ -466,8 +465,6 @@ dialog.integration{width:min(580px,94vw);max-height:92dvh;padding:20px 24px}
 }
 /* 新建和重命名都在实际文件名位置编辑，三种视图使用相同的校验和焦点色。 */
 header .createMenu{gap:2px;width:40px}
-#popup button:has(+.submenu){background:var(--selected);color:var(--accent)}
-#popup .submenu{max-width:min(340px,96vw)}
 #popup .templateItem{min-width:min(236px,80vw)}
 #popup .templateItem kbd{margin-inline-start:4px;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .nameEditor{width:100%;max-width:370px;min-width:0;user-select:text;padding:2px 4px;color:var(--ink);font-weight:400;background:var(--paper);border-radius:4px;outline:2px solid var(--accent)}
@@ -2228,7 +2225,7 @@ function directoryActions(id,containing=false){
   (containing?tr('在 {0} 中打开所在文件夹',name):tr('在 {0} 中打开',name))
  const more=containing?tr('用其他应用打开所在文件夹'):tr('用其他应用打开文件夹')
  return menuAction('terminal:'+id,'terminal',direct,false,id===tab().id?terminalKey:'')+
-  menuRow('chooseFolderApp:'+id,'app-window',more,{keys:'›'})
+  submenuItem('chooseFolderApp:'+id,'app-window',more)
 }
 function appItems(id,alternate=false){
  if(!isFolderLocation(id))return ''
@@ -2707,12 +2704,11 @@ function editName(action,parent=tab().id,template=createPrefs.type){
  })
 }
 // 显示偏好从顶部更多菜单进入，齿轮直接打开设置。
-function preferences(){
- const content=menuAction('systemSettings','settings',tr('Twinly 设置…'),false,'⌘ ,')+
+function preferenceItems(){
+ return menuAction('systemSettings','settings',tr('Twinly 设置…'),false,'⌘ ,')+
  menuAction('checkUpdate','arrow-down-circle',tr('检查更新…'))+'<hr>'+
  hiddenOption()+menuChoice('tint','palette',tr('按修改时间着色'),tint)+menuChoice('dense','compact',tr('紧凑列表'),dense)+'<hr>'+
  menuChoice('followSystem','appearance',tr('跟随系统外观'),followSystem)
- showList(content,$('header [data-act="more"]'))
 }
 function demoOptions(){
  const t=tab()
@@ -3203,7 +3199,7 @@ function guideCommand(e,t,row,action){
  else if(key==='⌘ R')render()
  else if(key==='Tab'&&dual){active=1-active;refreshSelection()}
  else if(key==='Esc'){
-  if(!popup.hidden)popup.hidden=true
+  if(!popup.hidden)dismissMenu()
   else if(t.query||t.filter){t.query='';t.filter=null;render()}
   else {t.sel=[];refreshSelection()}
  }
@@ -3216,32 +3212,74 @@ function templateItems(parent){
  return templates.map((x,i)=>x.enabled?`<button role="menuitem" class="templateItem" data-act="template:${i},${parent}">${art({name:tr('示例.')+x.ext,size:0},17)}<span class="fill cut">${esc(x.name)}</span><kbd>${x.ext?'.'+esc(x.ext):''}</kbd></button>`:'').join('')+
   '<hr>'+menuAction('templates','settings',tr('管理模板…'))
 }
-// 模板和外部应用共用菜单定位。宽窗口并排展开，放不下时点按切换。
-const submenuTrigger=button=>button.matches('[data-act^="templateMenu:"],[data-act^="chooseFolderApp:"]')
-function openSubmenu(button,click){
- if(button.disabled)return
- if(button.nextElementSibling?.matches('.submenu'))return button.nextElementSibling
- popup.querySelector('.submenu')?.remove()
- const [choice,target]=button.dataset.act.split(':')
- const content=choice==='chooseFolderApp'?appItems(target,true):templateItems(target)
- const edge=popup.getBoundingClientRect(),where=button.getBoundingClientRect()
- const submenu=document.createElement('div')
- submenu.className='submenu'
- submenu.setAttribute('role','menu')
- submenu.innerHTML=content
- button.after(submenu)
+function tagItems(){
+ return labels.map((s,i)=>menuChoice('mark:'+i,i,s,last()?.tag===i,{radio:true})).join('')+'<hr>'+menuAction('mark:-1','x',tr('移除标签'))
+}
+// 父项只负责展开，悬停、点击和键盘进入共用同一个子菜单，不替换主菜单。
+const submenuTrigger=button=>button.parentElement===popup&&button.matches('[aria-haspopup="menu"]')
+const submenuItems={prefs:preferenceItems,tag:tagItems,history:historyItems,pickgroup:groupItems,
+ templateMenu:templateItems,chooseFolderApp:id=>appItems(id,true)}
+let menuOrigin,menuDelay
+function cancelMenuDelay(){
+ clearTimeout(menuDelay)
+ popup.classList.remove('crossing')
+}
+function closeSubmenu(restoreFocus=false){
+ cancelMenuDelay()
+ menuOrigin=null
+ const submenu=popup.querySelector('.submenu')
+ if(!submenu)return
+ const parent=submenu.previousElementSibling
+ parent.setAttribute('aria-expanded','false')
+ submenu.remove()
+ if(restoreFocus)parent.focus({preventScroll:true})
+}
+function dismissMenu(){
+ closeSubmenu()
+ popup.hidden=true
+}
+function positionSubmenu(submenu){
+ const edge=popup.getBoundingClientRect(),where=submenu.previousElementSibling.getBoundingClientRect()
+ if(where.bottom<=edge.top||where.top>=edge.bottom){closeSubmenu();return}
+ submenu.style.maxHeight=''
  const width=submenu.offsetWidth
  const fitsRight=innerWidth-edge.right>=width+4,fitsLeft=edge.left>=width+4
  if(!fitsLeft&&!fitsRight){
-  submenu.remove()
-  if(click){showList(content,null,{clientX:edge.left,clientY:edge.top});return popup}
+  // 窄屏利用父项上方或下方的空间，父项保持可见可点，超长列表在子菜单内滚动。
+  submenu.style.width=Math.max(edge.width,width)+'px'
+  const above=where.top-6,below=innerHeight-where.bottom-6
+  const down=below>=submenu.offsetHeight||below>=above
+  submenu.style.maxHeight=Math.min(down?below:above,innerHeight*.9)+'px'
+  submenu.style.left=Math.max(6,Math.min(edge.left,innerWidth-submenu.offsetWidth-6))+'px'
+  submenu.style.top=(down?where.bottom:where.top-submenu.offsetHeight)+'px'
   return
  }
  const right=fitsRight&&(!fitsLeft||document.documentElement.dir!=='rtl')
  submenu.style.left=(right?edge.right-7:edge.left-width+7)+'px'
  submenu.style.top=Math.max(6,Math.min(where.top-5,innerHeight-submenu.offsetHeight-6))+'px'
+}
+function openSubmenu(button){
+ cancelMenuDelay()
+ if(button.disabled)return
+ if(button.nextElementSibling?.matches('.submenu'))return button.nextElementSibling
+ closeSubmenu()
+ const [choice,target]=button.dataset.act.split(':')
+ const content=submenuItems[choice](target)
+ if(!content)return
+ const submenu=document.createElement('div')
+ submenu.className='submenu'
+ submenu.setAttribute('role','menu')
+ submenu.setAttribute('aria-label',button.querySelector('.fill').textContent)
+ submenu.innerHTML=content
+ button.setAttribute('aria-expanded','true')
+ button.after(submenu)
+ positionSubmenu(submenu)
  return submenu
 }
+popup.addEventListener('scroll',()=>{
+ const submenu=popup.querySelector('.submenu')
+ if(submenu)positionSubmenu(submenu)
+})
 // 菜单展开时由菜单接收方向键和回车，避免打开文件区背后的选中项目。
 function navigateMenu(e){
  const key=e.key
@@ -3253,24 +3291,45 @@ function navigateMenu(e){
  if(key==='ArrowUp'||key==='ArrowDown'){
   const rows=[...menu.querySelectorAll(':scope>button:not(:disabled)')]
   const i=rows.indexOf(button),next=key==='ArrowDown'?i+1:i<0?-1:i-1
-  if(menu===popup)popup.querySelector('.submenu')?.remove()
+  if(menu===popup)closeSubmenu()
   if(rows.length)rows.at(next%rows.length).focus()
  }else if(key==='Escape'||key.startsWith('Arrow')&&key!==forward){
-  if(menu!==popup){menu.previousElementSibling?.focus();menu.remove()}
-  else if(key==='Escape'){popup.hidden=true;focusFiles()}
+  if(popup.querySelector('.submenu'))closeSubmenu(true)
+  else if(key==='Escape'){dismissMenu();focusFiles()}
  }else if(!e.repeat){
   if(!button)menu.querySelector('button:not(:disabled)')?.focus()
-  else if(submenuTrigger(button))openSubmenu(button,true)?.querySelector('button:not(:disabled)')?.focus()
+  else if(submenuTrigger(button))openSubmenu(button)?.querySelector('button:not(:disabled)')?.focus()
   else if(key!==forward)button.click()
  }
  return true
 }
-popup.addEventListener('pointerover',e=>{
+// 斜移到子菜单末行时常会经过相邻父项。只在指针仍朝子菜单移动时稍候，直接点按立即响应。
+function approachingSubmenu(e,submenu){
+ if(!menuOrigin||e.clientX===menuOrigin.x)return false
+ const box=submenu.getBoundingClientRect()
+ const x=e.clientX>menuOrigin.x?box.left:box.right
+ const ratio=(x-menuOrigin.x)/(e.clientX-menuOrigin.x)
+ const y=menuOrigin.y+(e.clientY-menuOrigin.y)*ratio
+ return ratio>=1&&y>=box.top-12&&y<=box.bottom+12
+}
+popup.addEventListener('pointermove',e=>{
+ if(e.pointerType==='touch')return
+ cancelMenuDelay()
  const b=e.target.closest('button')
- if(!b||b.parentElement!==popup||e.pointerType==='touch')return
- if(submenuTrigger(b))openSubmenu(b,false)
- else popup.querySelector('.submenu')?.remove()
+ if(!b||b.parentElement!==popup)return
+ const submenu=popup.querySelector('.submenu')
+ const enter=()=>{
+  if(submenuTrigger(b)&&!b.disabled){
+   openSubmenu(b)
+   menuOrigin={x:e.clientX,y:e.clientY}
+  }else closeSubmenu()
+ }
+ if(submenu&&b!==submenu.previousElementSibling&&approachingSubmenu(e,submenu)){
+  popup.classList.add('crossing')
+  menuDelay=setTimeout(enter,210)
+ }else enter()
 })
+popup.addEventListener('pointerleave',cancelMenuDelay)
 function menu(mode,el,ev){
  const t=tab(),ids=commandSelection(),chosen=!!last(),fixed=selected().some(f=>locked(f.id))
  // 菜单项同时用于工具栏和右键操作，禁用条件与键盘操作保持一致。
@@ -3289,14 +3348,14 @@ function menu(mode,el,ev){
  }else if(mode==='more'){
  if(isFolderLocation(t.id))html+=directoryActions(t.id)+'<hr>'
  html+=item('swap',tr('交换左右窗格'),'arrow-left-right','',!dual)+item('reopen',tr('恢复关闭的标签页'),'rotate-ccw','',!panes[active].closed?.some(x=>file(x.t.id)))+
-  item('undo',tr('撤销'),'undo-2','⌘Z',!past.length)+item('history',tr('最近访问的文件夹'),'history')+'<hr>'
+  item('undo',tr('撤销'),'undo-2','⌘Z',!past.length)+submenuItem('history','history',tr('最近访问的文件夹'))+'<hr>'
  html+=filterItems()+sizeOption()+item('go:recent',tr('最近使用的文件'),'clock-3')+item('go:trash',tr('查看废纸篓'),'trash-2')
  if(t.id==='trash'&&chosen)html+=item('restoreTrash',tr('还原到原位置'),'archive-restore')
  html+='<hr>'+item('address',tr('编辑路径'),'folder-open')+item('dircopy',tr('复制当前目录路径'),'copy','',!absolute(t.id))+item('paste',tr('粘贴'),'clipboard','⌘V',!clipboard||isFilter(t.id))
- html+='<hr>'+menuAction('reload','rotate-cw',tr('刷新'),false,'⌘ R')+item('prefs',tr('显示与设置'),'settings','›')+item('help',tr('快捷键与操作'),'keyboard')
+ html+='<hr>'+menuAction('reload','rotate-cw',tr('刷新'),false,'⌘ R')+submenuItem('prefs','settings',tr('显示与设置'))+item('help',tr('快捷键与操作'),'keyboard')
  html+='<hr>'+functionsList.map(([a,g,n])=>item(a,n,g)).join('')+item('demoOptions',tr('演示选项…'),'settings-2')
  }else if(mode==='tag'){
- html=labels.map((s,i)=>menuChoice('mark:'+i,i,s,last()?.tag===i,{radio:true})).join('')+'<hr>'+item('mark:-1',tr('移除标签'),'x')
+ html=tagItems()
  }else if(mode==='sort'){
  const orders=[['name','text-format',tr('名称')],['age','calendar',tr('修改时间')],['size','chart',tr('大小')],['','numbered-list',tr('原始顺序')]]
  html=filterItems()+menuChoice('foldersFirst','folder',tr('文件夹置顶'),t.foldersFirst)+sizeOption()+'<hr>'+
@@ -3305,18 +3364,18 @@ function menu(mode,el,ev){
  }else{
  if(!chosen&&isFolderLocation(parent))html+=directoryActions(parent)+'<hr>'
  if(ids.length===1&&!folder(last())&&isFolderLocation(last()?.parent))html+=directoryActions(last().parent,true)+'<hr>'
- if(!chosen)html+=creation+item('templateMenu:'+parent,tr('从模板新建'),'files','›',blocked)+'<hr>'
+ if(!chosen)html+=creation+submenuItem('templateMenu:'+parent,'files',tr('从模板新建'),blocked)+'<hr>'
  if(chosen&&ids.length===1&&folder(last())){
  const key=last().id
  html+=item('newat:'+key,tr('在新标签页打开'),'plus')+item('otherat:'+key,tr('在另一栏打开'),'columns-2')
  html+=directoryActions(key)
  if(canPin(key))html+=item('pinat:'+key,favorites.includes(key)?tr('取消收藏'):tr('加入收藏夹'),'star')+
-  item('pickgroup:'+key,favorites.includes(key)?tr('移至分组'):tr('收藏到分组'),'folders')
+  submenuItem('pickgroup:'+key,'folders',favorites.includes(key)?tr('移至分组'):tr('收藏到分组'))
  html+='<hr>'
  }
  if(chosen)html+=item('itempaths',tr('复制完整路径'),'link-2','⇧⌘C')+item('itemnames',tr('复制名称'),'file-text')
  else if(absolute(parent))html+=item('dircopy:'+parent,tr('复制当前目录路径'),'link-2',keyHint('⇧ ⌘ C'))
- if(chosen)html+=item('open',tr('打开'),'folder-open','↵')+item('preview',tr('快速查看'),'eye','空格')+item('rename',tr('重命名'),'pencil-line','',fixed||ids.length!==1||!live(t.id))+item('tag',tr('设置标签'),'tag','›')+'<hr>'
+ if(chosen)html+=item('open',tr('打开'),'folder-open','↵')+item('preview',tr('快速查看'),'eye','空格')+item('rename',tr('重命名'),'pencil-line','',fixed||ids.length!==1||!live(t.id))+submenuItem('tag','tag',tr('设置标签'))+'<hr>'
  if(t.id==='trash'&&chosen)html+=item('restoreTrash',tr('还原到原位置'),'archive-restore')+'<hr>'
  if(chosen&&!fixed&&live(t.id))html+=item('batchSelected',tr('批量处理选中项'),'wand-sparkles')+item('collect',tr('加入暂存区'),'layers-3')
  
@@ -3363,7 +3422,6 @@ function execute(action,el,ev){
  case 'dual':dual=!dual;render();break
  case 'info':inspector=!inspector;render();break
  case 'tint':tint=!tint;render();notify(tint?tr('已开启文件年龄着色'):tr('已关闭文件年龄着色'));break
- case 'prefs':preferences();break
  case 'hiddenFiles':showHidden=!showHidden;sanitize();break
  case 'dense':dense=!dense;render();break
  case 'followSystem':followSystem=!followSystem;applySystemColors();chromeUI();break
@@ -3405,12 +3463,11 @@ function execute(action,el,ev){
  case 'editgroup':editGroup(arg);break
  case 'groupmenu':selectName({group:arg});groupMenu(arg,el);break
  case 'deletegroup':removeGroup(arg);break
- case 'pickgroup':groupPicker(arg,ev);break
  case 'usegroup':placePins([t.id],arg);break
  case 'placepin':{const [id,g]=arg.split(',');placePins([id],g);break}
  case 'foldpins':collapsedGroups.has(arg)?collapsedGroups.delete(arg):collapsedGroups.add(arg);chromeUI();break
  case 'selectgroup':selectName({group:arg});break
- case 'history':showHistory(el);break
+ case 'history':showList(historyItems(),el);break
  case 'clearHistory':visited=[];lastVisited=tab().id;break
  case 'seekclose':setQuickText('');break
  case 'newat':openLocation(arg,'new');break
@@ -3841,10 +3898,8 @@ document.addEventListener('click',e=>{
  side=false;app.classList.add('nonav')
  }
  if(el){
- if(submenuTrigger(el)){openSubmenu(el,true);return}
- const isTag=el.dataset.act==='tag'&&popup.contains(el)
- if(isTag){menu('tag',null,e);return}
- popup.hidden=true
+ if(submenuTrigger(el)){openSubmenu(el);return}
+ dismissMenu()
  if(old!==active)refreshSelection()
  if(e.detail&&el.closest('.trail')&&!el.matches('.fork')&&!e.metaKey&&!e.ctrlKey){
   cancelPathClick()
@@ -3859,7 +3914,7 @@ document.addEventListener('click',e=>{
  execute(el.dataset.act,el,e)
  return
  }
- popup.hidden=true
+ dismissMenu()
  if(row){
  const id=row.dataset.file
  if(tab().view===2&&folder(file(id))){
@@ -3874,7 +3929,7 @@ document.addEventListener('click',e=>{
  else if(old!==active)refreshSelection()
 })
 document.addEventListener('pointerdown',e=>{
- if(!popup.contains(e.target))popup.hidden=true
+ if(!popup.contains(e.target))dismissMenu()
  const grip=e.target.closest('.grip')
  if(!grip)return
  const first=$('section'),w=first.offsetWidth+$('section[data-pane="1"]').offsetWidth,start=main.getBoundingClientRect().left
@@ -4048,7 +4103,7 @@ document.addEventListener('keydown',e=>{
  }
  // 快捷键必须完整匹配，兼容用户把重命名改到回车。焦点回到文件区前不得操作原来的文件。
  if(actionKey==='rename'){
-  e.preventDefault();popup.hidden=true
+  e.preventDefault();dismissMenu()
   if(!e.repeat)execute('rename')
   return
  }
@@ -4056,7 +4111,7 @@ document.addEventListener('keydown',e=>{
   const fallback=!binding&&mod?({c:'copy',x:'cut',v:'paste',backspace:'delete'})[k]:null
   const command=actionKey||fallback
   if(renameTarget.context&&columnCommands.has(command)){
-   e.preventDefault();popup.hidden=true
+   e.preventDefault();dismissMenu()
    if(!e.repeat)execute(command)
    return
   }
@@ -4075,10 +4130,10 @@ document.addEventListener('keydown',e=>{
   if(!((renameTarget.ancestor||renameTarget.context)&&actionKey==='undo'))selectName(null)
  }
  if(t.quickText&&seekKey(e,k,mod)){e.preventDefault();return}
- if(guideCommand(e,t,binding,actionKey)){e.preventDefault();popup.hidden=true;return}
+ if(guideCommand(e,t,binding,actionKey)){e.preventDefault();dismissMenu();return}
  if(!t.quickText&&seekKey(e,k,mod)){e.preventDefault();return}
  if(k==='escape'){
- if(!popup.hidden)popup.hidden=true
+ if(!popup.hidden)dismissMenu()
  else if(t.query){t.query='';render()}
  else {t.sel=[];refreshSelection()}
  return
@@ -4100,7 +4155,7 @@ document.addEventListener('keydown',e=>{
  }
  const action=mod?({'1':'view:0','2':'view:1','3':'view:2',c:'copy',x:'cut',v:'paste',z:'undo',n:e.shiftKey?'new':null,backspace:'delete',arrowup:'up','[':'back',']':'forward'})[k]:
  ({enter:'open',' ':'preview',backspace:'up',delete:'delete','?':'help'})[k]
- if(action){e.preventDefault();popup.hidden=true;execute(action)}
+ if(action){e.preventDefault();dismissMenu();execute(action)}
 })
 window.addEventListener('resize',()=>{
  if((lastWidth>820)!==(innerWidth>820)){
@@ -4110,7 +4165,7 @@ window.addEventListener('resize',()=>{
  }else ({dual,side,inspector}=wideLayout)
  render()
  }
- lastWidth=innerWidth;popup.hidden=true
+ lastWidth=innerWidth;dismissMenu()
 })
 // 第二版将批量处理、跨目录收集与目录记录建立在同一份示例文件数据上。
 
@@ -4728,7 +4783,7 @@ function navMenu(id,el,ev,branches=false){
  (isFolderLocation(id)?directoryActions(id)+'<hr>':'')+
  row('copyat:'+id,tr('复制路径'),'copy')+row('nameat:'+id,tr('复制名称'),'file-text')+
  (canPin(id)?'<hr>'+row('pinat:'+id,idx<0?tr('加入收藏夹'):tr('取消收藏'),'star','⌘ D'):'')+
- (canPin(id)?row('pickgroup:'+id,idx>=0?tr('移至分组'):tr('收藏到分组'),'folders'):'')+
+ (canPin(id)?submenuItem('pickgroup:'+id,'folders',idx>=0?tr('移至分组'):tr('收藏到分组')):'')+
  (pin&&idx>0?row('raise:'+id,tr('上移'),'arrow-up'):'')+
  (pin&&idx<siblings.length-1?row('lower:'+id,tr('下移'),'arrow-down'):'')
  }
@@ -4785,13 +4840,15 @@ function rememberVisit(id){
 }
 // 图标始终独占行首。开关显示当前状态，单选项才在文字后显示勾号。
 function choiceMark(on){return on?icon('check',15,'menuCheck'):''}
-function menuRow(act,g,text,{disabled=false,keys='',checked,radio=false}={}){
- const submenu=keys==='›'
+function menuRow(act,g,text,{disabled=false,keys='',checked,radio=false,submenu=false}={}){
  const state=checked==null?'role="menuitem"':`role="menuitem${radio?'radio':'checkbox'}" aria-checked="${checked}"`
  const mark=checked==null?'':radio?choiceMark(checked):`<span class="menuState" aria-hidden="true">${checked?tr('已开启'):tr('已关闭')}</span>`
  const suffix=submenu?icon('chevron-right',14):keys?'<kbd>'+esc(keys)+'</kbd>':''
  const left=typeof g==='number'?dot(g):icon(g,16)
- return `<button data-act="${act}" ${disabled?'disabled':''} ${state} ${submenu?'aria-haspopup="menu"':''}>${left}<span class="fill cut">${esc(text)}</span>${suffix}${mark}</button>`
+ return `<button data-act="${act}" ${disabled?'disabled':''} ${state} ${submenu?'aria-haspopup="menu" aria-expanded="false"':''}>${left}<span class="fill cut">${esc(text)}</span>${suffix}${mark}</button>`
+}
+function submenuItem(act,g,text,disabled=false){
+ return menuRow(act,g,text,{disabled,submenu:true})
 }
 function menuAction(act,g,text,disabled=false,key=''){
  return menuRow(act,g,text,{disabled,keys:key&&keyHint(key)})
@@ -4810,9 +4867,9 @@ function showList(content,el,event){
  popup.style.left=Math.max(6,Math.min(innerWidth-popup.offsetWidth-6,x))+'px'
  popup.style.top=Math.max(6,Math.min(innerHeight-popup.offsetHeight-6,y))+'px'
 }
-function showHistory(el){
+function historyItems(){
  const html=visited.filter(canPin).map(id=>`<button role="menuitemradio" aria-checked="${tab().id===id}" data-act="go:${id}" class="historyRow ${tab().id===id?'currentRow':''}" data-place="${id}">${art(file(id),16)}<span class="fill cut">${esc(title(id))}<small class="pathHint cut">${esc(absolute(id))}</small></span>${choiceMark(id===tab().id)}</button>`).join('')
- showList(`<div class="menuTitle">${tr('最近访问的文件夹')}</div>`+(html||`<div class="menuTitle">${tr('暂无记录')}</div>`)+'<hr>'+menuAction('clearHistory','trash-2',tr('清空访问记录'),!html),el)
+ return `<div class="menuTitle">${tr('最近访问的文件夹')}</div>`+(html||`<div class="menuTitle">${tr('暂无记录')}</div>`)+'<hr>'+menuAction('clearHistory','trash-2',tr('清空访问记录'),!html)
 }
 // 固定标签始终靠左。重排以标签对象为准，以免两个同名标签共用选择、浏览历史或视图。
 const pinCount=p=>p.tabs.filter(t=>t.fixed).length
@@ -4904,7 +4961,7 @@ for(const phase of ['mousedown','mouseup','auxclick']){
  if(phase!=='mouseup'||dialog.open)return
  const section=e.target.closest('section')
  if(section)active=+section.dataset.pane
- popup.hidden=true
+ dismissMenu()
  const direction=e.button===3?'back':'forward'
  if(tab()[direction].length)execute(direction)
  else refreshSelection()
@@ -5034,9 +5091,9 @@ function removeGroup(key){
  for(const [id,g] of belongs)if(g===key)belongs.delete(id)
  saveGroups();chromeUI();notify(tr('分组已移除，原有收藏已保留'))
 }
-function groupPicker(id,ev){
+function groupItems(id){
  const options=[{id:'',name:tr('未分组')},...collections]
- showList(`<div class="menuTitle">${favorites.includes(id)?tr('移至分组'):tr('收藏到分组')}</div>`+options.map(g=>menuChoice('placepin:'+id+','+g.id,'folder',g.name,collectionOf(id)===g.id,{radio:true})).join('')+'<hr>'+menuAction('newgroup:'+id,'folder-plus',tr('新建分组')),null,ev)
+ return `<div class="menuTitle">${favorites.includes(id)?tr('移至分组'):tr('收藏到分组')}</div>`+options.map(g=>menuChoice('placepin:'+id+','+g.id,'folder',g.name,favorites.includes(id)&&collectionOf(id)===g.id,{radio:true})).join('')+'<hr>'+menuAction('newgroup:'+id,'folder-plus',tr('新建分组'))
 }
 function placePins(ids,key,at,after=false){
  const valid=ids.filter(canPin)
