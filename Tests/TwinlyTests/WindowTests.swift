@@ -482,7 +482,16 @@ final class WindowTests: XCTestCase {
         pane.board.select(index)
         let preview = Listing(entries: pane.loadedEntries, available: pane.availableBytes)
         let version = pane.listingVersion
+        let sheet = FilterSheet(pane: pane)
+        host.filterSheet = sheet
+        sheet.keyword.stringValue = "甲"
+        sheet.changed()
         try await waitFor { !pane.measuring && !host.right.measuring && !host.right.reading }
+        try await waitFor { sheet.apply.isEnabled && sheet.matches.first?.bytes == 120 }
+        XCTAssertEqual(sheet.matches.map(\.name), ["甲"])
+        XCTAssertEqual(sheet.keyword.stringValue, "甲")
+        sheet.cancelWork()
+        host.filterSheet = nil
         XCTAssertEqual(pane.board.selectedItem?.bytes, 120)
         XCTAssertEqual(pane.board.selectedSize, ByteCountFormatter.string(fromByteCount: 120, countStyle: .file))
         XCTAssertEqual(pane.board.selectedItem?.contentCount, 1)
@@ -490,7 +499,8 @@ final class WindowTests: XCTestCase {
         XCTAssertEqual(pane.board.items.first?.bytes, 120)
         pane.clearSearch()
         pane.sort(.size, ascending: true)
-        try await waitFor { !pane.reading && !pane.measuring }
+        try await waitFor { !pane.reading }
+        XCTAssertFalse(pane.measuring, "排序应复用已算出的大小")
         XCTAssertEqual(pane.board.items.map(\.bytes), [10, 120])
         pane.board.select(1)
         let menu = host.optionsMenu()

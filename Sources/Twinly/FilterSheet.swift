@@ -46,7 +46,7 @@ final class FilterSheet: NSObject, NSTableViewDataSource, NSTableViewDelegate, N
     private let pane: BrowserPane
     private let tab: BrowserTab
     private let version: Int
-    private let initial: Listing
+    private var initial: Listing
     private var recursive: Listing?
     private let scan = OperationQueue()
     private let search = OperationQueue()
@@ -190,6 +190,13 @@ final class FilterSheet: NSObject, NSTableViewDataSource, NSTableViewDelegate, N
     }
 
     func controlTextDidChange(_ obj: Notification) { changed() }
+
+    /// 打开预览的同时可能还在统计。只接收同一栏、同一批目录的最终结果，保留输入和深度搜索。
+    func updateSizes(from source: BrowserPane) {
+        guard source === pane, tab === pane.tab, version == pane.listingVersion, !tab.filter.deep else { return }
+        initial = Listing(entries: pane.loadedEntries, available: pane.availableBytes, note: pane.notice)
+        if deep.state != .on { changed() }
+    }
 
     @objc func changed() {
         revision += 1

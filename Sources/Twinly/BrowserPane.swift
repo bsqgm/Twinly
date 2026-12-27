@@ -236,7 +236,8 @@ final class BrowserPane: Surface {
     }
 
     private func read(_ url: URL, via: BrowserTab.Navigation = .visit, selecting: URL? = nil,
-                      refreshing: Bool = false, newTab: Bool = false, externalSelection: Set<URL>? = nil) {
+                      refreshing: Bool = false, newTab: Bool = false, externalSelection: Set<URL>? = nil,
+                      sorting: Listing? = nil) {
         windowHost?.navigationGestures.cancel(in: self)
         if editingName { windowHost?.inlineName.cancel(refocus: false) }
         serial += 1
@@ -245,7 +246,8 @@ final class BrowserPane: Surface {
         let order = tab.order, asc = tab.ascending, foldersFirst = tab.foldersFirst
         cancelMeasurement()
         worker.cancelAllOperations()
-        refreshTask?.cancel()
+        // 内存排序没有读取磁盘，已经排队的文件变化仍需在随后刷新。
+        if sorting == nil { refreshTask?.cancel() }
         cancelSpring(on: nil)
         loading = true
         busy.startAnimation(nil)
@@ -276,7 +278,9 @@ final class BrowserPane: Surface {
                 let result = Result { () -> Listing in
                     let stopped = { [weak task] in task?.isCancelled != false }
                     var listing: Listing
-                    if collection == .trash {
+                    if let sorting {
+                        listing = sorting
+                    } else if collection == .trash {
                         let roots = isolated ? [] : TrashIndex.roots(volumes: volumes)
                         listing = try trash.listing(roots: roots, cancelled: stopped)
                     } else if let collection {
@@ -509,7 +513,10 @@ final class BrowserPane: Surface {
             return
         }
         all = listing.entries
-        if finished { notice = listing.skipped == 0 ? "" : L("{0} 个目录未能统计", listing.skipped) }
+        if finished {
+            notice = listing.skipped == 0 ? "" : L("{0} 个目录未能统计", listing.skipped)
+            windowHost?.filterSheet?.updateSizes(from: self)
+        }
         let rows = Directory.quickRows(tab.filter.apply(all, query: tab.query), text: tab.quickFilter?.text ?? "")
         if !board.updateMetadata(rows) {
             rememberScroll()
@@ -643,7 +650,11 @@ final class BrowserPane: Surface {
     private func reorder() {
         tab.scrollY = 0
         refreshChrome()
-        read(tab.location, refreshing: true)
+        // 切换排序不应丢弃刚算完的大小。恢复原始顺序时仍以磁盘枚举为准。
+        let reuse = !loading && issue == nil && !combinedResults && tab.order != .original &&
+            !editingName && spring == nil && !all.isEmpty
+        let source = reuse ? Listing(entries: all, available: availableBytes, note: notice) : nil
+        read(tab.location, refreshing: true, sorting: source)
     }
 
     func changeMode(_ mode: ViewMode) {
