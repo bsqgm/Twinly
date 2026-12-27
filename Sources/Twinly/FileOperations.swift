@@ -13,10 +13,11 @@ struct Identity: Hashable, Codable {
     let device: dev_t
     let node: ino_t
 
-    init?(_ url: URL, follow: Bool = false) {
+    init?(_ url: URL, follow: Bool = false, requiringDirectory: Bool = false) {
         var info = stat()
         let resolved = follow ? url.resolvingSymlinksInPath() : url
         guard lstat(resolved.path, &info) == 0 else { return nil }
+        if requiringDirectory, info.st_mode & S_IFMT != S_IFDIR { return nil }
         self.init(info: info)
     }
 

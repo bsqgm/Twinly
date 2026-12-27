@@ -80,14 +80,31 @@ final class FileBoard: Surface {
     var ancestor = false
     // 分栏沿途的高亮只用于展示路径。单独记录，避免把自动高亮当作一次主动选择。
     private(set) var highlightsPath = false
-    private(set) var selectedSize = ""
+    private var selectionTotal = ""
+    var selectedSize: String {
+        if selected.count == 1, let item = selectedItem, isMeasuring(item) { return L("正在统计…") }
+        return selectionTotal
+    }
+    func isMeasuring(_ item: Entry) -> Bool {
+        !ancestor && item.canMeasure && item.bytes == nil && pane?.measuring == true && pane?.spring == nil
+    }
     var selected = IndexSet() {
-        didSet {
-            // 只在选择变化时合计一次；滚动、重绘和窗口缩放无需反复遍历大批选中项。
-            let picked = selected.compactMap { items.indices.contains($0) ? items[$0] : nil }
-            selectedSize = picked.isEmpty ? "" : Entry.sum(picked)
-            canvas.needsDisplay = true
-        }
+        didSet { updateSelectionSize() }
+    }
+
+    private func updateSelectionSize() {
+        // 只在选择或大小发生变化时合计；滚动和重绘无需遍历大批选中项。
+        let picked = selected.compactMap { items.indices.contains($0) ? items[$0] : nil }
+        selectionTotal = picked.isEmpty ? "" : Entry.sum(picked)
+        canvas.needsDisplay = true
+    }
+
+    /// 行序相同就原位更新，保留连续多选的起点、焦点和拖放状态。
+    func updateMetadata(_ rows: [Entry]) -> Bool {
+        guard rows.elementsEqual(items, by: { $0.url == $1.url }) else { return false }
+        items = rows
+        updateSelectionSize()
+        return true
     }
     var anchor: Int?
     var lead: Int?

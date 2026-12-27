@@ -92,6 +92,9 @@ extension BrowserPane: NSTextFieldDelegate {
         } else if selected > 0 {
             choices = [L("{0}  |  选中 {1} 项 · {2}", count, selected, board.selectedSize),
                        L("已选 {0} 项 · {1}", selected, board.selectedSize), board.selectedSize]
+        } else if measuring && !stopButton.isHidden {
+            let progress = L("正在统计…")
+            choices = [count + "  |  " + progress, progress]
         } else if !notice.isEmpty { choices = [count + "  |  " + notice, notice] }
         else if let availableBytes {
             let disk = L("可用 ") + ByteCountFormatter.string(fromByteCount: availableBytes, countStyle: .file)
@@ -122,7 +125,7 @@ extension BrowserPane: NSTextFieldDelegate {
         stopButton.place(width - 59, footerY + 4, 25, 25)
         retry.place(width / 2 - 15, contentY + height / 2 + 16, 30, 30)
         let slider = sliderWidth
-        scale.place(width - slider - 12, footerY + 7, slider, 20)
+        scale.place(width - slider - (stopButton.isHidden ? 12 : 65), footerY + 7, slider, 20)
         let countWidth = min(width * 0.38, max(68, matchCount.intrinsicContentSize.width + 4))
         closeQuick.place(width - 30, quickY + 6, 22, 22)
         matchCount.place(closeQuick.frame.minX - countWidth - 32, quickY + 9, countWidth, 17)
@@ -165,7 +168,8 @@ extension BrowserPane: NSTextFieldDelegate {
         NSRect(x: 0, y: footerY, width: w, height: Palette.bottom).paint(.windowBackgroundColor)
         NSRect(x: 0, y: footerY, width: w, height: 1).paint(Palette.line)
         let legend = tab.view == .list && w > 454 && windowHost?.ageColors == true && spring == nil && stopButton.isHidden && notice.isEmpty
-        let space: CGFloat = !stopButton.isHidden ? 72 : (tab.view == .grid ? sliderWidth + 37 : (legend ? 146 : 38))
+        let space: CGFloat = !stopButton.isHidden ? (scale.isHidden ? 72 : sliderWidth + 88)
+            : (tab.view == .grid ? sliderWidth + 37 : (legend ? 146 : 38))
         let textWidth = max(0, w - space)
         footerText(width: textWidth).paint(NSRect(x: 13, y: footerY, width: textWidth, height: Palette.bottom),
                                           font: .systemFont(ofSize: 11.5), color: .secondaryLabelColor)

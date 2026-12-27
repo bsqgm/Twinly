@@ -6,6 +6,30 @@ final class NavigationTests: XCTestCase {
         URL(fileURLWithPath: "/示例/" + name, isDirectory: true)
     }
 
+    func testFolderSizeDefaultBelongsToCurrentVisit() throws {
+        let first = folder("甲"), second = folder("乙")
+        let tab = BrowserTab(first)
+        XCTAssertTrue(tab.measureSizes)
+        tab.measureSizes = false
+        tab.arrive(first)
+        XCTAssertFalse(tab.measureSizes)
+        XCTAssertFalse(tab.copyTab().measureSizes)
+        XCTAssertTrue(try XCTUnwrap(BrowserTab(restoring: tab.savedPage)).measureSizes)
+        tab.arrive(second)
+        XCTAssertTrue(tab.measureSizes)
+        tab.measureSizes = false
+        tab.arrive(first, via: .back)
+        XCTAssertTrue(tab.measureSizes)
+        for scope in [CollectionScope.recent, .color(6), .trash] {
+            tab.scope = scope
+            XCTAssertFalse(tab.measureSizes)
+            XCTAssertFalse(tab.copyTab().measureSizes)
+            XCTAssertFalse(try XCTUnwrap(BrowserTab(restoring: tab.savedPage)).measureSizes)
+            tab.scope = nil
+            XCTAssertTrue(tab.measureSizes)
+        }
+    }
+
     func testBrowserHistoryIsPerTabAndBranchDiscardsForward() {
         let a = folder("甲"), b = folder("乙"), c = folder("丙")
         let tab = BrowserTab(a)

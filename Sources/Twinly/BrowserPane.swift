@@ -21,6 +21,16 @@ final class BrowserPane: Surface {
     let retry = ToolButton("arrow.clockwise", L("重新读取"))
     let busy = NSProgressIndicator()
     private let worker = OperationQueue()
+    // 全部窗口至多同时汇总两棵目录树。读取当前层、导航与目录监视不排在统计后面。
+    private static let sizeWorker: OperationQueue = {
+        let queue = OperationQueue()
+        queue.qualityOfService = .utility
+        queue.maxConcurrentOperationCount = 2
+        return queue
+    }()
+    private var sizeTask: BlockOperation?
+    private var deferredSizes: Listing?
+    var measuring: Bool { sizeTask != nil }
     private var serial = 0
     private var pathRequest = 0
     private var lookup: IndexLookup?
@@ -67,7 +77,11 @@ final class BrowserPane: Surface {
         }
         addSubview(stopButton)
         stopButton.isHidden = true
-        stopButton.invoke = { [weak self] in self?.resetListing() }
+        stopButton.invoke = { [weak self] in
+            guard let self else { return }
+            if self.measuring { self.toggleMeasurement() }
+            else { self.resetListing() }
+        }
         busy.style = .spinning
         busy.controlSize = .small
         busy.isDisplayedWhenStopped = false
@@ -195,7 +209,7 @@ final class BrowserPane: Surface {
         if refreshAfterRead && !loading && spring == nil {
             refreshAfterRead = false
             scheduleRefresh()
-        }
+        } else { applyDeferredSizes() }
     }
 
     /// 文件监视事件不会抢占正在进行的导航。连续写入只触发一次合并后的刷新。
@@ -229,6 +243,7 @@ final class BrowserPane: Surface {
         let generation = serial
         let hidden = windowHost?.hiddenFiles ?? false
         let order = tab.order, asc = tab.ascending, foldersFirst = tab.foldersFirst
+        cancelMeasurement()
         worker.cancelAllOperations()
         refreshTask?.cancel()
         cancelSpring(on: nil)
@@ -248,7 +263,8 @@ final class BrowserPane: Surface {
         let scoped = newTab || refreshing
         let collection = scoped ? tab.scope : nil
         let recursive = scoped && tab.filter.deep && collection == nil
-        let measure = scoped && tab.measureSizes && collection == nil
+        // 明确搜索子目录时才需要等整棵树；普通浏览先交付第一层，再按到达后的标签状态统计。
+        let measure = recursive && tab.measureSizes
         let known = collection == .recent ? windowHost?.recentFiles.urls ?? [] : Array(windowHost?.coloredFiles ?? [])
         let trash = windowHost?.trashIndex ?? TrashIndex()
         let volumes = windowHost?.volumes ?? []
@@ -314,6 +330,7 @@ final class BrowserPane: Surface {
                         self.fileArea.arrive(version: generation)
                         if collection == nil {
                             self.observe(url, generation: generation)
+                            self.beginMeasurement(hidden: hidden)
                             if self.isActive && !refreshing { self.windowHost?.visits.record(url) }
                         } else { self.observer = nil }
                     case .failure(let error):
@@ -324,6 +341,8 @@ final class BrowserPane: Surface {
                             self.showRows()
                             self.retry.toolTip = error.localizedDescription
                         } else {
+                            // 导航失败仍停留在原目录，继续刚才中断的统计。
+                            self.beginMeasurement(hidden: hidden)
                             self.windowHost?.report(L("无法打开「{0}」", Directory.title(url)), error.localizedDescription)
                         }
                     }
@@ -338,7 +357,9 @@ final class BrowserPane: Surface {
         }
         lookup?.cancel()
         lookup = nil
-        stopButton.isHidden = !(recursive || measure || collection != nil)
+        stopButton.isHidden = !(recursive || collection != nil)
+        stopButton.toolTip = L("停止读取并返回普通目录")
+        stopButton.setAccessibilityLabel(stopButton.toolTip)
         if let collection, collection != .trash, !isolated {
             let lookup = IndexLookup()
             self.lookup = lookup
@@ -349,6 +370,7 @@ final class BrowserPane: Surface {
     /// 所有取消与正常导航共用代数保护。旧的 Spotlight 查询或目录队列不能覆盖后来打开的路径。
     func stopReading() {
         serial += 1
+        cancelMeasurement()
         lookup?.cancel()
         lookup = nil
         worker.cancelAllOperations()
@@ -366,7 +388,6 @@ final class BrowserPane: Surface {
         tab.scope = scope
         tab.query = ""
         tab.filter = SearchFilter()
-        tab.measureSizes = false
         tab.selection = []
         tab.scrollY = 0
         tab.order = scope == .recent ? .original : .name
@@ -387,12 +408,17 @@ final class BrowserPane: Surface {
         tab.quickFilter = nil
         tab.query = query
         guard !loading, version == serial else { applyFilter(filter); return }
+        // 打开筛选面板期间普通目录可能已补齐大小，不能用打开面板时的旧快照覆盖。
+        let keepCurrent = !filter.deep && !tab.filter.deep
+        if !keepCurrent { cancelMeasurement() }
         tab.filter = filter
         tab.selection = []
         tab.scrollY = 0
-        all = listing.entries
-        availableBytes = listing.available
-        notice = listing.note.isEmpty && listing.skipped > 0 ? L("{0} 个目录未能统计", listing.skipped) : listing.note
+        if !keepCurrent {
+            all = listing.entries
+            availableBytes = listing.available
+            notice = listing.note.isEmpty && listing.skipped > 0 ? L("{0} 个目录未能统计", listing.skipped) : listing.note
+        }
         showRows()
         loadParents()
         refreshChrome()
@@ -410,6 +436,92 @@ final class BrowserPane: Surface {
         guard tab.scope == nil else { return }
         tab.measureSizes.toggle()
         reload()
+    }
+
+    private func cancelMeasurement() {
+        sizeTask?.cancel()
+        sizeTask = nil
+        deferredSizes = nil
+        busy.stopAnimation(nil)
+        stopButton.isHidden = true
+    }
+
+    /// 单栏模式下，隐藏的一侧不应在背后遍历未显示的目录。
+    func updateMeasurementVisibility() {
+        guard let host = windowHost, !loading, issue == nil else { return }
+        if host.dual || isActive { beginMeasurement(hidden: host.hiddenFiles) }
+        else if measuring { cancelMeasurement() }
+    }
+
+    private func beginMeasurement(hidden: Bool) {
+        guard !measuring, windowHost?.dual != false || isActive,
+              tab.measureSizes, !combinedResults, all.contains(where: { $0.canMeasure && $0.bytes == nil }) else { return }
+        let generation = serial, root = tab.location, rows = all
+        let order = tab.order, ascending = tab.ascending, foldersFirst = tab.foldersFirst
+        let task = BlockOperation()
+        sizeTask = task
+        board.canvas.needsDisplay = true
+        task.addExecutionBlock { [weak self, weak task] in
+            let cancelled = { [weak task] in task?.isCancelled != false }
+            let deliver: (Listing, Bool) -> Void = { [weak self, weak task] listing, finished in
+                DispatchQueue.main.async { [weak self, weak task] in
+                    guard let self, let task, self.serial == generation, self.sizeTask === task else { return }
+                    if finished { self.cancelMeasurement() }
+                    self.applySizes(listing, finished: finished)
+                }
+            }
+            do {
+                var listing = try Directory.walk(root, entries: rows, hidden: hidden, deep: false, measure: true,
+                                                 progress: { deliver(Listing(entries: $0), false) }, cancelled: cancelled)
+                guard !cancelled() else { return }
+                if order == .size {
+                    listing.entries = Directory.sorted(listing.entries, order: order, ascending: ascending, foldersFirst: foldersFirst)
+                }
+                deliver(listing, true)
+            } catch {
+                // 取消时该任务已与窗格脱钩。其他分支读取失败由 walk 标为未知。
+                if !cancelled() { deliver(Listing(entries: rows, skipped: 1), true) }
+            }
+        }
+        // 快速穿过目录时不启动递归任务，避免反复读取即将离开的子树。
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self, weak task] in
+            guard let self, let task, self.sizeTask === task else { return }
+            Self.sizeWorker.addOperation(task)
+        }
+        // 小目录通常在此之前已经结束，不闪烁加载按钮。
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak self, weak task] in
+            guard let self, let task, self.sizeTask === task else { return }
+            self.stopButton.toolTip = L("停止统计文件夹大小")
+            self.stopButton.setAccessibilityLabel(self.stopButton.toolTip)
+            self.stopButton.isHidden = false
+            self.busy.startAnimation(nil)
+            self.needsLayout = true
+            self.needsDisplay = true
+        }
+    }
+
+    /// 统计只补元数据，不夺取焦点、滚动位置或编辑框。按大小排序也只在最终结果到齐时重排。
+    private func applySizes(_ listing: Listing, finished: Bool) {
+        needsDisplay = true
+        needsLayout = true
+        guard !editingName, spring == nil else {
+            if finished { deferredSizes = listing }
+            return
+        }
+        all = listing.entries
+        if finished { notice = listing.skipped == 0 ? "" : L("{0} 个目录未能统计", listing.skipped) }
+        let rows = Directory.quickRows(tab.filter.apply(all, query: tab.query), text: tab.quickFilter?.text ?? "")
+        if !board.updateMetadata(rows) {
+            rememberScroll()
+            showRows()
+        }
+        if isActive { windowHost?.root.info.refresh() }
+    }
+
+    private func applyDeferredSizes() {
+        guard let listing = deferredSizes, !editingName, spring == nil else { return }
+        deferredSizes = nil
+        applySizes(listing, finished: true)
     }
 
     func clearSearch() {
@@ -556,7 +668,7 @@ final class BrowserPane: Surface {
         tabs.needsDisplay = true
         retry.isHidden = issue == nil
         address.refresh()
-        scale.isHidden = tab.view != .grid || !stopButton.isHidden
+        scale.isHidden = tab.view != .grid || (!measuring && !stopButton.isHidden)
         scale.doubleValue = tab.iconSize
         needsLayout = true
         needsDisplay = true
@@ -667,5 +779,6 @@ final class BrowserPane: Surface {
         state.view.display(state.rows, at: state.location, mode: state.view.mode, selection: state.selection, offset: state.offset)
         needsDisplay = true
         if refreshAfterRead { refreshAfterRead = false; scheduleRefresh() }
+        else { applyDeferredSizes() }
     }
 }

@@ -53,6 +53,28 @@ final class DailyToolsTests: XCTestCase {
         XCTAssertThrowsError(try Directory.scan(base, hidden: true, deep: true, measure: true) { true })
     }
 
+    func testBackgroundWalkUsesOnlyListedRowsAndRejectsReplacedLinks() throws {
+        _ = try write("保留/文件", bytes: 42)
+        let file = try write("待替换/文件", bytes: 77)
+        let initial = try Directory.read(base, hidden: false)
+        let newFile = try write("稍后创建/文件", bytes: 89)
+        let old = file.deletingLastPathComponent()
+        try fm.moveItem(at: old, to: base.appendingPathComponent("原目录", isDirectory: true))
+        try fm.createSymbolicLink(at: old, withDestinationURL: newFile.deletingLastPathComponent())
+        let result = try Directory.walk(base, entries: initial, hidden: false, deep: false,
+                                        measure: true, cancelled: { false })
+        XCTAssertEqual(result.entries.map(\.url), initial.map(\.url))
+        XCTAssertEqual(result.entries.first { $0.name == "保留" }?.bytes, 42)
+        XCTAssertEqual(result.entries.first { $0.name == "回收" }?.bytes, 0)
+        let empty = try XCTUnwrap(result.entries.first { $0.name == "回收" })
+        XCTAssertEqual(empty.sizeText, L("0 字节"))
+        XCTAssertEqual(Entry.sum([empty]), L("0 字节"))
+        XCTAssertNil(try XCTUnwrap(result.entries.first { $0.name == "待替换" }).bytes)
+        XCTAssertEqual(result.skipped, 1)
+        XCTAssertThrowsError(try Directory.walk(base, entries: initial, hidden: false, deep: false,
+                                                measure: true, cancelled: { true }))
+    }
+
     func testApplicationSizeCountsContentsWithoutListingInternals() throws {
         // 临时应用包只包含清单和普通数据，不安装、不执行。搜索不应把内部文件当成独立结果。
         _ = try write("安装/示例.app/Contents/Resources/图标.dat", bytes: 1320)

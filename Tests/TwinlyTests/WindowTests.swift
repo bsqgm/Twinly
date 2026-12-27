@@ -138,8 +138,14 @@ final class WindowTests: XCTestCase {
         for name in ["文稿", "参考资料", "素材库"] {
             try fm.createDirectory(at: data.deletingLastPathComponent().appendingPathComponent(name), withIntermediateDirectories: false)
         }
-        for name in ["品牌资产", "界面设计", "图标库", "参考素材", "交付文件"] {
-            try fm.createDirectory(at: left.appendingPathComponent(name), withIntermediateDirectories: false)
+        for (index, name) in ["品牌资产", "界面设计", "图标库", "参考素材", "交付文件"].enumerated() {
+            let folder = left.appendingPathComponent(name, isDirectory: true)
+            try fm.createDirectory(at: folder, withIntermediateDirectories: false)
+            // 从真实的临时文件汇总不同大小，在列表截图中同时保留一个空目录。
+            if index < 3 {
+                try Data(repeating: 0, count: [1_280_000, 2_750_000, 428_000][index])
+                    .write(to: folder.appendingPathComponent("设计草稿.fig"))
+            }
         }
         for (index, name) in ["Twinly UI Kit.fig", "Logo 探索.ai", "首页视觉.psd", "设计规范.pdf", "项目说明.md",
                               "配色方案.png", "原型演示.mov", "字体合集.zip", "灵感收集.jpg", "项目排期.xlsx"].enumerated() {
@@ -235,7 +241,7 @@ final class WindowTests: XCTestCase {
         XCTAssertTrue(host.right.tab.foldersFirst)
         pane.toggleFoldersFirst()
         pane.sort(.name, ascending: true)
-        try await waitFor { !pane.reading }
+        try await waitFor { !pane.reading && !pane.measuring }
         pane.stopFinding()
         XCTAssertTrue(pane.seek.isHidden)
         XCTAssertEqual(pane.board.items.count, 15)
@@ -289,9 +295,8 @@ final class WindowTests: XCTestCase {
         XCTAssertEqual(host.left.board.selectedURLs.count, 1)
         XCTAssertEqual(host.left.board.selectedItem?.url.deletingLastPathComponent().lastPathComponent, "交付文件")
         host.left.clearSearch()
-        try await waitFor { !host.left.reading && host.left.board.items.count == 15 }
-        host.left.toggleMeasurement()
-        try await waitFor { !host.left.reading }
+        try await waitFor { !host.left.reading && !host.left.measuring && host.left.board.items.count == 15 }
+        XCTAssertTrue(host.left.tab.measureSizes)
         XCTAssertEqual(host.left.board.items.first { $0.name == "交付文件" }?.bytes, 31800)
         host.left.updateQuickFilter("规范")
         host.left.changeMode(.columns)
@@ -405,6 +410,90 @@ final class WindowTests: XCTestCase {
         XCTAssertLessThanOrEqual((footer as NSString).size(withAttributes: [.font: NSFont.systemFont(ofSize: 11.5)]).width, 170)
         host.root.notice.message = ""
         try draw(host.root, name: "Twinly-Compact")
+    }
+
+    @MainActor
+    func testFolderSizesFollowNavigationWithoutBlockingFileActions() async throws {
+        _ = NSApplication.shared
+        let id = "TwinlySizes-" + UUID().uuidString
+        let fm = FileManager.default
+        let root = fm.temporaryDirectory.appendingPathComponent(id, isDirectory: true)
+        let suite = try XCTUnwrap(UserDefaults(suiteName: id))
+        let a = root.appendingPathComponent("甲", isDirectory: true)
+        let b = root.appendingPathComponent("乙", isDirectory: true)
+        let child = a.appendingPathComponent("子目录", isDirectory: true)
+        try fm.createDirectory(at: child, withIntermediateDirectories: true)
+        defer {
+            suite.removePersistentDomain(forName: id)
+            try? fm.removeItem(at: root)
+        }
+        try fm.createDirectory(at: b, withIntermediateDirectories: false)
+        try Data(repeating: 7, count: 120).write(to: child.appendingPathComponent("示例"))
+        try Data(repeating: 7, count: 50).write(to: a.appendingPathComponent(".隐藏"))
+        try Data(repeating: 7, count: 10).write(to: b.appendingPathComponent("文件"))
+        let host = TwinlyWindow(leftURL: root, rightURL: root, preferences: suite, isolated: true)
+        defer { host.window?.close() }
+        let pane = host.left
+        host.toggleDual()
+        host.start()
+        try await waitFor { !pane.reading && pane.board.items.count == 2 }
+        XCTAssertTrue(pane.canWriteHere)
+        try await waitFor { !host.right.reading }
+        XCTAssertFalse(host.right.measuring)
+        XCTAssertTrue(host.right.loadedEntries.allSatisfy { $0.bytes == nil })
+        host.toggleDual()
+        let index = try XCTUnwrap(pane.board.items.firstIndex { $0.name == "甲" })
+        pane.board.select(index)
+        let preview = Listing(entries: pane.loadedEntries, available: pane.availableBytes)
+        let version = pane.listingVersion
+        try await waitFor { !pane.measuring && !host.right.measuring && !host.right.reading }
+        XCTAssertEqual(pane.board.selectedItem?.bytes, 120)
+        XCTAssertEqual(pane.board.selectedSize, ByteCountFormatter.string(fromByteCount: 120, countStyle: .file))
+        XCTAssertEqual(pane.board.selectedItem?.contentCount, 1)
+        pane.applyPreview(preview, version: version, filter: SearchFilter(), query: "甲")
+        XCTAssertEqual(pane.board.items.first?.bytes, 120)
+        pane.clearSearch()
+        pane.sort(.size, ascending: true)
+        try await waitFor { !pane.reading && !pane.measuring }
+        XCTAssertEqual(pane.board.items.map(\.bytes), [10, 120])
+        pane.board.select(1)
+        let menu = host.optionsMenu()
+        let toggle = try XCTUnwrap(menu.item(withTitle: L("统计此目录下的文件夹大小")))
+        menu.performActionForItem(at: menu.index(of: toggle))
+        try await waitFor { !pane.reading }
+        XCTAssertFalse(pane.tab.measureSizes)
+        XCTAssertFalse(pane.measuring)
+        XCTAssertEqual(pane.board.selectedItem?.name, "甲")
+        XCTAssertNil(pane.board.selectedItem?.bytes)
+        XCTAssertEqual(pane.board.selectedSize, L("未统计"))
+        XCTAssertTrue(host.right.tab.measureSizes)
+        XCTAssertEqual(host.right.board.items.first { $0.name == "甲" }?.bytes, 120)
+        pane.reload()
+        try await waitFor { !pane.reading }
+        XCTAssertFalse(pane.tab.measureSizes)
+        pane.go(a)
+        try await waitFor { !pane.reading && !pane.measuring }
+        XCTAssertTrue(pane.tab.measureSizes)
+        XCTAssertEqual(pane.board.items.first?.bytes, 120)
+        pane.back()
+        try await waitFor { !pane.reading && !pane.measuring }
+        XCTAssertEqual(pane.board.selectedItem?.bytes, 120)
+        host.toggleHidden()
+        try await waitFor { !pane.reading && !pane.measuring }
+        XCTAssertEqual(pane.board.selectedItem?.bytes, 170)
+        pane.showCollection(.recent)
+        try await waitFor { !pane.reading }
+        XCTAssertFalse(pane.tab.measureSizes)
+        XCTAssertFalse(pane.measuring)
+        pane.toggleMeasurement()
+        XCTAssertFalse(pane.tab.measureSizes)
+        pane.back()
+        try await waitFor { !pane.reading }
+        pane.go(b)
+        try await waitFor { !pane.reading && !pane.measuring }
+        XCTAssertTrue(pane.tab.measureSizes)
+        XCTAssertEqual(pane.board.items.map(\.name), ["文件"])
+        XCTAssertEqual(pane.board.items.first?.bytes, 10)
     }
 
     /// 从真实窗口提交任务，再检查异步刷新、独立的聚合列表和撤销记录。隔离模式禁止查询

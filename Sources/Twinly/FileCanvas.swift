@@ -119,8 +119,9 @@ final class FileCanvas: Surface, NSDraggingSource {
         if tinted { badge.paint(color.withAlphaComponent(0.12), radius: 5) }
         age.text.paint(badge.insetBy(dx: padding, dy: 0), font: font, color: color)
         if showSize {
-            entry.sizeText.paint(NSRect(x: end, y: frame.minY, width: frame.maxX - end - 9, height: frame.height),
-                                 font: .systemFont(ofSize: 12), color: .secondaryLabelColor, align: .right)
+            let size = board.isMeasuring(entry) ? "…" : entry.sizeText
+            size.paint(NSRect(x: end, y: frame.minY, width: frame.maxX - end - 9, height: frame.height),
+                       font: .systemFont(ofSize: 12), color: .secondaryLabelColor, align: .right)
         }
     }
 

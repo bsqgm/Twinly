@@ -251,6 +251,10 @@ final class TwinlyWindow: NSWindowController, NSWindowDelegate {
             inlineName.cancelPending()
             active.address.stopEditing()
             active = pane
+            if !dual {
+                other.updateMeasurementVisibility()
+                active.updateMeasurementVisibility()
+            }
             if pane.tab.scope == nil { visits.record(pane.tab.location) }
             root.needsLayout = true
         }
@@ -302,7 +306,12 @@ final class TwinlyWindow: NSWindowController, NSWindowDelegate {
     }
 
     func toggleSidebar() { sidebarVisible.toggle(); root.needsLayout = true; updateChrome() }
-    func toggleDual() { dual.toggle(); root.needsLayout = true; updateChrome() }
+    func toggleDual() {
+        dual.toggle()
+        other.updateMeasurementVisibility()
+        root.needsLayout = true
+        updateChrome()
+    }
     func toggleInfo() { infoVisible.toggle(); root.needsLayout = true; updateChrome() }
     func enableHidden() { if !hiddenFiles { toggleHidden() } }
     func toggleHidden() {

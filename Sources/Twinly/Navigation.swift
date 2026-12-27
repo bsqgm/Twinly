@@ -62,10 +62,16 @@ final class BrowserTab {
     var revealAfterLoad = false
     var query = ""
     var filter = SearchFilter()
-    var scope: CollectionScope?
+    var scope: CollectionScope? {
+        didSet {
+            // 聚合视图没有可统计的当前目录。返回普通目录时重新采用默认值。
+            if oldValue != scope { measureSizes = scope == nil }
+        }
+    }
     /// 集合仍记住进入前的位置，不能将其作为用户此刻看到的目录交给其他应用。
     var currentFolder: URL? { scope == nil ? location : nil }
-    var measureSizes = false
+    // 关闭只影响当前标签的这次目录访问，刷新、临时筛选和切换标签不重置。
+    var measureSizes = true
     var title: String { scope?.title ?? Directory.title(location) }
     var scrollY: Double = 0
     var iconSize: Double = 140
@@ -102,7 +108,7 @@ final class BrowserTab {
         quickFilter = nil
         scope = nil
         filter = SearchFilter()
-        measureSizes = false
+        measureSizes = true
         scrollY = 0
     }
 
@@ -136,6 +142,8 @@ final class BrowserTab {
         self.pinned = pinned
         alias = saved.alias
         scope = saved.scope
+        // 初始化期间不会调用 scope 的 didSet，恢复集合页时须显式关闭。
+        measureSizes = scope == nil
         order = saved.order
         ascending = saved.ascending
         foldersFirst = saved.foldersFirst ?? true

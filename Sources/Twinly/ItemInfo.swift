@@ -1,8 +1,7 @@
 import AppKit
 import UniformTypeIdentifiers
 
-/// 右侧简介优先展示当前枚举已经取得的属性。单选目录只统计直接子项，
-/// 递归字节数须由使用者在当前标签页明确开启，避免仅选中一个目录就扫遍整块磁盘。
+/// 简介复用当前目录的后台统计。单选目录只补读直接子项数，不另起递归任务。
 final class ItemInfo: Surface {
     weak var host: TwinlyWindow?
     private let close = ToolButton("xmark", L("关闭简介"), size: 12)

@@ -110,7 +110,7 @@ extension Entry {
             } else { missing += 1 }
         }
         guard known > 0 else { return missing > 0 ? L("未统计") : L("0 字节") }
-        return (missing > 0 ? L("已知 ") : "") + ByteCountFormatter.string(fromByteCount: size, countStyle: .file)
+        return (missing > 0 ? L("已知 ") : "") + formattedSize(size)
     }
 }
 
@@ -141,14 +141,22 @@ extension Directory {
         return value?.volumeAvailableCapacity.map { Int64($0) }
     }
 
-    /// 深度优先迭代，退出每一层时把累计字节数交给父项。每层只枚举一次，避免为每个
-    /// 搜索命中的文件夹重复扫描整棵子树。目录不可读时标记该分支并继续浏览其他分支。
     static func scan(_ root: URL, hidden: Bool, deep: Bool, measure: Bool,
                      cancelled: () -> Bool = { false }) throws -> Listing {
-        var output = Listing(entries: [], available: freeBytes(root))
         let top = try read(root, hidden: hidden, cancelled: cancelled)
-        if !deep && !measure { output.entries = top; return output }
+        var listing = try walk(root, entries: top, hidden: hidden, deep: deep, measure: measure, cancelled: cancelled)
+        listing.available = freeBytes(root)
+        return listing
+    }
 
+    /// 普通浏览先交付当前层，随后复用这批条目计算大小。深度搜索仍在一次遍历里汇总，
+    /// 不为每个命中的目录再扫描一次子树。只有完整的分支才会公布字节数。
+    static func walk(_ root: URL, entries top: [Entry], hidden: Bool, deep: Bool, measure: Bool,
+                     progress: (([Entry]) -> Void)? = nil, cancelled: () -> Bool) throws -> Listing {
+        var output = Listing(entries: deep ? [] : top)
+        guard deep || measure else { return output }
+        var nextUpdate = DispatchTime.now() + .milliseconds(150)
+        var hasUpdates = false
         struct Frame {
             let rows: [Entry]
             let outputIndex: Int?
@@ -161,15 +169,23 @@ extension Directory {
         var stack = [Frame(rows: top, outputIndex: nil, publish: true)]
         // 文件系统身份能识别环路和重复挂载。绝不沿子项中的符号链接递归。
         var seen = Set<Identity>()
-        if let identity = Identity(root, follow: true) { seen.insert(identity) }
+        let rootIdentity = Identity(root, follow: true)
+        if let rootIdentity { seen.insert(rootIdentity) }
         while !stack.isEmpty {
             if cancelled() { throw CancellationError() }
             let depth = stack.count - 1
+            // 后面的大目录还在读取时，先交付之前算好的行。短时间内完成的小目录合并更新。
+            if hasUpdates, let progress, DispatchTime.now() >= nextUpdate {
+                progress(output.entries)
+                hasUpdates = false
+                nextUpdate = .now() + .milliseconds(150)
+            }
             if stack[depth].cursor == stack[depth].rows.count {
                 let done = stack.removeLast()
                 if let i = done.outputIndex {
                     output.entries[i].contentCount = done.rows.count
                     if measure && done.complete { output.entries[i].bytes = done.total }
+                    if !deep { hasUpdates = true }
                 }
                 if depth > 0 {
                     let (sum, overflow) = stack[depth - 1].total.addingReportingOverflow(done.total)
@@ -182,12 +198,19 @@ extension Directory {
             let child = stack[depth].rows[index]
             stack[depth].cursor += 1
             var record: Int?
-            if stack[depth].publish {
+            if !deep && depth == 0 {
+                // 单栏切换回双栏时可直接沿用同一批清单中已汇总的部分。
+                if child.bytes != nil { continue }
+                record = index
+            } else if stack[depth].publish {
                 record = output.entries.count
                 output.entries.append(child)
             }
             if !child.symbolic && (child.folder || (measure && child.isPackage)) {
-                guard let id = Identity(child.url), seen.insert(id).inserted else {
+                // 首层清单和统计之间可能发生替换。重新确认末级仍为真实目录，
+                // 自动统计不跨入挂载在其下的其他磁盘。
+                guard let id = Identity(child.url, requiringDirectory: true),
+                      deep || id.device == rootIdentity?.device, seen.insert(id).inserted else {
                     stack[depth].complete = false
                     output.skipped += 1
                     continue

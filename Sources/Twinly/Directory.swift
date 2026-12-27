@@ -17,6 +17,9 @@ struct Entry: Equatable {
     // 应用程序和文档包在界面上始终是一个项目，容量统计时才进入包内读取字节数。
     var isPackage = false
 
+    /// 包在文件区只占一行，和普通文件夹一样可以汇总大小。链接不递归。
+    var canMeasure: Bool { !symbolic && (folder || isPackage) }
+
     /// “文件年龄”统一使用修改时间，不把创建日期或访问时间混进来。
     func age(now: Date = Date()) -> (text: String, band: Int) {
         guard let modified else { return ("—", 3) }
@@ -36,7 +39,12 @@ struct Entry: Equatable {
 
     var sizeText: String {
         guard let bytes else { return "—" }
-        return ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
+        return Self.formattedSize(bytes)
+    }
+
+    static func formattedSize(_ bytes: Int64) -> String {
+        // 系统格式化器有时将零值拼写为英文。空目录和空文件都明确表示为 0 字节。
+        bytes == 0 ? L("0 字节") : ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
     }
 }
 
@@ -112,6 +120,7 @@ enum Directory {
     /// 只读取当前层。预取展示字段，避免在主线程的绘制、滚动、排序期间重复查询磁盘。
     static func read(_ directory: URL, hidden: Bool, sizesOnly: Bool = false,
                      cancelled: () -> Bool = { false }) throws -> [Entry] {
+        if cancelled() { throw CancellationError() }
         // 枚举器可能返回 /private/var/... 等解析后的别名。保留导航时使用的父路径，
         // 以免返回上级、切到分栏时，同一个目录在选择集合与枚举结果中变成两个路径。
         let parent = directory.standardizedFileURL
