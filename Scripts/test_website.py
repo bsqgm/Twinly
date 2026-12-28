@@ -654,6 +654,12 @@ class ManualDownloadTests(unittest.TestCase):
                         self.check_download_sections(html, text, item)
                         self.assertIn(text["manualInfo"], text["installA"])
                         self.assertEqual(text["updatesA"], text["manualUpdates"])
+                        # 官网预览版不会进入正式更新源，问答应能对照原生检查结果找到更新日志。
+                        for key in ("checkUpdates", "noRelease", "releaseNotes"):
+                            self.assertIn(text[key], text["manualUpdates"])
+                        question = html.split('<details id="faq-updates">', 1)[1].split("</details>", 1)[0]
+                        Page(question).one("a", href="#releases")
+                        self.assertIn(text["manualUpdates"], unescape(question))
                         self.assertIn("open dist/Twinly-0.4.0-universal.dmg", html)
                         for suffix in web.PAGES.values():
                             page = files[(root + suffix).lstrip("/") + "index.html"].decode()
@@ -753,6 +759,7 @@ process.stdout.write(JSON.stringify({
                 self.assertNotIn('data-event="download_click"', html)
                 self.assertIn(words[lang]["noRelease"], unescape(html))
                 self.assertIn(words[lang]["updatesA"], unescape(html))
+                self.assertNotIn(words[lang]["manualUpdates"], unescape(html))
                 self.assertIn(words[lang]["reinstallA"], unescape(html))
                 self.assertIn("Xcode", words[lang]["installA"])
 
@@ -786,6 +793,8 @@ process.stdout.write(JSON.stringify({
                     doc = Page(html)
                     self.assertNotIn(manual.url, html)
                     self.assertNotIn(words[lang]["manualWarning"], unescape(html))
+                    self.assertEqual(words[lang]["updatesA"], words[lang]["signedUpdates"])
+                    self.assertNotIn(words[lang]["manualUpdates"], unescape(html))
                     links = doc.all("a", **{"data-event": "download_click"})
                     self.assertEqual([a["href"] for a in links], [latest.url] * 3 + [self.records[1].url])
                     self.assertEqual([a["data-version"] for a in links], [latest.version] * 3 + [self.records[1].version])

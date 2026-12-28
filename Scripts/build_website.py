@@ -104,7 +104,7 @@ def translations() -> dict[str, dict[str, str]]:
             "shortcuts": "快捷键", "move": "移动", "copy": "复制", "suffix": " 副本",
             "action": "操作", "open": "打开", "rename": "重命名", "quickLook": "快速预览",
             "spaceKey": "空格", "releaseNotes": "查看更新日志",
-            "noRelease": "暂无正式安装包", "updateTitle": "软件更新",
+            "checkUpdates": "检查更新…", "noRelease": "暂无正式安装包", "updateTitle": "软件更新",
             "gestureTitle": "触控板手势", "gesturePinch": "双指向内捏合",
             "gestureSpread": "双指向外张开", "gestureParent": "返回上级目录",
             "keyCopyPath": "复制完整路径", "keyTerminal": "在终端中打开当前文件夹",
@@ -146,7 +146,6 @@ def translations() -> dict[str, dict[str, str]]:
         messages["description"] = messages["releaseDescription"]
     elif MANUAL:
         messages["requirements"] = [f"{os} · {step}" for os, step in zip(messages["requires"], messages["manualInfo"])]
-        messages["updatesA"] = messages["manualUpdates"]
         if automatic_folder_sizes(item):
             messages["description"] = messages["sizesDescription"]
         else:
@@ -166,6 +165,9 @@ def translations() -> dict[str, dict[str, str]]:
             raise ValueError(f"{key} 缺少应用名占位符")
         messages[key] = [text.replace("{0}", "Tabby") for text in messages[key]]
     replacements = {
+        # 从原生词表取菜单、提示和按钮名称，让用户能按问答在应用里找到对应入口。
+        "manualUpdates": {"{checkUpdates}": messages["checkUpdates"], "{noRelease}": messages["noRelease"],
+                          "{releaseNotes}": messages["releaseNotes"]},
         "gestureSettings": {"{gestures}": messages["gestureTitle"]},
         "sizesManual": {"{version}": [VERSION] * len(LOCALES), "{measure}": messages["measure"]},
         "sizesAuto": {"{measure}": messages["measure"]},
@@ -187,6 +189,9 @@ def translations() -> dict[str, dict[str, str]]:
     for key, slots in replacements.items():
         for placeholder, labels in slots.items():
             messages[key] = [text.replace(placeholder, label) for text, label in zip(messages[key], labels)]
+    # 等上面的替换完成再复用手动安装说明，避免问答与更新日志保留未展开的占位符。
+    if isinstance(item, releases.ManualDownload):
+        messages["updatesA"] = messages["manualUpdates"]
     messages["sizesA"] = messages["sizesAuto" if automatic_folder_sizes(item) else "sizesManual"]
     if needs_source:
         # 安装限制也出现在问答摘要中，避免搜索结果把源码能力误标为下载包功能。
