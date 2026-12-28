@@ -22,7 +22,8 @@
 - 在 [template.html](template.html) 编辑公用结构，在 [content.json](content.json) 编辑八列译文。命令与示例目录名来自应用和原型的词表，源码版本读取应用声明，下载版本取自对应清单。阿拉伯语页面从右向左阅读，两个文件栏的物理位置与原生应用保持一致。
 - 每种语言都有完整静态 HTML，站内可直接切换，无需脚本或地区重定向。每页声明自身的 canonical 和双向 hreflang，默认入口为中文。标题、描述、分享卡片和图片说明均按语言生成。
 - 每种语言提供首页、`guides/windows-to-mac/` 和 `guides/dual-pane/` 三个静态页面。比如英文的文件操作指南位于 [英文双栏指南](https://twinly-mac.pages.dev/en/guides/dual-pane/)。指南直接回答操作问题，链接到具体示例、安装说明与来源。切换语言保留文章主题。首页问答支持 `#faq-windows`、`#faq-sizes`、`#faq-terminal` 等直达链接，安装命令可用 `#build` 打开。
-- 页面共享 WebSite 和 SoftwareApplication 标识，应用标识来自原生声明。展示下载时，版本和最低系统要求使用发布记录中的实测值。每个 WebPage 有独立网址。首页的 FAQPage 与可见的 15 组问答同源，指南还包含 TechArticle 和 BreadcrumbList。新文章需同步更新 `PAGES`、模板分区、八语内容、统计允许路径和测试。
+- 页面共享 WebSite 和 SoftwareApplication 标识，应用标识来自原生声明。展示下载时，版本和最低系统要求使用发布记录中的实测值。每个 WebPage 有独立网址。首页的 FAQPage 与可见的 16 组问答同源，指南还包含 TechArticle 和 BreadcrumbList。新文章需同步更新 `PAGES`、模板分区、八语内容、统计允许路径和测试。
+- [授权问答](https://twinly-mac.pages.dev/#faq-access)解释文件夹访问、桌面双击各自的用途和拒绝后的行为，可跳到权限区查看撤销方式。
 - [robots.txt](https://twinly-mac.pages.dev/robots.txt) 允许公开页面抓取，包括 OAI-SearchBot。[站点地图](https://twinly-mac.pages.dev/sitemap.xml) 只列 24 个规范地址，各主题分别声明语言版本。[llms.txt](https://twinly-mac.pages.dev/llms.txt) 汇总可核对的产品事实和出处。完整原型与 404 页禁止收录。按 [OpenAI 爬虫说明](https://developers.openai.com/api/docs/bots) 核对站点和 CDN 访问策略。搜索引擎自行决定收录、排序和引用。
 - 提供下载时，首屏和安装区链接到同一个通用 DMG。版本信息见 `#releases`。手动安装版可用 `#checksum` 展开 SHA-256 和校验命令。手动安装版标明临时签名和未经 Apple 公证，保留校验方法和安全提醒。源码构建与在线体验仍可使用。操作系统权限的用途、拒绝后的行为、撤回方式、后台退出、文件安全和网站统计均在首页说明。
 

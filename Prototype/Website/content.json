@@ -1051,6 +1051,26 @@
       "Que faut-il pour installer Twinly ?",
       "O que é necessário para instalar o Twinly?"
     ],
+    "accessQ": [
+      "为什么要在「隐私与安全性」里给 Twinly 授权？不授权会怎样？",
+      "Why does Twinly ask for permissions in Privacy & Security? Can I say no?",
+      "¿Por qué pide Twinly permisos en Privacidad y seguridad? ¿Puedo denegarlos?",
+      "لماذا يطلب Twinly أذونات في «الخصوصية والأمن»؟ هل يمكنني رفضها؟",
+      "Twinly को “गोपनीयता और सुरक्षा” में अनुमतियाँ क्यों चाहिए? क्या मैं मना कर सकता हूँ?",
+      "Зачем Twinly нужны разрешения в разделе «Конфиденциальность и безопасность»? Можно ли отказать?",
+      "Pourquoi Twinly demande-t-il des autorisations dans « Confidentialité et sécurité » ? Puis-je refuser ?",
+      "Por que o Twinly pede permissões em Privacidade e Segurança? Posso recusar?"
+    ],
+    "accessA": [
+      "macOS 会保护「桌面」「文稿」「下载」等位置。在「文件与文件夹」中，只需允许 Twinly 访问你要整理的位置。拒绝某一项后，其他已授权的文件夹仍可用。「辅助功能」让 Twinly 识别你在桌面上双击的文件夹。不开启时，双击仍由 Finder 处理。日常整理文件无需开启「完全磁盘访问权限」。",
+      "macOS protects folders such as Desktop, Documents and Downloads. Allow access only where you want to manage files. If you decline, other allowed folders still work. Accessibility lets Twinly identify the folder you double-click on the Finder desktop. Without it, Finder opens the folder. Everyday file management doesn’t require Full Disk Access.",
+      "macOS protege carpetas como Escritorio, Documentos y Descargas. Permite el acceso solo donde quieras organizar archivos. Si lo deniegas, las demás carpetas autorizadas siguen disponibles. Accesibilidad permite a Twinly identificar la carpeta en la que haces doble clic en el escritorio de Finder. Sin ese permiso, Finder la abre. Para las tareas habituales no necesitas acceso total al disco.",
+      "يحمي macOS مجلدات مثل سطح المكتب والمستندات والتنزيلات. اسمح بالوصول إلى المواقع التي تريد تنظيم ملفاتها فقط. إذا رفضت، تظل المجلدات الأخرى المسموح بها متاحة. يتيح إذن «تسهيلات الاستخدام» لتطبيق Twinly تحديد المجلد الذي تنقر عليه مرتين على سطح مكتب Finder. إذا لم تمنحه الإذن، يفتح Finder المجلد. لا تتطلب إدارة الملفات اليومية وصولًا كاملًا إلى القرص.",
+      "macOS डेस्कटॉप, दस्तावेज़ और डाउनलोड जैसे फ़ोल्डर की सुरक्षा करता है। सिर्फ़ वहीं ऐक्सेस दें जहाँ आप फ़ाइलें व्यवस्थित करना चाहते हैं। मना करने पर भी बाकी अनुमत फ़ोल्डर खुले रहेंगे। ऐक्सेसिबिलिटी की अनुमति से Twinly पहचानता है कि आपने Finder के डेस्कटॉप पर किस फ़ोल्डर पर डबल-क्लिक किया। इसके बिना Finder ही उसे खोलता है। रोज़मर्रा के कामों के लिए पूरी डिस्क का ऐक्सेस ज़रूरी नहीं है।",
+      "macOS защищает папки «Рабочий стол», «Документы» и «Загрузки». Разрешите доступ только к тем папкам, с которыми хотите работать. При отказе другие разрешённые папки останутся доступны. «Универсальный доступ» позволяет Twinly определить, по какой папке на рабочем столе Finder вы дважды щёлкнули. Без этого разрешения папку откроет Finder. Для обычной работы с файлами полный доступ к диску не нужен.",
+      "macOS protège notamment les dossiers Bureau, Documents et Téléchargements. Autorisez uniquement les emplacements où vous souhaitez organiser vos fichiers. Si vous refusez, les autres dossiers autorisés restent accessibles. L’autorisation Accessibilité permet à Twinly de repérer le dossier sur lequel vous double-cliquez sur le bureau du Finder. Sans elle, le Finder ouvre ce dossier. La gestion courante des fichiers ne nécessite pas l’accès complet au disque.",
+      "O macOS protege pastas como Mesa, Documentos e Downloads. Permita o acesso apenas aos locais onde quer organizar arquivos. Se recusar, as outras pastas autorizadas continuam disponíveis. A permissão de Acessibilidade permite ao Twinly identificar em qual pasta da Mesa do Finder você clicou duas vezes. Sem ela, o Finder abre a pasta. As tarefas do dia a dia dispensam o Acesso Total ao Disco."
+    ],
     "privacyQ": [
       "Twinly 会上传我的文件吗？",
       "Does Twinly upload my files?",

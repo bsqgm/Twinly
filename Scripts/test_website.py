@@ -132,6 +132,22 @@ class WebsiteTests(unittest.TestCase):
                 for key in ("accessIntro", "filesBody", "desktopBody", "revokeBody"):
                     self.assertIn(self.words[lang][key], unescape(html))
 
+    def test_access_question_links_to_permissions(self):
+        # 授权用途与上传隐私是两个独立问题。保留原锚点，让新问答直达撤销方式。
+        facts = self.files["llms.txt"].decode()
+        self.assertIn(web.URLS["en"] + "#faq-access", facts)
+        self.assertIn(self.words["en"]["accessA"], facts)
+        for lang, html in self.pages.items():
+            with self.subTest(lang=lang):
+                t = self.words[lang]
+                doc = Page(html)
+                doc.one("details", id="faq-privacy")
+                doc.one("details", id="faq-access")
+                doc.one("section", id="permissions")
+                question = html.split('<details id="faq-access">', 1)[1].split("</details>", 1)[0]
+                self.assertIn(t["accessA"], unescape(question))
+                Page(question).one("a", href="#permissions")
+
     def test_folder_size_menu_and_example(self):
         facts = self.files["llms.txt"].decode()
         self.assertIn(web.PAGE_URLS["pane"]["en"] + "#sizes", facts)

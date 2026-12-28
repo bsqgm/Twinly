@@ -35,7 +35,7 @@ PAGE_URLS = {page: {lang: ORIGIN + root + suffix for lang, root in ROUTES.items(
              for page, suffix in PAGES.items()}
 URLS = PAGE_URLS["home"]
 APPLE_LOCALES = dict(zip(LOCALES, ("zh-cn", "en-us", "es-es", "ar-sa", "hi-in", "ru-ru", "fr-fr", "pt-br")))
-FAQ = ("windows", "panes", "install", "privacy", "demo", "conflict", "trash", "templates",
+FAQ = ("windows", "panes", "install", "access", "privacy", "demo", "conflict", "trash", "templates",
        "sizes", "terminal", "finder", "language", "updates", "reinstall", "stats")
 PHOTOS = ("alpenglow", "aurora", "milky-way", "ocean")
 INFO = plistlib.loads((ROOT / "Resources/Info.plist").read_bytes())
@@ -230,6 +230,9 @@ def questions(texts: dict[str, str], articles: dict[str, str]) -> str:
         if key in related:
             event, href, label = related[key]
             body += f'\n          <a href="{href}" data-event="{event}">{label}</a>'
+        elif key == "access":
+            # 权限区在进入视口时已有统计，页内跳转不再重复触发。
+            body += f'\n          <a href="#permissions">{texts["accessTitle"]}</a>'
         rows.append(
             f'<details id="faq-{key}">\n          <summary>{texts[key + "Q"]}</summary>\n'
             f'          {body}\n        </details>'
@@ -535,6 +538,7 @@ def facts(translated: dict[str, dict[str, str]]) -> str:
         )),
         "", en["gestureSettings"], "", f"- [{en['gestureTitle']}]({URLS['en']}#gestures)",
         "", "## Permissions and data", "",
+        f"- [{en['accessQ']}]({URLS['en']}#faq-access)", "", en["accessA"], "",
         en["accessIntro"], "", en["filesBody"], "", en["desktopBody"],
         f"Twinly {VERSION} · {en['desktopNote']}",
         "", en["finderA"], "", en["privacyA"], "", en["demoA"],

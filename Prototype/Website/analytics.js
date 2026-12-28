@@ -125,7 +125,7 @@
     "download_click", "release_notes"
   ]);
   const topics = new Set([
-    "windows", "panes", "install", "privacy", "demo", "conflict", "trash", "templates",
+    "windows", "panes", "install", "access", "privacy", "demo", "conflict", "trash", "templates",
     "sizes", "terminal", "finder", "language", "updates", "reinstall", "stats"
   ]);
   function event(name, target = "") {
