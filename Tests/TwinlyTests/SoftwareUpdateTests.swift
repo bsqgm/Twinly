@@ -157,7 +157,7 @@ extension SoftwareUpdateTests {
             SoftwareUpdates(defaults: defaults, currentBuild: 8, fetcher: {
                 calls += 1
                 return Data(#"{"version":"0.4.0","build":\#(build),"channel":"manual"}"#.utf8)
-            }, now: { now }, present: { notices.append($0); return choice }) { false }
+            }, now: { now }, canPrompt: { true }, present: { notices.append($0); return choice }) { true }
         }
         let service = make()
         XCTAssertTrue(service.state.automatic)
@@ -194,6 +194,70 @@ extension SoftwareUpdateTests {
         now.addTimeInterval(86400)
         await make().checkIfDue()
         XCTAssertEqual(notices.count, 5)
+    }
+
+    @MainActor
+    func testPendingReminderOnActivationOrTimer() async throws {
+        for busy in [true, false] {
+            var running = busy
+            var ready = busy
+            var notices: [SoftwareUpdates.Notice] = []
+            var calls = 0
+            let service = SoftwareUpdates(defaults: try isolatedDefaults(), currentBuild: 8, fetcher: {
+                calls += 1
+                return Data(#"{"version":"0.4.0","build":9}"#.utf8)
+            }, canPrompt: { ready }, restartBlocked: { XCTFail("后台提醒不应显示退出受阻提示") },
+               present: { notices.append($0); return .dismiss }) { !running }
+            await service.checkIfDue()
+            service.start()
+            XCTAssertTrue(notices.isEmpty)
+            running = false
+            ready = true
+            service.start()
+            XCTAssertEqual(notices, [.available("0.4.0", automatic: true)])
+            service.start()
+            await service.checkIfDue()
+            XCTAssertEqual(calls, 1)
+            XCTAssertEqual(notices.count, 1)
+        }
+    }
+
+    @MainActor
+    func testPendingReminderIsConsumedOrCleared() async throws {
+        enum Action { case timer, disable, manual, failedManual }
+        for action in [Action.timer, .disable, .manual, .failedManual] {
+            var ready = false
+            var notices: [SoftwareUpdates.Notice] = []
+            var calls = 0
+            let service = SoftwareUpdates(defaults: try isolatedDefaults(), currentBuild: 8, fetcher: {
+                calls += 1
+                if calls > 1 && action == .failedManual { throw URLError(.timedOut) }
+                return Data(#"{"version":"0.4.0","build":9}"#.utf8)
+            }, canPrompt: { ready }, present: { notices.append($0); return .dismiss }) { true }
+            await service.checkIfDue()
+            XCTAssertTrue(notices.isEmpty)
+            switch action {
+            case .disable:
+                service.setAutomatic(false)
+                service.setAutomatic(true)
+            case .manual, .failedManual:
+                await manual(service)
+            case .timer:
+                ready = true
+                await service.checkIfDue()
+                XCTAssertEqual(notices, [.available("0.4.0", automatic: true)])
+                XCTAssertEqual(calls, 1)
+            }
+            ready = true
+            service.start()
+            await service.checkIfDue()
+            switch action {
+            case .disable: XCTAssertTrue(notices.isEmpty)
+            case .manual: XCTAssertEqual(notices, [.available("0.4.0", automatic: false)])
+            case .failedManual: XCTAssertEqual(notices, [.failed])
+            case .timer: XCTAssertEqual(notices.count, 1)
+            }
+        }
     }
 
     @MainActor

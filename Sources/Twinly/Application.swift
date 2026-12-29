@@ -9,14 +9,11 @@ final class TwinlyApp: NSObject, NSApplicationDelegate {
         self?.receiveLocations([folder])
     }
     private var settings: IntegrationSettings?
-    // 所有窗口共用同一个更新会话。安装即将重启前再次检查全局文件任务。
-    private lazy var updates = SoftwareUpdates { [weak self] in
-        guard let self else { return false }
-        if self.browsers.files.running {
-            self.browsers.front?.announce(L("文件操作完成后可退出"))
-            return false
-        }
-        return true
+    // 后台提醒也要检查文件任务。只有 Sparkle 真正请求重启时才提示退出受阻。
+    private lazy var updates = SoftwareUpdates(restartBlocked: { [weak self] in
+        self?.browsers.front?.announce(L("文件操作完成后可退出"))
+    }) { [weak self] in
+        self?.browsers.files.running == false
     }
     // 服务、Dock 和显示事件都可能早于应用启动完成。分别保存意图，避免把“显示文件夹”误当作“进入”。
     private var pending: [([URL], Bool)] = []

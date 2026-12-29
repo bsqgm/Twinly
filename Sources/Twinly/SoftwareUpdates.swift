@@ -36,6 +36,9 @@ struct PublishedVersion: Decodable {
 @MainActor
 final class SoftwareUpdates: NSObject {
     private let mayRestart: @MainActor () -> Bool
+    private let canPrompt: @MainActor () -> Bool
+    private let restartBlocked: @MainActor () -> Void
+    private var pendingUpdate: PublishedVersion?
     private var checking = false
     private var manualRequested = false
     private var deferredBuilds = Set<Int>()
@@ -86,6 +89,8 @@ final class SoftwareUpdates: NSObject {
          currentBuild: Int? = (Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String).flatMap(Int.init),
          fetcher: @escaping @MainActor () async throws -> Data = SoftwareUpdates.fetch,
          now: @escaping () -> Date = Date.init, schedule: Schedule = Schedule(),
+         canPrompt: @escaping @MainActor () -> Bool = { NSApp?.isActive == true && NSApp.modalWindow == nil },
+         restartBlocked: @escaping @MainActor () -> Void = {},
          present: @escaping @MainActor (Notice) -> Choice = SoftwareUpdates.alert,
          mayRestart: @escaping @MainActor () -> Bool) {
         self.defaults = defaults
@@ -93,6 +98,8 @@ final class SoftwareUpdates: NSObject {
         self.fetcher = fetcher
         self.now = now
         self.schedule = schedule
+        self.canPrompt = canPrompt
+        self.restartBlocked = restartBlocked
         self.present = present
         self.mayRestart = mayRestart
         super.init()
@@ -123,6 +130,7 @@ final class SoftwareUpdates: NSObject {
         #endif
         started = true
         scheduleChecks()
+        promptIfReady()
     }
 
     private func scheduleChecks() {
@@ -183,6 +191,7 @@ final class SoftwareUpdates: NSObject {
             return
         }
         #endif
+        if !enabled { pendingUpdate = nil }
         defaults.set(enabled, forKey: Key.automatic)
         scheduleChecks()
         changed?()
@@ -205,6 +214,7 @@ final class SoftwareUpdates: NSObject {
         #endif
         // 用户在后台请求期间点了菜单，复用同一份结果并改为手动反馈。
         guard !manualRequested else { return }
+        pendingUpdate = nil
         manualRequested = true
         changed?()
         guard !checking else { return }
@@ -214,8 +224,10 @@ final class SoftwareUpdates: NSObject {
     func checkIfDue() async {
         let status = state
         guard !status.canInstall, status.automatic, !checking, !manualRequested else { return }
+        if promptIfReady() { return }
         if let last = status.last, now().timeIntervalSince(last) < schedule.age { return }
         await query()
+        promptIfReady()
     }
 
     private func query() async {
@@ -229,6 +241,8 @@ final class SoftwareUpdates: NSObject {
         let release: PublishedVersion?
         do {
             release = try PublishedVersion.read(await fetcher())
+            // 后续成功查询以最新摘要为准，包括撤回安装包的情况。
+            pendingUpdate = nil
             defaults.set(now(), forKey: Key.last)
         } catch {
             if manualRequested { respond(to: .failed) }
@@ -247,11 +261,27 @@ final class SoftwareUpdates: NSObject {
             if manualRequested { respond(to: .latest) }
             return
         }
-        if !manualRequested {
-            guard state.automatic, !deferredBuilds.contains(release.build),
-                  defaults.integer(forKey: Key.skipped) != release.build else { return }
+        if manualRequested {
+            respond(to: .available(release.version, automatic: false), build: release.build)
+        } else {
+            pendingUpdate = release
         }
-        respond(to: .available(release.version, automatic: !manualRequested), build: release.build)
+    }
+
+    /// 激活或定时检查时先处理上次暂存的提醒，不受每日请求间隔限制。
+    @discardableResult
+    private func promptIfReady() -> Bool {
+        guard let release = pendingUpdate, !checking, !manualRequested else { return false }
+        guard state.automatic, !deferredBuilds.contains(release.build),
+              defaults.integer(forKey: Key.skipped) != release.build else {
+            pendingUpdate = nil
+            return false
+        }
+        guard canPrompt(), canRestart() else { return false }
+        // 模态事件循环可能再次触发激活通知，弹窗前先消费提醒。
+        pendingUpdate = nil
+        respond(to: .available(release.version, automatic: true), build: release.build)
+        return true
     }
 
     private func respond(to notice: Notice, build: Int? = nil) {
@@ -309,7 +339,13 @@ final class SoftwareUpdates: NSObject {
 extension SoftwareUpdates: SPUUpdaterDelegate {
     // 在安装阶段再拦一次，覆盖下载途中开始的文件任务。最终退出仍由应用代理复核，
     // 即使两个回调之间新开了操作，也不能在文件写入时终止进程。
-    func updaterShouldRelaunchApplication(_ updater: SPUUpdater) -> Bool { canRestart() }
+    func updaterShouldRelaunchApplication(_ updater: SPUUpdater) -> Bool {
+        guard canRestart() else {
+            restartBlocked()
+            return false
+        }
+        return true
+    }
 }
 #endif
 
