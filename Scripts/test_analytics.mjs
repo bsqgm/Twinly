@@ -33,14 +33,14 @@ function visit(href = "/", { lang = "zh-Hans", choice = "yes", referrer = "", bl
     querySelectorAll: () => [no, yes]
   });
   const settings = element({ closest: () => ({ before() {} }) });
-  const topics = ["windows", "panes", "install", "access", "stats", "conflict", "sizes", "terminal"].map(topic => "faq-" + topic);
+  const topics = ["windows", "panes", "install", "access", "stats", "conflict", "sizes", "terminal", "updates"].map(topic => "faq-" + topic);
   const details = article ? [] : [...topics, "build"].map(id => element({ id, open: false }));
   const selectors = {
     "#consent": panel, "#preferences": settings, ".caption": { after() {} },
     "#faq-stats": details.find(item => item.id === "faq-stats")
   };
   const ids = article ? ["step-1", "step-2", "step-3", "conflicts", "compare", "rename", "move", "choice", "sizes", "terminal"] :
-    ["demo", "install", "permissions", "shortcuts", ...topics];
+    ["demo", "install", "releases", "permissions", "shortcuts", ...topics];
   const document = element({
     referrer, documentElement: { lang },
     head: { append(tag) { scripts.push(tag); } },
@@ -202,7 +202,7 @@ test("首页已知问答、安装命令、演示事件保持一致，跨标签�
   page.document.fire("twinly-action", { detail: "arbitrary" });
   const rows = page.ga("event");
   assert.deepEqual(rows.filter(row => row[1] === "faq_open").map(row => row[2].faq_topic),
-    ["windows", "panes", "install", "access", "stats", "conflict", "sizes", "terminal"]);
+    ["windows", "panes", "install", "access", "stats", "conflict", "sizes", "terminal", "updates"]);
   assert.deepEqual(rows.slice(-2).map(row => row[1]), ["build_open", "demo_copy"]);
   assert.deepEqual(page.pv(), rows);
   page.revokeElsewhere();
@@ -213,6 +213,21 @@ test("首页已知问答、安装命令、演示事件保持一致，跨标签�
   assert.equal(blocked.scripts.length, 2);
   blocked.win.fire("pageshow", { persisted: true });
   assert.equal(blocked.reloads(), 1);
+});
+
+test("应用打开八语安装区、更新日志或问答不计为下载，版本摘要不加载统计", () => {
+  quiet(visit("/latest.json"));
+  for (const lang of languages) {
+    for (const fragment of ["#install", "#releases", "#faq-updates"]) {
+      const url = site + home(lang);
+      const page = visit(url + fragment, { lang, choice: null });
+      quiet(page);
+      page.yes.fire("click");
+      assert.equal(page.ga("set")[0][1].page_location, url);
+      assert.equal(page.ga("event").length, 0);
+      assert.equal(page.pv().length, 0);
+    }
+  }
 });
 
 test("下载只在同意后发送页面语言与合法版本号，撤回后停止", () => {

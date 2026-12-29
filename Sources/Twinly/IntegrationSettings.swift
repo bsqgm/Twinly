@@ -43,7 +43,7 @@ final class IntegrationSettings: NSWindowController {
     init(integration: SystemIntegration, updates: SoftwareUpdates? = nil,
          folderApps: FolderApplications? = nil, shortcuts: ShortcutSettings? = nil) {
         // 测试和单独创建的设置面板不启动网络检查，也不访问系统更新偏好。
-        software = SoftwareUpdateSettings(frame: content.bounds, updates: updates ?? SoftwareUpdates { false })
+        software = SoftwareUpdateSettings(frame: content.bounds, updates: updates ?? SoftwareUpdates(defaults: integration.options.defaults) { false })
         self.integration = integration
         templates = TemplateSettings(frame: content.bounds, defaults: integration.options.defaults)
         external = FolderApplicationSettings(frame: content.bounds,

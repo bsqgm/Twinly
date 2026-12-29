@@ -40,7 +40,7 @@ FAQ = ("windows", "panes", "install", "access", "privacy", "demo", "conflict", "
 PHOTOS = ("alpenglow", "aurora", "milky-way", "ocean")
 INFO = plistlib.loads((ROOT / "Resources/Info.plist").read_bytes())
 SOURCE_VERSION = INFO["CFBundleShortVersionString"]
-# 官网可以单独提供临时签名的手动安装包。更新源永远只读已验签的正式记录。
+# 版本摘要跟随官网下载入口。Sparkle 更新源永远只读已验签的正式记录。
 RELEASES, FEED = releases.catalog(json.loads((WEB / "releases.json").read_text(encoding="utf-8")), INFO)
 MANUAL = releases.manual_download(json.loads((WEB / "manual-download.json").read_text(encoding="utf-8")))
 
@@ -104,7 +104,8 @@ def translations() -> dict[str, dict[str, str]]:
             "shortcuts": "快捷键", "move": "移动", "copy": "复制", "suffix": " 副本",
             "action": "操作", "open": "打开", "rename": "重命名", "quickLook": "快速预览",
             "spaceKey": "空格", "releaseNotes": "查看更新日志",
-            "checkUpdates": "检查更新…", "noRelease": "暂无正式安装包", "updateTitle": "软件更新",
+            "checkUpdates": "检查更新…", "noRelease": "暂无可用安装包", "updateTitle": "软件更新",
+            "automaticUpdates": "自动检查更新",
             "gestureTitle": "触控板手势", "gesturePinch": "双指向内捏合",
             "gestureSpread": "双指向外张开", "gestureParent": "返回上级目录",
             "keyCopyPath": "复制完整路径", "keyTerminal": "在终端中打开当前文件夹",
@@ -142,7 +143,6 @@ def translations() -> dict[str, dict[str, str]]:
         messages["paneDescription"] = messages["legacyPaneDescription"]
     if RELEASES:
         messages["requirements"] = [f"{os} · {step}" for os, step in zip(messages["requires"], messages["downloadInfo"])]
-        messages["updatesA"] = messages["signedUpdates"]
         messages["description"] = messages["releaseDescription"]
     elif MANUAL:
         messages["requirements"] = [f"{os} · {step}" for os, step in zip(messages["requires"], messages["manualInfo"])]
@@ -165,9 +165,10 @@ def translations() -> dict[str, dict[str, str]]:
             raise ValueError(f"{key} 缺少应用名占位符")
         messages[key] = [text.replace("{0}", "Tabby") for text in messages[key]]
     replacements = {
-        # 从原生词表取菜单、提示和按钮名称，让用户能按问答在应用里找到对应入口。
-        "manualUpdates": {"{checkUpdates}": messages["checkUpdates"], "{noRelease}": messages["noRelease"],
-                          "{releaseNotes}": messages["releaseNotes"]},
+        # 旧版仍可通过菜单检查，只有新版手动安装包提供每日检查开关。
+        "manualUpdates": {"{checkUpdates}": messages["checkUpdates"], "{releaseNotes}": messages["releaseNotes"],
+                          "{automaticUpdates}": messages["automaticUpdates"], "{updateTitle}": messages["updateTitle"]},
+        "sourceUpdates": {"{checkUpdates}": messages["checkUpdates"], "{updateTitle}": messages["updateTitle"]},
         "gestureSettings": {"{gestures}": messages["gestureTitle"]},
         "sizesManual": {"{version}": [VERSION] * len(LOCALES), "{measure}": messages["measure"]},
         "sizesAuto": {"{measure}": messages["measure"]},
@@ -189,9 +190,8 @@ def translations() -> dict[str, dict[str, str]]:
     for key, slots in replacements.items():
         for placeholder, labels in slots.items():
             messages[key] = [text.replace(placeholder, label) for text, label in zip(messages[key], labels)]
-    # 等上面的替换完成再复用手动安装说明，避免问答与更新日志保留未展开的占位符。
-    if isinstance(item, releases.ManualDownload):
-        messages["updatesA"] = messages["manualUpdates"]
+    # 替换完成后再复用说明，保持问答、更新日志与搜索摘要一致。
+    messages["updatesA"] = messages["signedUpdates" if RELEASES else "manualUpdates" if MANUAL else "sourceUpdates"]
     messages["sizesA"] = messages["sizesAuto" if automatic_folder_sizes(item) else "sizesManual"]
     if needs_source:
         # 安装限制也出现在问答摘要中，避免搜索结果把源码能力误标为下载包功能。
@@ -549,6 +549,7 @@ def facts(translated: dict[str, dict[str, str]]) -> str:
         "", en["finderA"], "", en["privacyA"], "", en["demoA"],
         "", "## Installation and sources", "", en["requirements"], "",
         f"- [Installation]({URLS['en']}#install)",
+        f"- [{en['updatesQ']}]({URLS['en']}#faq-updates)",
         "", en["updatesA"], "", en["reinstallA"], "",
         *([f"Twinly {VERSION} · {en['sizesNotes']}", ""] if not RELEASES and automatic_folder_sizes(item) else []),
         f"- [Release notes]({URLS['en']}#releases)",
@@ -585,7 +586,7 @@ def site_files(translated: dict[str, dict[str, str]], verification: str, *,
     if candidate and (verification or indexnow_key):
         raise ValueError("新网址确认前不能携带旧站验证值")
     files = {
-        **releases.update_files(RELEASES, FEED),
+        **releases.update_files(RELEASES, FEED, MANUAL),
         "style.css": (WEB / "style.css").read_bytes(),
         "demo.js": (WEB / "demo.js").read_bytes(),
         "Twinly.svg": (ROOT / "Resources/Twinly.svg").read_bytes(),

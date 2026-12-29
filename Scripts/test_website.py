@@ -633,7 +633,7 @@ class ManualDownloadTests(unittest.TestCase):
             with self.subTest(missing=key), self.assertRaises(ValueError):
                 releases.manual_download({k: v for k, v in self.record.items() if k != key})
 
-    def test_manual_download_isolated_from_updates(self):
+    def test_manual_download_in_summary_but_not_sparkle_feed(self):
         item = releases.manual_download(self.record)
         # 留出比下载包更高的源码版本及系统要求，避免从开发中的 Info.plist 串入下载区。
         with patch.multiple(web, MANUAL=item, RELEASES=[], FEED=None, VERSION=item.version,
@@ -641,10 +641,14 @@ class ManualDownloadTests(unittest.TestCase):
             words = web.translations()
             for candidate in (False, True):
                 files = web.site_files(words, "", candidate=candidate)
-                self.assertIsNone(json.loads(files["latest.json"]))
+                self.assertEqual(json.loads(files["latest.json"]),
+                                 {"version": item.version, "build": item.build, "channel": "manual"})
+                self.assertLessEqual(len(files["latest.json"]), 1024)
                 self.assertNotIn("appcast.xml", files)
                 self.assertFalse(any(name.endswith((".dmg", ".sha256")) for name in files))
                 self.assertIn(item.url, files["llms.txt"].decode())
+                self.assertIn(words["en"]["manualUpdates"], files["llms.txt"].decode())
+                self.assertIn(web.URLS["en"] + "#faq-updates", files["llms.txt"].decode())
                 for lang, root in web.ROUTES.items():
                     with self.subTest(lang=lang, candidate=candidate):
                         text = words[lang]
@@ -654,9 +658,14 @@ class ManualDownloadTests(unittest.TestCase):
                         self.check_download_sections(html, text, item)
                         self.assertIn(text["manualInfo"], text["installA"])
                         self.assertEqual(text["updatesA"], text["manualUpdates"])
-                        # 官网预览版不会进入正式更新源，问答应能对照原生检查结果找到更新日志。
-                        for key in ("checkUpdates", "noRelease", "releaseNotes"):
+                        # 旧版菜单与新版设置入口均应在问答和更新日志中可查。
+                        for key in ("checkUpdates", "automaticUpdates", "updateTitle", "releaseNotes"):
                             self.assertIn(text[key], text["manualUpdates"])
+                        self.assertNotIn(text["noRelease"], text["manualUpdates"])
+                        for marker in ("0.3.3", "8", "DMG", "Apple"):
+                            self.assertIn(marker, text["manualUpdates"])
+                        notes = html.split('<section id="releases"', 1)[1].split("</section>", 1)[0]
+                        self.assertIn(text["manualUpdates"], unescape(notes))
                         question = html.split('<details id="faq-updates">', 1)[1].split("</details>", 1)[0]
                         Page(question).one("a", href="#releases")
                         self.assertIn(text["manualUpdates"], unescape(question))
@@ -758,6 +767,9 @@ process.stdout.write(JSON.stringify({
                 self.assertNotIn("downloadUrl", html)
                 self.assertNotIn('data-event="download_click"', html)
                 self.assertIn(words[lang]["noRelease"], unescape(html))
+                self.assertEqual(words[lang]["updatesA"], words[lang]["sourceUpdates"])
+                self.assertIn(words[lang]["checkUpdates"], words[lang]["updatesA"])
+                self.assertIn(words[lang]["updateTitle"], words[lang]["updatesA"])
                 self.assertIn(words[lang]["updatesA"], unescape(html))
                 self.assertNotIn(words[lang]["manualUpdates"], unescape(html))
                 self.assertIn(words[lang]["reinstallA"], unescape(html))

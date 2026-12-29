@@ -57,7 +57,7 @@ final class TwinlyApp: NSObject, NSApplicationDelegate {
         let launch = NSAppleEventManager.shared().currentAppleEvent
         let login = launch?.eventID == AEEventID(kAEOpenApplication) &&
             launch?.paramDescriptor(forKeyword: AEKeyword(keyAEPropData))?.enumCodeValue == OSType(keyAELaunchedAsLogInItem)
-        // 后台登录不弹出首次检查许可，等用户真正激活应用再启动更新器。
+        // 登录启动时等首次激活再安排官网检查或请求 Sparkle 许可。start 可重复调用。
         if !login { updates.start() }
         if pending.isEmpty {
             // 登录启动时先在后台等待，用户主动点击 Dock 才显示窗口。

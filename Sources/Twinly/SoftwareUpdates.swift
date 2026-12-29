@@ -9,6 +9,17 @@ struct PublishedVersion: Decodable {
     static let maximumBytes = 1024
     let version: String
     let build: Int
+    enum Channel: String, Decodable { case official, manual }
+    let channel: Channel
+
+    private enum CodingKeys: CodingKey { case version, build, channel }
+
+    init(from decoder: Decoder) throws {
+        let fields = try decoder.container(keyedBy: CodingKeys.self)
+        version = try fields.decode(String.self, forKey: .version)
+        build = try fields.decode(Int.self, forKey: .build)
+        channel = fields.contains(.channel) ? try fields.decode(Channel.self, forKey: .channel) : .official
+    }
 
     static func read(_ data: Data) throws -> PublishedVersion? {
         guard data.count <= maximumBytes else { throw CocoaError(.fileReadCorruptFile) }
@@ -21,20 +32,49 @@ struct PublishedVersion: Decodable {
     }
 }
 
-/// 只有应用包能使用 Sparkle。所有真实的更新、跳过和稍后提醒都由同一个控制器管理。
+/// 签名版完全交由 Sparkle 管理。其余构建只读版本摘要，绝不下载或替换应用。
 @MainActor
 final class SoftwareUpdates: NSObject {
     private let mayRestart: @MainActor () -> Bool
     private var checking = false
-    private var manualDate: Date?
+    private var manualRequested = false
+    private var deferredBuilds = Set<Int>()
+    private let defaults: UserDefaults
+    private let currentBuild: Int?
+    private let fetcher: @MainActor () async throws -> Data
+    private let now: () -> Date
+    private let schedule: Schedule
+    private var started = false
+    private var timer: Timer?
+    private let present: @MainActor (Notice) -> Choice
+
+    struct Schedule {
+        var delay: TimeInterval = 20
+        var interval: TimeInterval = 3600
+        var age: TimeInterval = 86400
+    }
+
+    enum Notice: Equatable {
+        case available(String, automatic: Bool)
+        case unknownCurrentBuild(String), latest, empty, failed
+    }
+
+    enum Choice { case dismiss, later, skip, download, history }
+
+    private enum Key {
+        static let automatic = "websiteUpdates.automatic"
+        static let last = "websiteUpdates.lastCheckDate"
+        static let skipped = "websiteUpdates.skippedBuild"
+    }
+
     var changed: (() -> Void)?
     let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
-    private let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String
-    private static let site = "https://twinly-mac.pages.dev"
-    static var history: URL {
+    private nonisolated static let site = "https://twinly-mac.pages.dev"
+    static var history: URL { page("releases") }
+    private static func page(_ anchor: String) -> URL {
         let language = TwinlyLanguage.current
         let root = language == .chinese ? "/" : "/\(language.rawValue)/"
-        return URL(string: site + root + "#releases")!
+        return URL(string: site + root + "#" + anchor)!
     }
 
     #if canImport(Sparkle)
@@ -42,10 +82,23 @@ final class SoftwareUpdates: NSObject {
     private var observers: [NSKeyValueObservation] = []
     #endif
 
-    init(mayRestart: @escaping @MainActor () -> Bool) {
+    init(defaults: UserDefaults = .standard,
+         currentBuild: Int? = (Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String).flatMap(Int.init),
+         fetcher: @escaping @MainActor () async throws -> Data = SoftwareUpdates.fetch,
+         now: @escaping () -> Date = Date.init, schedule: Schedule = Schedule(),
+         present: @escaping @MainActor (Notice) -> Choice = SoftwareUpdates.alert,
+         mayRestart: @escaping @MainActor () -> Bool) {
+        self.defaults = defaults
+        self.currentBuild = currentBuild.flatMap { $0 > 0 ? $0 : nil }
+        self.fetcher = fetcher
+        self.now = now
+        self.schedule = schedule
+        self.present = present
         self.mayRestart = mayRestart
         super.init()
     }
+
+    deinit { timer?.invalidate() }
 
     func canRestart() -> Bool { mayRestart() }
 
@@ -63,8 +116,32 @@ final class SoftwareUpdates: NSObject {
 
     func start() {
         #if canImport(Sparkle)
-        guard controller == nil, Bundle.main.bundleURL.pathExtension == "app",
-              Self.configured(Bundle.main.infoDictionary ?? [:]) else { return }
+        if Bundle.main.bundleURL.pathExtension == "app", Self.configured(Bundle.main.infoDictionary ?? [:]) {
+            if controller == nil { startSparkle() }
+            return
+        }
+        #endif
+        started = true
+        scheduleChecks()
+    }
+
+    private func scheduleChecks() {
+        guard started, state.automatic else {
+            timer?.invalidate()
+            timer = nil
+            return
+        }
+        guard timer == nil else { return }
+        let timer = Timer(fire: now().addingTimeInterval(schedule.delay), interval: schedule.interval,
+                          repeats: true) { [weak self] _ in
+            Task { @MainActor in await self?.checkIfDue() }
+        }
+        self.timer = timer
+        RunLoop.main.add(timer, forMode: .default)
+    }
+
+    #if canImport(Sparkle)
+    private func startSparkle() {
         // 不预置 SUEnableAutomaticChecks，让 Sparkle 在第二次启动征得用户同意。
         let service = SPUStandardUpdaterController(startingUpdater: true, updaterDelegate: self,
                                                     userDriverDelegate: nil)
@@ -78,29 +155,36 @@ final class SoftwareUpdates: NSObject {
             updater.observe(\.canCheckForUpdates) { [weak self] _, _ in self?.notify() }
         ]
         changed?()
-        #endif
     }
 
     private nonisolated func notify() {
         DispatchQueue.main.async { [weak self] in self?.changed?() }
     }
+    #endif
 
-    /// 没有密钥的源码版明确禁用安装开关，仍允许用户手动查询，不在后台联网。
-    var state: (enabled: Bool, automatic: Bool, download: Bool, canCheck: Bool, last: Date?) {
+    /// 自动检查独立于安装权限，官网摘要不能授予安装权限。
+    var state: (canInstall: Bool, automatic: Bool, download: Bool, canCheck: Bool, last: Date?) {
         #if canImport(Sparkle)
         if let updater = controller?.updater {
             return (true, updater.automaticallyChecksForUpdates, updater.automaticallyDownloadsUpdates,
                     updater.canCheckForUpdates, updater.lastUpdateCheckDate)
         }
         #endif
-        return (false, false, false, !checking, manualDate)
+        let automatic = defaults.object(forKey: Key.automatic) as? Bool ?? true
+        return (false, automatic, false, !manualRequested, defaults.object(forKey: Key.last) as? Date)
     }
 
     func setAutomatic(_ enabled: Bool) {
         #if canImport(Sparkle)
-        if !enabled { controller?.updater.automaticallyDownloadsUpdates = false }
-        controller?.updater.automaticallyChecksForUpdates = enabled
+        if let updater = controller?.updater {
+            if !enabled { updater.automaticallyDownloadsUpdates = false }
+            updater.automaticallyChecksForUpdates = enabled
+            changed?()
+            return
+        }
         #endif
+        defaults.set(enabled, forKey: Key.automatic)
+        scheduleChecks()
         changed?()
     }
 
@@ -119,49 +203,105 @@ final class SoftwareUpdates: NSObject {
             return
         }
         #endif
+        // 用户在后台请求期间点了菜单，复用同一份结果并改为手动反馈。
+        guard !manualRequested else { return }
+        manualRequested = true
+        changed?()
+        guard !checking else { return }
+        Task { await query() }
+    }
+
+    func checkIfDue() async {
+        let status = state
+        guard !status.canInstall, status.automatic, !checking, !manualRequested else { return }
+        if let last = status.last, now().timeIntervalSince(last) < schedule.age { return }
+        await query()
+    }
+
+    private func query() async {
         guard !checking else { return }
         checking = true
-        changed?()
-        Task {
-            let session = URLSession(configuration: .ephemeral)
-            defer {
-                session.invalidateAndCancel()
-                checking = false
-                changed?()
-            }
-            let alert = NSAlert()
-            alert.messageText = L("软件更新")
-            do {
-                let url = URL(string: Self.site + "/latest.json")!
-                let request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 15)
-                let (bytes, response) = try await session.bytes(for: request)
-                guard response.url == url, (response as? HTTPURLResponse)?.statusCode == 200,
-                      response.expectedContentLength <= Int64(PublishedVersion.maximumBytes)
-                else { throw URLError(.badServerResponse) }
-                // 即使服务器未声明长度，也只接收固定大小的版本摘要。
-                var data = Data()
-                for try await byte in bytes {
-                    guard data.count < PublishedVersion.maximumBytes else { throw URLError(.dataLengthExceedsMaximum) }
-                    data.append(byte)
-                }
-                if let release = try PublishedVersion.read(data) {
-                    if let number = build.flatMap(Int.init), number >= release.build {
-                        alert.informativeText = L("已是最新版本")
-                    } else {
-                        alert.informativeText = L("可下载 Twinly {0}", release.version)
-                    }
-                } else {
-                    alert.informativeText = L("暂无正式安装包")
-                }
-                manualDate = Date()
-            } catch {
-                // 网络、服务器或解析失败均不能被误报为“已经是最新版”。
-                alert.informativeText = L("无法检查更新，请稍后重试。")
-            }
-            alert.addButton(withTitle: L("确定"))
-            alert.addButton(withTitle: L("查看更新日志"))
-            if alert.runModal() == .alertSecondButtonReturn { NSWorkspace.shared.open(Self.history) }
+        defer {
+            checking = false
+            manualRequested = false
+            changed?()
         }
+        let release: PublishedVersion?
+        do {
+            release = try PublishedVersion.read(await fetcher())
+            defaults.set(now(), forKey: Key.last)
+        } catch {
+            if manualRequested { respond(to: .failed) }
+            return
+        }
+        guard let release else {
+            if manualRequested { respond(to: .empty) }
+            return
+        }
+        // 直接运行源码可能没有构建号，手动查询只说明可下载的版本，避免宣称发现新版。
+        guard let currentBuild else {
+            if manualRequested { respond(to: .unknownCurrentBuild(release.version)) }
+            return
+        }
+        if currentBuild >= release.build {
+            if manualRequested { respond(to: .latest) }
+            return
+        }
+        if !manualRequested {
+            guard state.automatic, !deferredBuilds.contains(release.build),
+                  defaults.integer(forKey: Key.skipped) != release.build else { return }
+        }
+        respond(to: .available(release.version, automatic: !manualRequested), build: release.build)
+    }
+
+    private func respond(to notice: Notice, build: Int? = nil) {
+        switch present(notice) {
+        case .later: if let build { deferredBuilds.insert(build) }
+        case .skip: if let build { defaults.set(build, forKey: Key.skipped) }
+        case .download: NSWorkspace.shared.open(Self.page("install"))
+        case .history: NSWorkspace.shared.open(Self.history)
+        case .dismiss: break
+        }
+    }
+
+    private static func alert(_ notice: Notice) -> Choice {
+        let alert = NSAlert()
+        alert.messageText = L("软件更新")
+        var buttons = [(L("确定"), Choice.dismiss), (L("查看更新日志"), .history)]
+        switch notice {
+        case .latest: alert.informativeText = L("已是最新版本")
+        case .empty: alert.informativeText = L("暂无可用安装包")
+        case .failed: alert.informativeText = L("无法检查更新，请稍后重试。")
+        case let .unknownCurrentBuild(version):
+            alert.informativeText = L("可下载 Twinly {0}，请前往官网下载安装包手动更新。", version)
+            buttons = [(L("前往下载"), .download), (L("确定"), .dismiss), (L("查看更新日志"), .history)]
+        case let .available(version, automatic):
+            alert.messageText = L("发现新版本")
+            alert.informativeText = L("可下载 Twinly {0}，请前往官网下载安装包手动更新。", version)
+            buttons = [(L("前往下载"), .download), (L("稍后提醒"), .later),
+                       automatic ? (L("跳过此版本"), .skip) : (L("查看更新日志"), .history)]
+        }
+        for (title, _) in buttons { alert.addButton(withTitle: title) }
+        let index = alert.runModal().rawValue - NSApplication.ModalResponse.alertFirstButtonReturn.rawValue
+        return buttons.indices.contains(index) ? buttons[index].1 : .dismiss
+    }
+
+    private nonisolated static func fetch() async throws -> Data {
+        let session = URLSession(configuration: .ephemeral)
+        defer { session.invalidateAndCancel() }
+        let url = URL(string: Self.site + "/latest.json")!
+        let request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 15)
+        let (bytes, response) = try await session.bytes(for: request)
+        guard response.url == url, (response as? HTTPURLResponse)?.statusCode == 200,
+              response.expectedContentLength <= Int64(PublishedVersion.maximumBytes)
+        else { throw URLError(.badServerResponse) }
+        // 即使服务器未声明长度，也只接收固定大小的版本摘要。
+        var data = Data()
+        for try await byte in bytes {
+            guard data.count < PublishedVersion.maximumBytes else { throw URLError(.dataLengthExceedsMaximum) }
+            data.append(byte)
+        }
+        return data
     }
 }
 
@@ -178,7 +318,7 @@ extension SoftwareUpdates: SPUUpdaterDelegate {
 final class SoftwareUpdateSettings: Surface {
     private let updates: SoftwareUpdates
     private let dated = NSTextField(wrappingLabelWithString: "")
-    private let note = NSTextField(wrappingLabelWithString: "")
+    let note = NSTextField(wrappingLabelWithString: "")
     let automatic = NSButton(checkboxWithTitle: L("自动检查更新"), target: nil, action: nil)
     let download = NSButton(checkboxWithTitle: L("自动下载并在退出时安装"), target: nil, action: nil)
     let check = NSButton(title: L("检查更新…"), target: nil, action: nil)
@@ -215,14 +355,14 @@ final class SoftwareUpdateSettings: Surface {
     func refresh() {
         let state = updates.state
         check.isEnabled = state.canCheck
-        automatic.isEnabled = state.enabled
-        download.isEnabled = state.automatic
+        automatic.isEnabled = true
+        download.isEnabled = state.canInstall && state.automatic
         automatic.state = state.automatic ? .on : .off
         download.state = state.automatic && state.download ? .on : .off
         dated.stringValue = state.last.map { L("上次检查：{0}", $0.formatted(date: .abbreviated, time: .shortened)) }
             ?? L("尚未检查更新")
-        note.stringValue = state.enabled ? L("每天检查一次。文件操作期间不会重启。")
-            : L("此构建仅支持手动查询版本。应用内更新需要带更新签名的版本。")
+        note.stringValue = state.canInstall ? L("每天检查一次。文件操作期间不会重启。")
+            : L("开启后每天检查官网新版本，发现更新时提醒你前往官网下载并手动安装。应用内自动安装需要带更新签名的版本。")
     }
 
     @objc private func performAction(_ sender: NSButton) {

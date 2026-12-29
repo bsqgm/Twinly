@@ -21,16 +21,20 @@ python3 -B Scripts/signing.py --remember
 
 | 入口 | 使用的签名 | 能力 |
 | --- | --- | --- |
-| `bash Scripts/package.sh` | 本机固定身份或临时签名 | 只在手动检查时请求 `/latest.json` |
+| `bash Scripts/package.sh` | 本机固定身份或临时签名 | 默认每天检查 `/latest.json`，也可手动检查，需自行下载安装 |
 | `bash Scripts/package.sh --with-updates` | 固定身份和 Sparkle 公钥 | 开发验证，使用正式更新源，未公证，不得公开分发 |
 | `bash Scripts/package.sh --release` | Developer ID Application、Apple 公证和 Sparkle 公钥 | 构建正式 DMG，不直接发布 |
 | `swift test` | SwiftPM 按锁定的校验值获取框架 | 测试不启动安装器，不申请文件夹访问权限 |
 
-Sparkle 2.11 的二进制和校验值来自 [Package.swift](../Package.swift)。带更新的构建会嵌入框架和许可说明，逐层签名辅助工具。安装前验证版本清单、包标识和镜像签名。选择自动检查后约每天一次，自动下载并在退出时安装默认关闭。文件任务执行时，更新器重启回调和应用退出回调都会拦截。正常退出仍遵守窗口恢复偏好。
+**无 Sparkle 公钥的新版构建**默认开启自动检查。启动约 20 秒后首次判断是否到期，之后每小时判断一次。登录时在后台启动则等应用首次激活后再调度。距上次成功检查满 24 小时或从未成功时才自动请求。手动和自动检查共用上次成功时间，网络或解析失败不推进时间。只有本机构建号已知且官网构建号更高时才自动提醒。跳过的构建号与开关、检查时间一起保存在本机，「稍后提醒」只影响本次运行。手动检查始终反馈结果，详见[软件更新与重装](Guide.md#软件更新与重装)。
+
+**官网版本摘要** `/latest.json` 最多 1024 字节。优先使用通过验签的正式版 `version` 和 `build`。没有正式版时，使用手动安装版的这两个字段并附加 `"channel":"manual"`。仅当两份清单都为空时返回 `null`。摘要不含下载地址、命令或安装路径，客户端只打开内置的对应语言官网页面。仅有手动安装版或没有任何版本时，不生成 `appcast.xml`。
+
+**配置了更新签名的构建**使用 Sparkle 2.11，二进制和校验值来自 [Package.swift](../Package.swift)。构建时嵌入框架和许可说明，逐层签名辅助工具。安装前验证版本清单、包标识和镜像签名。选择自动检查后约每天一次，自动下载并在退出时安装默认关闭。文件任务执行时，更新器重启回调和应用退出回调都会拦截。正常退出仍遵守窗口恢复偏好。
 
 ## 官网手动安装版
 
-[0.3.3 手动安装版](https://github.com/bsqgm/Twinly/releases/tag/v0.3.3-preview.1)来自[构建提交](https://github.com/bsqgm/Twinly/commit/f11a84bdc97d3fbde93e3b122a9396b67de0567b)，构建号为 8。它使用临时签名，未经 Apple 公证，用户自行[下载、核验和安装](Guide.md#下载与安装)。应用内只能手动查询正式版本，不启用自动检查或自动安装。
+[0.3.3 手动安装版](https://github.com/bsqgm/Twinly/releases/tag/v0.3.3-preview.1)来自[构建提交](https://github.com/bsqgm/Twinly/commit/f11a84bdc97d3fbde93e3b122a9396b67de0567b)，构建号为 8。它使用临时签名，未经 Apple 公证，用户自行[下载、核验和安装](Guide.md#下载与安装)。此包及更早的手动安装版只支持手动检查。旧客户端会忽略新增的 `channel` 字段，仍可通过「检查更新…」发现更高构建号，点「查看更新日志」前往官网。
 
 `Twinly-0.3.3-universal.dmg` 的 SHA-256 为 `104fdccdbcd8332b15c34313752a82f8ecf133a334b21ab0181a856701c70e5f`。
 
@@ -48,7 +52,7 @@ GitHub 保留以下历史安装包和校验文件。
 2. 核实没有同名标签、草稿或已发布的附件。将标签 `v0.3.3-preview.1` 指向实际构建提交，在 GitHub 标记为预发布，只上传 `Twinly-0.3.3-universal.dmg` 与 `Twinly-0.3.3-universal.dmg.sha256`。重新构建时使用新序号，不覆盖已公开的文件。若上传中断，先核对远端状态。
 3. 用匿名访问下载这两个附件，核对镜像大小、SHA-256 和校验文件。核对通过后，在 [manual-download.json](../Prototype/Website/manual-download.json) 填写 `version`、`build`、`minimum`、`length`（字节数）、`sha256`、`date`、`preview`（预发布序号）和 `commit`（构建提交的完整 SHA）。按[官网流程](../Prototype/Website/README.md#下载与更新源)重新生成评审页、验收下载并发布。
 
-预发布不占用正式标签 `v0.3.3`，不写入 `releases.json`，不进入 Sparkle 更新源。清空手动下载记录时写入 `{}`。正式版和手动安装版的 DMG 文件名可能相同，应在各自的独立工作树构建。
+预发布不占用正式标签 `v0.3.3`，不写入 `releases.json`，不进入 Sparkle 更新源。要让旧客户端发现新版，需递增应用的整数构建号，仅改变预发布序号不会触发提醒。清空手动下载记录时写入 `{}`。正式版和手动安装版的 DMG 文件名可能相同，应在各自的独立工作树构建。
 
 ## 首次准备正式发布
 
@@ -74,6 +78,7 @@ python3 -B Scripts/publish_release.py --build --publish
 ## 本地回归
 
 ```sh
+swift test
 python3 Scripts/sync_prototype.py
 python3 -B Scripts/test_signing.py
 python3 -B Scripts/test_release.py
