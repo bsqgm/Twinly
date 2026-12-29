@@ -1,7 +1,7 @@
 """解析官网手动下载和正式发布记录。全程离线。
 
-普通 DMG 使用独立的预发布标签，只用于官网。应用的版本摘要和 Sparkle 更新源
-只允许读取通过签名检查的正式发布清单。
+普通 DMG 使用独立的预发布标签，仅供官网手动下载和版本提示。
+Sparkle 更新源只允许读取通过签名检查的正式发布清单。
 """
 from __future__ import annotations
 
@@ -165,12 +165,22 @@ if (!verify(null, require("node:fs").readFileSync(0), key, Buffer.from(process.a
     return items, content + block.encode()
 
 
-def update_files(items: list[Release], feed: bytes | None) -> dict[str, bytes]:
-    """没有发布记录时返回明确的 null，网络错误或 404 与没有正式包分开处理。"""
+def update_files(items: list[Release], feed: bytes | None, manual: ManualDownload | None = None) -> dict[str, bytes]:
+    """版本摘要与官网的下载优先级一致。只有两种安装包均不可用时才返回 null。"""
     if bool(items) != bool(feed) or any(not isinstance(item, Release) for item in items):
         raise ValueError("官网版本与更新源状态不一致")
-    brief = {"version": items[0].version, "build": items[0].build} if items else None
-    files = {"latest.json": (json.dumps(brief) + "\n").encode()}
+    if manual is not None and not isinstance(manual, ManualDownload):
+        raise ValueError("手动安装包记录无效")
+    brief = None
+    if items:
+        brief = {"version": items[0].version, "build": items[0].build}
+    elif manual:
+        brief = {"version": manual.version, "build": manual.build, "channel": "manual"}
+    # 与原生 PublishedVersion.maximumBytes 一致，只公开白名单字段，旧版会忽略 channel。
+    summary = (json.dumps(brief) + "\n").encode()
+    if len(summary) > 1024:
+        raise ValueError("版本摘要超过客户端读取上限")
+    files = {"latest.json": summary}
     if feed:
         files["appcast.xml"] = feed
     return files

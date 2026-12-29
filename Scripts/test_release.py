@@ -149,8 +149,30 @@ process.stdout.write(JSON.stringify({
             records, feed = releases.catalog(data, publisher.INFO)
             self.assertEqual(records, [self.item])
             self.assertEqual(feed, (self.work / "appcast.xml").read_bytes())
+            # 即使预览包构建号更高，正式摘要与已验签的更新源也必须保持一致。
+            preview = releases.ManualDownload("9.9.9", self.item.build + 1, "13.0", self.item.length,
+                                              self.item.sha256, self.item.date, 1, self.head)
+            for manual in (None, preview):
+                files = releases.update_files(records, feed, manual)
+                self.assertEqual(files["appcast.xml"], feed)
+                self.assertLessEqual(len(files["latest.json"]), 1024)
+                self.assertEqual(json.loads(files["latest.json"]),
+                                 {"version": self.item.version, "build": self.item.build})
             with patch.object(publisher, "verify_image", return_value="1234567890"), self.assertRaisesRegex(ValueError, "公钥"):
                 publisher.prepare(image, self.notes, self.head, data, self.work, self.item.date)
+
+    def test_no_signed_feed_for_empty_or_manual_catalog(self):
+        self.assertEqual(releases.update_files([], None), {"latest.json": b"null\n"})
+        preview = releases.ManualDownload("0.3.3", 8, "13.0", self.item.length,
+                                          self.item.sha256, self.item.date, 1, self.head)
+        files = releases.update_files([], None, preview)
+        self.assertEqual(set(files), {"latest.json"})
+        self.assertLessEqual(len(files["latest.json"]), 1024)
+        self.assertEqual(json.loads(files["latest.json"]), {"version": "0.3.3", "build": 8, "channel": "manual"})
+        # 不允许借手动安装包绕过正式记录和已签名更新源的配对检查。
+        for items, feed, manual in (([], b"invalid", preview), ([self.item], None, preview), ([], None, self.item)):
+            with self.assertRaises(ValueError):
+                releases.update_files(items, feed, manual)
 
     def test_unverified_release_never_enables_downloads(self):
         # 失败后保留原清单且不重复创建。测试从未触碰仓库中的正式文件。
